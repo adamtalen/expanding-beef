@@ -105,13 +105,17 @@ export default function SeedDatabasePage() {
                 const toolWithId: Tool = { ...tool, id: toolId };
                 return setDoc(docRef, toolWithId)
                   .catch(serverError => {
-                    const permissionError = new FirestorePermissionError({
-                        path: docRef.path,
-                        operation: 'create',
-                        requestResourceData: toolWithId,
-                    });
-                    errorEmitter.emit('permission-error', permissionError);
-                    throw serverError;
+                      // Check if it's a permission error before creating the custom error
+                      if (serverError.code === 'permission-denied') {
+                        const permissionError = new FirestorePermissionError({
+                            path: docRef.path,
+                            operation: 'create',
+                            requestResourceData: toolWithId,
+                        });
+                        errorEmitter.emit('permission-error', permissionError);
+                      }
+                      // Always re-throw the original error to be caught by the outer catch
+                      throw serverError;
                   });
             });
 
@@ -123,7 +127,8 @@ export default function SeedDatabasePage() {
             });
             setIsToolSuccess(true);
         } catch (error: any) {
-            if (!error.message.includes('permission-denied')) {
+            // Only show a toast if it's not a permission error that we've already handled via the emitter
+            if (error.code !== 'permission-denied') {
                  toast({
                     variant: 'destructive',
                     title: 'Error Seeding Tools',
@@ -142,15 +147,17 @@ export default function SeedDatabasePage() {
         try {
             const promises = usersToSeed.map((user) => {
                 const docRef = doc(firestore, 'users', user.uid);
-                return setDoc(docRef, user)
+                 return setDoc(docRef, user)
                   .catch(serverError => {
-                    const permissionError = new FirestorePermissionError({
-                        path: docRef.path,
-                        operation: 'create',
-                        requestResourceData: user,
-                    });
-                    errorEmitter.emit('permission-error', permissionError);
-                    throw serverError;
+                      if (serverError.code === 'permission-denied') {
+                        const permissionError = new FirestorePermissionError({
+                            path: docRef.path,
+                            operation: 'create',
+                            requestResourceData: user,
+                        });
+                        errorEmitter.emit('permission-error', permissionError);
+                      }
+                      throw serverError;
                   });
             });
 
@@ -162,7 +169,7 @@ export default function SeedDatabasePage() {
             });
             setIsUserSuccess(true);
         } catch (error: any) {
-             if (!error.message.includes('permission-denied')) {
+             if (error.code !== 'permission-denied') {
                  toast({
                     variant: 'destructive',
                     title: 'Error Seeding Users',
@@ -242,6 +249,7 @@ export default function SeedDatabasePage() {
                                 <div className="text-center p-6 bg-amber-50 border border-amber-200 rounded-lg">
                                     <AlertTriangle className="h-12 w-12 text-amber-500 mx-auto mb-2" />
                                     <p className="text-amber-700">This will overwrite any existing users with the same ID.</p>
+
                                 </div>
                             )}
                         </CardContent>
@@ -268,6 +276,5 @@ export default function SeedDatabasePage() {
             <Footer />
         </div>
     );
-}
 
     
