@@ -13,12 +13,10 @@ service cloud.firestore {
       allow create: if request.auth != null && request.auth.uid == userId;
     }
 
-    // Tools are publicly readable, but only authenticated users can create them.
-    // No one can update or delete them for now.
+    // Tools are publicly readable and writable.
+    // WARNING: This is insecure and should be changed.
     match /tools/{toolId} {
-      allow read: if true;
-      allow create: if request.auth != null;
-      allow update, delete: if false;
+      allow read, write: if true;
     }
   }
 }
