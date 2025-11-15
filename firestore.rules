@@ -9,16 +9,14 @@ service cloud.firestore {
       allow read, write: if true;
     }
     
-    // Users can create and read their own transactions. They cannot update or delete them.
+    // Temporarily permissive for seeding.
     match /users/{userId}/transactions/{transactionId} {
-      allow read, create: if request.auth != null && request.auth.uid == userId;
-      allow update, delete: if false;
+      allow read, write: if true;
     }
 
-    // Tools are publicly readable, but not writable.
+    // Temporarily permissive for seeding.
     match /tools/{toolId} {
-      allow read: if true;
-      allow write: if false;
+      allow read, write: if true;
     }
   }
 }
