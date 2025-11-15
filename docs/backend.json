@@ -73,6 +73,10 @@
         "is_featured": {
           "type": "boolean",
           "description": "Whether the tool is featured in the marketplace."
+        },
+        "category": {
+          "type": "string",
+          "description": "The category of the tool."
         }
       },
       "required": ["id", "name", "credit_cost"]
