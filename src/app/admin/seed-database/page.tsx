@@ -1,13 +1,14 @@
+
 'use client';
 
 import { useState } from 'react';
 import { doc, setDoc } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import type { Tool } from '@/lib/types';
-import { Loader2, Database, Check, AlertTriangle } from 'lucide-react';
+import type { Tool, UserProfile } from '@/lib/types';
+import { Loader2, Database, Check, AlertTriangle, Users } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import { errorEmitter } from '@/firebase/error-emitter';
@@ -60,16 +61,42 @@ const toolsToSeed: Omit<Tool, 'id'>[] = [
     },
 ];
 
+const usersToSeed: UserProfile[] = [
+    {
+        uid: 'user-tony-danza',
+        displayName: 'Tony Danza',
+        email: 'tony.danza@example.com',
+        photoURL: 'https://picsum.photos/seed/tony/200/200',
+        credits: 1500,
+    },
+    {
+        uid: 'user-kurt-cobain',
+        displayName: 'Kurt Cobain',
+        email: 'kurt.cobain@example.com',
+        photoURL: 'https://picsum.photos/seed/kurt/200/200',
+        credits: 500,
+    },
+    {
+        uid: 'user-audrey-hepburn',
+        displayName: 'Audrey Hepburn',
+        email: 'audrey.hepburn@example.com',
+        photoURL: 'https://picsum.photos/seed/audrey/200/200',
+        credits: 10000,
+    }
+]
+
 
 export default function SeedDatabasePage() {
     const firestore = useFirestore();
     const { toast } = useToast();
-    const [isLoading, setIsLoading] = useState(false);
-    const [isSuccess, setIsSuccess] = useState(false);
+    const [isToolLoading, setIsToolLoading] = useState(false);
+    const [isToolSuccess, setIsToolSuccess] = useState(false);
+    const [isUserLoading, setIsUserLoading] = useState(false);
+    const [isUserSuccess, setIsUserSuccess] = useState(false);
 
-    const handleSeed = async () => {
-        setIsLoading(true);
-        setIsSuccess(false);
+    const handleSeedTools = async () => {
+        setIsToolLoading(true);
+        setIsToolSuccess(false);
 
         try {
             const promises = toolsToSeed.map((tool) => {
@@ -78,15 +105,12 @@ export default function SeedDatabasePage() {
                 const toolWithId: Tool = { ...tool, id: toolId };
                 return setDoc(docRef, toolWithId)
                   .catch(serverError => {
-                    // This is the important part. We create a rich, contextual error.
                     const permissionError = new FirestorePermissionError({
                         path: docRef.path,
                         operation: 'create',
                         requestResourceData: toolWithId,
                     });
-                    // And we emit it so our listener can display it.
                     errorEmitter.emit('permission-error', permissionError);
-                    // We also throw the error to stop Promise.all
                     throw serverError;
                   });
             });
@@ -97,69 +121,153 @@ export default function SeedDatabasePage() {
                 title: 'Database Seeded!',
                 description: `${toolsToSeed.length} tools have been added to the Firestore database.`,
             });
-            setIsSuccess(true);
+            setIsToolSuccess(true);
         } catch (error: any) {
-            // This catch block will now only handle actual errors from the promises.
-            // The permissionError is emitted inside the .catch() of each promise.
             if (!error.message.includes('permission-denied')) {
                  toast({
                     variant: 'destructive',
-                    title: 'Error Seeding Database',
+                    title: 'Error Seeding Tools',
                     description: error.message || 'An unexpected error occurred.',
                 });
             }
         } finally {
-            setIsLoading(false);
+            setIsToolLoading(false);
         }
     };
+    
+    const handleSeedUsers = async () => {
+        setIsUserLoading(true);
+        setIsUserSuccess(false);
+
+        try {
+            const promises = usersToSeed.map((user) => {
+                const docRef = doc(firestore, 'users', user.uid);
+                return setDoc(docRef, user)
+                  .catch(serverError => {
+                    const permissionError = new FirestorePermissionError({
+                        path: docRef.path,
+                        operation: 'create',
+                        requestResourceData: user,
+                    });
+                    errorEmitter.emit('permission-error', permissionError);
+                    throw serverError;
+                  });
+            });
+
+            await Promise.all(promises);
+
+            toast({
+                title: 'Users Seeded!',
+                description: `${usersToSeed.length} users have been added to the Firestore database.`,
+            });
+            setIsUserSuccess(true);
+        } catch (error: any) {
+             if (!error.message.includes('permission-denied')) {
+                 toast({
+                    variant: 'destructive',
+                    title: 'Error Seeding Users',
+                    description: error.message || 'An unexpected error occurred.',
+                });
+            }
+        } finally {
+            setIsUserLoading(false);
+        }
+    };
+
 
     return (
         <div className="flex flex-col min-h-screen">
             <Header />
             <main className="flex-grow container mx-auto px-4 py-8 md:py-12 flex items-center justify-center">
-                <Card className="w-full max-w-lg">
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2 font-headline">
-                            <Database className="h-6 w-6" />
-                            Seed Firestore Database
-                        </CardTitle>
-                        <CardDescription>
-                            Click the button below to populate your 'tools' collection in Firestore with initial data. This is a one-time operation.
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent className="flex flex-col items-center justify-center space-y-6">
-                        {isSuccess ? (
-                           <div className="text-center p-6 bg-green-50 border border-green-200 rounded-lg">
-                                <Check className="h-12 w-12 text-green-500 mx-auto mb-2" />
-                                <h3 className="text-lg font-semibold text-green-800">Seeding Successful!</h3>
-                                <p className="text-green-700">You can now see the tools in the marketplace.</p>
-                           </div>
-                        ) : (
-                            <div className="text-center p-6 bg-amber-50 border border-amber-200 rounded-lg">
-                                <AlertTriangle className="h-12 w-12 text-amber-500 mx-auto mb-2" />
-                                <h3 className="text-lg font-semibold text-amber-800">Warning</h3>
-                                <p className="text-amber-700">This will overwrite any existing tools with the same ID.</p>
-                            </div>
-                        )}
-                        <Button onClick={handleSeed} disabled={isLoading || isSuccess} size="lg">
-                            {isLoading ? (
-                                <>
-                                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                    Seeding...
-                                </>
-                            ) : isSuccess ? (
-                                <>
-                                    <Check className="mr-2 h-4 w-4" />
-                                    Seeding Complete
-                                </>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 w-full max-w-4xl">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2 font-headline">
+                                <Database className="h-6 w-6" />
+                                Seed Tools Collection
+                            </CardTitle>
+                            <CardDescription>
+                                Populate your 'tools' collection with initial data.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="flex flex-col items-center justify-center space-y-6">
+                            {isToolSuccess ? (
+                               <div className="text-center p-6 bg-green-50 border border-green-200 rounded-lg">
+                                    <Check className="h-12 w-12 text-green-500 mx-auto mb-2" />
+                                    <h3 className="text-lg font-semibold text-green-800">Seeding Successful!</h3>
+                               </div>
                             ) : (
-                                'Seed Tools Collection'
+                                <div className="text-center p-6 bg-amber-50 border border-amber-200 rounded-lg">
+                                    <AlertTriangle className="h-12 w-12 text-amber-500 mx-auto mb-2" />
+                                    <p className="text-amber-700">This will overwrite any existing tools with the same ID.</p>
+                                </div>
                             )}
-                        </Button>
-                    </CardContent>
-                </Card>
+                        </CardContent>
+                        <CardFooter>
+                            <Button onClick={handleSeedTools} disabled={isToolLoading || isToolSuccess} size="lg" className="w-full">
+                                {isToolLoading ? (
+                                    <>
+                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                        Seeding Tools...
+                                    </>
+                                ) : isToolSuccess ? (
+                                    <>
+                                        <Check className="mr-2 h-4 w-4" />
+                                        Tools Seeded
+                                    </>
+                                ) : (
+                                    'Seed Tools Collection'
+                                )}
+                            </Button>
+                        </CardFooter>
+                    </Card>
+
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2 font-headline">
+                                <Users className="h-6 w-6" />
+                                Seed Users Collection
+                            </CardTitle>
+                            <CardDescription>
+                                Populate your 'users' collection with sample profiles.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="flex flex-col items-center justify-center space-y-6">
+                             {isUserSuccess ? (
+                               <div className="text-center p-6 bg-green-50 border border-green-200 rounded-lg">
+                                    <Check className="h-12 w-12 text-green-500 mx-auto mb-2" />
+                                    <h3 className="text-lg font-semibold text-green-800">Seeding Successful!</h3>
+                               </div>
+                            ) : (
+                                <div className="text-center p-6 bg-amber-50 border border-amber-200 rounded-lg">
+                                    <AlertTriangle className="h-12 w-12 text-amber-500 mx-auto mb-2" />
+                                    <p className="text-amber-700">This will overwrite any existing users with the same ID.</p>
+                                </div>
+                            )}
+                        </CardContent>
+                        <CardFooter>
+                             <Button onClick={handleSeedUsers} disabled={isUserLoading || isUserSuccess} size="lg" className="w-full">
+                                {isUserLoading ? (
+                                    <>
+                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                        Seeding Users...
+                                    </>
+                                ) : isUserSuccess ? (
+                                    <>
+                                        <Check className="mr-2 h-4 w-4" />
+                                        Users Seeded
+                                    </>
+                                ) : (
+                                    'Seed Users Collection'
+                                )}
+                            </Button>
+                        </CardFooter>
+                    </Card>
+                </div>
             </main>
             <Footer />
         </div>
     );
 }
+
+    
