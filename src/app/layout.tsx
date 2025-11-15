@@ -5,8 +5,8 @@ import { cn } from '@/lib/utils';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
 
 export const metadata: Metadata = {
-  title: 'AI ToolForge',
-  description: 'A SaaS marketplace for AI tools.',
+  title: 'Talent AI',
+  description: 'A marketplace for cutting-edge AI tools to enhance your talent.',
 };
 
 export default function RootLayout({

@@ -40,10 +40,10 @@ export default function Home() {
           <div className="container mx-auto px-4 text-center">
             <div className="max-w-4xl mx-auto">
               <h1 className="font-headline text-4xl md:text-6xl font-bold tracking-tight mb-4 text-foreground animate-fade-in-up">
-                Unleash the Power of AI
+                Unleash your Talent with AI
               </h1>
               <p className="text-lg md:text-xl text-muted-foreground mb-8 max-w-2xl mx-auto">
-                AI ToolForge is your central hub for discovering, purchasing, and integrating cutting-edge AI tools into your workflow.
+                Talent AI is a central hub for discovering, purchasing and integrating cutting-edge AI tools for your workflows.
               </p>
               <div className="flex justify-center gap-4">
                 <Button asChild size="lg">
@@ -104,7 +104,7 @@ export default function Home() {
                 Ready to Forge the Future?
               </h2>
               <p className="text-lg text-muted-foreground mt-4 mb-8">
-                Join AI ToolForge today and revolutionize your projects with the power of artificial intelligence.
+                Join Talent AI today and revolutionize your projects with the power of artificial intelligence.
               </p>
               <Button asChild size="lg">
                 <Link href="/signup">
