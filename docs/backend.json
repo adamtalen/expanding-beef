@@ -22,9 +22,70 @@
           "type": "string",
           "format": "uri",
           "description": "URL of the user's profile picture."
+        },
+        "stripe_customer_id": {
+          "type": "string",
+          "description": "The user's Stripe customer ID."
+        },
+        "credits": {
+          "type": "number",
+          "description": "The number of credits the user has."
         }
       },
       "required": ["uid", "email"]
+    },
+    "Tool": {
+      "title": "Tool",
+      "description": "Represents an AI tool available in the marketplace.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The unique identifier for the tool."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the tool."
+        },
+        "description": {
+          "type": "string",
+          "description": "A description of the tool."
+        },
+        "credit_cost": {
+          "type": "number",
+          "description": "The cost in credits to use the tool."
+        }
+      },
+      "required": ["id", "name", "credit_cost"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Represents a record of a user using a tool.",
+      "type": "object",
+      "properties": {
+        "user_id": {
+          "type": "string",
+          "description": "The ID of the user who performed the transaction."
+        },
+        "tool_id": {
+          "type": "string",
+          "description": "The ID of the tool that was used."
+        },
+        "input_data": {
+          "type": "string",
+          "description": "The input data provided to the tool."
+        },
+        "output_data": {
+          "type": "string",
+          "description": "The output data received from the tool."
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the transaction occurred."
+        }
+      },
+      "required": ["user_id", "tool_id", "timestamp"]
     }
   },
   "auth": {
@@ -35,7 +96,19 @@
       "schema": {
         "$ref": "#/entities/UserProfile"
       },
-      "description": "Stores public user profile information."
+      "description": "Stores public user profile information, including credits and Stripe ID."
+    },
+    "/tools/{toolId}": {
+      "schema": {
+        "$ref": "#/entities/Tool"
+      },
+      "description": "Stores information about the available AI tools."
+    },
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": {
+        "$ref": "#/entities/Transaction"
+      },
+      "description": "Stores a log of all transactions for a specific user."
     }
   }
 }
