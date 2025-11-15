@@ -1,4 +1,5 @@
-import { Bot, ScanEye, Code, FileText, LucideProps } from 'lucide-react';
+
+import { Bot, ScanEye, Code, FileText, UserSearch, LucideProps } from 'lucide-react';
 import type { ForwardRefExoticComponent, RefAttributes } from 'react';
 
 const icons: { [key: string]: ForwardRefExoticComponent<Omit<LucideProps, "ref"> & RefAttributes<SVGSVGElement>> } = {
@@ -6,6 +7,7 @@ const icons: { [key: string]: ForwardRefExoticComponent<Omit<LucideProps, "ref">
   ScanEye,
   Code,
   FileText,
+  UserSearch,
 };
 
 export function getIcon(iconName: string) {

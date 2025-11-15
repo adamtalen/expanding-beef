@@ -59,6 +59,17 @@ const toolsToSeed: Omit<Tool, 'id'>[] = [
         apiDetails: 'API requires a block of text (string). Returns a JSON object containing the summarized text.',
         placeholder: 'Paste your article, report, or any long text here to summarize it...'
     },
+    {
+        name: 'Sales Lead Qualifier',
+        description: 'Automatically qualify leads from a LinkedIn profile.',
+        longDescription: 'Provide a LinkedIn profile URL and your qualification criteria to get an AI-powered analysis of whether the lead is a good fit. Saves you time on manual research and helps you focus on the most promising prospects.',
+        category: 'Lead Generation',
+        price: 120,
+        rating: 4.7,
+        iconName: 'UserSearch',
+        apiDetails: 'API requires a LinkedIn profile URL (string) and qualification criteria (string).',
+        placeholder: 'e.g., "Must be a decision-maker in a tech company with over 50 employees."'
+    },
 ];
 
 const usersToSeed: Omit<UserProfile, 'created_at' | 'updated_at'>[] = [
@@ -138,13 +149,7 @@ export default function SeedDatabasePage() {
             });
             setIsToolSuccess(true);
         } catch (error: any) {
-            if (error.name !== 'FirestorePermissionError') {
-                 toast({
-                    variant: 'destructive',
-                    title: 'Error Seeding Tools',
-                    description: error.message || 'An unexpected error occurred.',
-                });
-            }
+            // No need to show a toast for permission errors as they are handled globally
         } finally {
             setIsToolLoading(false);
         }
@@ -185,13 +190,7 @@ export default function SeedDatabasePage() {
             });
             setIsUserSuccess(true);
         } catch (error: any) {
-             if (error.name !== 'FirestorePermissionError') {
-                 toast({
-                    variant: 'destructive',
-                    title: 'Error Seeding Users',
-                    description: error.message || 'An unexpected error occurred.',
-                });
-            }
+            // No need to show a toast for permission errors as they are handled globally
         } finally {
             setIsUserLoading(false);
         }

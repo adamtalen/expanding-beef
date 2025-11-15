@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -10,7 +11,7 @@ import { Skeleton } from '../ui/skeleton';
 import { Button } from '../ui/button';
 import { cn } from '@/lib/utils';
 
-const categories: ToolCategory[] = ['Text Generation', 'Image Analysis', 'Code Helper', 'Content Summarization'];
+const categories: ToolCategory[] = ['Text Generation', 'Image Analysis', 'Code Helper', 'Content Summarization', 'Lead Generation'];
 const allCategories: ('all' | ToolCategory)[] = ['all', ...categories];
 
 export default function DashboardClient() {

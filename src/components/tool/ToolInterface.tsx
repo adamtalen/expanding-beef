@@ -1,10 +1,11 @@
+
 'use client';
 
 import { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
-import { Coins, Sparkles, AlertTriangle, Loader2 } from 'lucide-react';
+import { Coins, Sparkles, Loader2 } from 'lucide-react';
 import { validateToolInputs } from '@/ai/flows/validate-tool-inputs';
 import type { Tool } from '@/lib/types';
 import { Button } from '@/components/ui/button';
@@ -14,6 +15,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '../ui/badge';
 import { getIcon } from '@/lib/get-icon';
+import { SalesLeadQualifierInterface } from './SalesLeadQualifierInterface';
 
 interface ToolInterfaceProps {
   tool: Tool;
@@ -27,11 +29,25 @@ const formSchema = z.object({
 
 type LoadingState = 'idle' | 'validating' | 'executing';
 
+// This component acts as a router for different tool UIs.
 export default function ToolInterface({ tool }: ToolInterfaceProps) {
+  const Icon = getIcon(tool.iconName);
+
+  // Render a specific component for the Sales Lead Qualifier tool
+  if (tool.id === 'sales-lead-qualifier') {
+    return <SalesLeadQualifierInterface tool={tool} />;
+  }
+
+  // Default UI for all other tools
+  return <DefaultToolInterface tool={tool} Icon={Icon} />;
+}
+
+
+// The default single-textarea interface for most tools.
+function DefaultToolInterface({ tool, Icon }: { tool: Tool, Icon: React.ElementType | null }) {
   const [loadingState, setLoadingState] = useState<LoadingState>('idle');
   const [output, setOutput] = useState<string>('');
   const { toast } = useToast();
-  const Icon = getIcon(tool.iconName);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
