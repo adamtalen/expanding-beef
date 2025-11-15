@@ -11,15 +11,13 @@ import type { Tool, UserProfile, Transaction } from '@/lib/types';
 import { Loader2, Database, Check, AlertTriangle, Users, Receipt } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
-import { errorEmitter } from '@/firebase/error-emitter';
-import { FirestorePermissionError } from '@/firebase/errors';
 
 const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
     {
         name: 'AI Content Generator',
         description: 'Create high-quality articles and marketing copy in seconds.',
         longDescription: 'Leverage advanced AI to produce engaging, relevant, and SEO-friendly content for your blog, website, or social media. Overcome writer\'s block and scale your content strategy effortlessly.',
-        category: 'Text Generation',
+        category: 'TextGeneration',
         price: 3,
         rating: 4.8,
         iconName: 'FileText',
@@ -30,7 +28,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         name: 'Vision API',
         description: 'Analyze images to detect objects, faces, and text.',
         longDescription: 'Unlock powerful insights from your images. Our Vision API can identify objects, read printed and handwritten text, and even understand emotional sentiment from facial expressions. Perfect for content moderation, digital asset management, and more.',
-        category: 'Image Analysis',
+        category: 'ImageAnalysis',
         price: 5,
         rating: 4.6,
         iconName: 'ScanEye',
@@ -41,7 +39,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         name: 'Code Assistant',
         description: 'Get AI-powered code suggestions and bug fixes.',
         longDescription: 'Supercharge your development workflow. The Code Assistant provides intelligent code completion, helps you debug complex issues, and can even translate code between different programming languages. Supports Python, JavaScript, Java, and more.',
-        category: 'Code Helper',
+        category: 'CodeHelper',
         price: 4,
         rating: 4.9,
         iconName: 'Code',
@@ -52,7 +50,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         name: 'Text Summarizer',
         description: 'Condense long articles and documents into key points.',
         longDescription: 'Save time and get the gist of any text in an instant. Our Text Summarizer uses natural language processing to extract the most important sentences and concepts, providing you with a concise and accurate summary.',
-        category: 'Content Summarization',
+        category: 'ContentSummarization',
         price: 2,
         rating: 4.5,
         iconName: 'Bot',
@@ -63,7 +61,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         name: 'Sales Lead Qualifier',
         description: 'Automatically qualify leads from a LinkedIn profile.',
         longDescription: 'Provide a LinkedIn profile URL and your qualification criteria to get an AI-powered analysis of whether the lead is a good fit. Saves you time on manual research and helps you focus on the most promising prospects.',
-        category: 'Lead Generation',
+        category: 'LeadGeneration',
         price: 5,
         rating: 4.7,
         iconName: 'UserSearch',
@@ -77,7 +75,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
 const getToolsWithFeatures = () => {
     const tools = [...toolsToSeed];
     const featuredIndices = new Set<number>();
-    while (featuredIndices.size < 3) {
+    while (featuredIndices.size < 3 && featuredIndices.size < tools.length) {
         const randomIndex = Math.floor(Math.random() * tools.length);
         featuredIndices.add(randomIndex);
     }
@@ -146,7 +144,7 @@ export default function SeedDatabasePage() {
                 const toolId = toolData.name.toLowerCase().replace(/\s+/g, '-');
                 const docRef = doc(firestore, 'tools', toolId);
                 const toolWithId: Tool = { ...toolData, id: toolId };
-                return setDoc(docRef, toolWithId);
+                return setDoc(docRef, toolWithId, { merge: true });
             });
 
             await Promise.all(promises);
@@ -157,6 +155,7 @@ export default function SeedDatabasePage() {
             });
             setIsToolSuccess(true);
         } catch (error: any) {
+            console.error("Error seeding tools:", error);
             toast({
                 variant: 'destructive',
                 title: 'Error Seeding Tools',
@@ -183,7 +182,7 @@ export default function SeedDatabasePage() {
                     created_at: now, 
                     updated_at: now 
                 };
-                 return setDoc(docRef, userWithTimestamps);
+                 return setDoc(docRef, userWithTimestamps, { merge: true });
             });
 
             await Promise.all(promises);
@@ -194,6 +193,7 @@ export default function SeedDatabasePage() {
             });
             setIsUserSuccess(true);
         } catch (error: any) {
+            console.error("Error seeding users:", error);
             toast({
                 variant: 'destructive',
                 title: 'Error Seeding Users',
@@ -237,6 +237,7 @@ export default function SeedDatabasePage() {
             });
             setIsTransactionSuccess(true);
         } catch (error: any) {
+            console.error("Error seeding transactions:", error);
             toast({
                 variant: 'destructive',
                 title: 'Error Seeding Transactions',

@@ -11,6 +11,11 @@ import { Skeleton } from '../ui/skeleton';
 import { Button } from '../ui/button';
 import { Separator } from '../ui/separator';
 
+// Helper function to format category names for display
+const formatCategoryName = (category: ToolCategory): string => {
+  return category.replace(/([A-Z])/g, ' $1').trim();
+};
+
 export default function DashboardClient() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<ToolCategory | 'all'>('all');
@@ -20,7 +25,7 @@ export default function DashboardClient() {
     if (!tools) return [];
     // Create a Set of unique categories from the tools data
     const uniqueCategories = new Set(tools.map(tool => tool.category));
-    return Array.from(uniqueCategories);
+    return Array.from(uniqueCategories).sort(); // Sort categories alphabetically
   }, [tools]);
 
   const allCategories: ('all' | ToolCategory)[] = ['all', ...categories];
@@ -74,7 +79,7 @@ export default function DashboardClient() {
                         onClick={() => setSelectedCategory(category)}
                         className="rounded-full capitalize"
                       >
-                        {category}
+                        {category === 'all' ? 'All' : formatCategoryName(category)}
                       </Button>
                     ))
                 )}
@@ -134,8 +139,8 @@ export default function DashboardClient() {
 
             {/* All Tools Section */}
             <div>
-                <h2 className="text-2xl font-bold font-headline text-foreground mb-4 capitalize">
-                  {selectedCategory === 'all' ? 'All Tools' : selectedCategory}
+                <h2 className="text-2xl font-bold font-headline text-foreground mb-4">
+                  {selectedCategory === 'all' ? 'All Tools' : formatCategoryName(selectedCategory)}
                 </h2>
                 {filteredTools.length > 0 ? (
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
