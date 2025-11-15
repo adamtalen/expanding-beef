@@ -69,6 +69,10 @@
           "type": "string",
           "format": "uri",
           "description": "The webhook URL for tools that require one."
+        },
+        "is_featured": {
+          "type": "boolean",
+          "description": "Whether the tool is featured in the marketplace."
         }
       },
       "required": ["id", "name", "credit_cost"]

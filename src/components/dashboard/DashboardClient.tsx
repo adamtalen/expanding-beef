@@ -6,10 +6,11 @@ import { Input } from '@/components/ui/input';
 import { useCollection } from '@/firebase';
 import type { Tool, ToolCategory } from '@/lib/types';
 import { ToolCard } from './ToolCard';
-import { Search, X } from 'lucide-react';
+import { Search, X, Star } from 'lucide-react';
 import { Skeleton } from '../ui/skeleton';
 import { Button } from '../ui/button';
 import { cn } from '@/lib/utils';
+import { Separator } from '../ui/separator';
 
 const categories: ToolCategory[] = ['Text Generation', 'Image Analysis', 'Code Helper', 'Content Summarization', 'Lead Generation'];
 const allCategories: ('all' | ToolCategory)[] = ['all', ...categories];
@@ -19,9 +20,17 @@ export default function DashboardClient() {
   const [selectedCategory, setSelectedCategory] = useState<ToolCategory | 'all'>('all');
   const { data: tools, isLoading } = useCollection<Tool>('tools');
 
+  const featuredTools = useMemo(() => {
+    if (!tools) return [];
+    return tools.filter((tool) => tool.is_featured);
+  }, [tools]);
+
   const filteredTools = useMemo(() => {
     if (!tools) return [];
-    return tools.filter((tool) => {
+    // Exclude featured tools from the main list if they're displayed separately
+    const nonFeaturedTools = tools.filter(tool => !tool.is_featured);
+    
+    return nonFeaturedTools.filter((tool) => {
       const matchesSearch = tool.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
                             tool.description.toLowerCase().includes(searchTerm.toLowerCase());
       const matchesCategory = selectedCategory === 'all' || tool.category === selectedCategory;
@@ -62,8 +71,8 @@ export default function DashboardClient() {
         </div>
       </aside>
       
-      <div className="md:col-span-3 lg:col-span-4">
-        <div className="relative mb-8">
+      <div className="md:col-span-3 lg:col-span-4 space-y-8">
+        <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
           <Input
             type="search"
@@ -75,26 +84,53 @@ export default function DashboardClient() {
         </div>
 
         {isLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-64 w-full" />)}
-          </div>
-        ) : filteredTools.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredTools.map((tool) => (
-              <ToolCard key={tool.id} tool={tool} />
-            ))}
-          </div>
+          <>
+            <Skeleton className="h-72 w-full" />
+            <Skeleton className="h-72 w-full" />
+          </>
         ) : (
-          <div className="text-center py-16 border-2 border-dashed rounded-lg flex flex-col items-center justify-center">
-            <h3 className="text-xl font-semibold text-foreground">No Tools Found</h3>
-            <p className="text-muted-foreground mt-2 mb-4">Try adjusting your search or filter criteria.</p>
-            {showClearButton && (
-                <Button variant="outline" onClick={handleClearFilters}>
-                    <X className="mr-2 h-4 w-4" />
-                    Clear Filters
-                </Button>
+          <>
+            {/* Featured Tools Section */}
+            {featuredTools.length > 0 && selectedCategory === 'all' && !searchTerm && (
+              <div className="space-y-4">
+                <div className="flex items-center gap-2">
+                    <Star className="h-6 w-6 text-amber-500" />
+                    <h2 className="text-2xl font-bold font-headline text-foreground">Featured Tools</h2>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {featuredTools.map((tool) => (
+                    <ToolCard key={tool.id} tool={tool} />
+                  ))}
+                </div>
+                <Separator className="my-8" />
+              </div>
             )}
-          </div>
+
+            {/* All Tools Section */}
+            <div>
+                <h2 className="text-2xl font-bold font-headline text-foreground mb-4">
+                  {selectedCategory === 'all' ? 'All Tools' : selectedCategory}
+                </h2>
+                {filteredTools.length > 0 ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {filteredTools.map((tool) => (
+                      <ToolCard key={tool.id} tool={tool} />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-16 border-2 border-dashed rounded-lg flex flex-col items-center justify-center">
+                    <h3 className="text-xl font-semibold text-foreground">No Tools Found</h3>
+                    <p className="text-muted-foreground mt-2 mb-4">Try adjusting your search or filter criteria.</p>
+                    {showClearButton && (
+                        <Button variant="outline" onClick={handleClearFilters}>
+                            <X className="mr-2 h-4 w-4" />
+                            Clear Filters
+                        </Button>
+                    )}
+                  </div>
+                )}
+            </div>
+          </>
         )}
       </div>
     </>

@@ -17,6 +17,7 @@ export type Tool = {
   apiDetails: string; // For the validation AI
   placeholder: string; // Placeholder for input
   webhookUrl?: string; // Optional webhook URL for tools that need it
+  is_featured?: boolean;
 };
 
 export interface UserProfile {
