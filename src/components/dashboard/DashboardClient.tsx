@@ -9,16 +9,21 @@ import { ToolCard } from './ToolCard';
 import { Search, X, Star } from 'lucide-react';
 import { Skeleton } from '../ui/skeleton';
 import { Button } from '../ui/button';
-import { cn } from '@/lib/utils';
 import { Separator } from '../ui/separator';
-
-const categories: ToolCategory[] = ['Text Generation', 'Image Analysis', 'Code Helper', 'Content Summarization', 'Lead Generation'];
-const allCategories: ('all' | ToolCategory)[] = ['all', ...categories];
 
 export default function DashboardClient() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<ToolCategory | 'all'>('all');
   const { data: tools, isLoading } = useCollection<Tool>('tools');
+
+  const categories = useMemo((): ToolCategory[] => {
+    if (!tools) return [];
+    // Create a Set of unique categories from the tools data
+    const uniqueCategories = new Set(tools.map(tool => tool.category));
+    return Array.from(uniqueCategories);
+  }, [tools]);
+
+  const allCategories: ('all' | ToolCategory)[] = ['all', ...categories];
 
   const featuredTools = useMemo(() => {
     if (!tools) return [];
@@ -27,7 +32,7 @@ export default function DashboardClient() {
 
   const filteredTools = useMemo(() => {
     if (!tools) return [];
-    // Exclude featured tools from the main list if they're displayed separately
+    
     const nonFeaturedTools = tools.filter(tool => !tool.is_featured);
     
     return nonFeaturedTools.filter((tool) => {
@@ -54,17 +59,25 @@ export default function DashboardClient() {
             <div>
               <h3 className="text-md font-semibold mb-2">Categories</h3>
               <div className="flex flex-wrap gap-2">
-                {allCategories.map((category) => (
-                  <Button
-                    key={category}
-                    variant={selectedCategory === category ? 'default' : 'outline'}
-                    size="sm"
-                    onClick={() => setSelectedCategory(category)}
-                    className="rounded-full"
-                  >
-                    {category === 'all' ? 'All' : category}
-                  </Button>
-                ))}
+                {isLoading ? (
+                    <>
+                        <Skeleton className="h-8 w-16 rounded-full" />
+                        <Skeleton className="h-8 w-24 rounded-full" />
+                        <Skeleton className="h-8 w-20 rounded-full" />
+                    </>
+                ) : (
+                    allCategories.map((category) => (
+                      <Button
+                        key={category}
+                        variant={selectedCategory === category ? 'default' : 'outline'}
+                        size="sm"
+                        onClick={() => setSelectedCategory(category)}
+                        className="rounded-full capitalize"
+                      >
+                        {category}
+                      </Button>
+                    ))
+                )}
               </div>
             </div>
           </div>
@@ -84,10 +97,23 @@ export default function DashboardClient() {
         </div>
 
         {isLoading ? (
-          <>
-            <Skeleton className="h-72 w-full" />
-            <Skeleton className="h-72 w-full" />
-          </>
+          <div className="space-y-8">
+            <div className="space-y-4">
+                <Skeleton className="h-8 w-64" />
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <Skeleton className="h-56 w-full" />
+                    <Skeleton className="h-56 w-full" />
+                    <Skeleton className="h-56 w-full" />
+                </div>
+            </div>
+            <div className="space-y-4">
+                <Skeleton className="h-8 w-48" />
+                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <Skeleton className="h-56 w-full" />
+                    <Skeleton className="h-56 w-full" />
+                </div>
+            </div>
+          </div>
         ) : (
           <>
             {/* Featured Tools Section */}
@@ -108,7 +134,7 @@ export default function DashboardClient() {
 
             {/* All Tools Section */}
             <div>
-                <h2 className="text-2xl font-bold font-headline text-foreground mb-4">
+                <h2 className="text-2xl font-bold font-headline text-foreground mb-4 capitalize">
                   {selectedCategory === 'all' ? 'All Tools' : selectedCategory}
                 </h2>
                 {filteredTools.length > 0 ? (
