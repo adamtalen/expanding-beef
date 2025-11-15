@@ -112,8 +112,8 @@ const usersToSeed: Omit<UserProfile, 'created_at' | 'updated_at'>[] = [
     }
 ];
 
-// Reference tool names to create transactions, the ID will be generated from these names
-const transactionsToSeed: Omit<Transaction, 'tool_run_id' | 'created_at' | 'updated_at' | 'tool_id'>[] = [
+// Define transactions with a reference to the tool's name. The ID will be looked up dynamically.
+const transactionsToSeed: (Omit<Transaction, 'tool_run_id' | 'created_at' | 'updated_at' | 'tool_id'> & { tool_name: string })[] = [
   { user_id: 'user-tony-danza', tool_name: 'AI Content Generator', input_data: 'A blog post about Italian food', output_data: 'Mock output for Italian food blog post.' },
   { user_id: 'user-tony-danza', tool_name: 'Text Summarizer', input_data: 'A long article about acting.', output_data: 'Mock summary about acting.'},
   { user_id: 'user-kurt-cobain', tool_name: 'Vision API', input_data: 'image_url_of_guitar.jpg', output_data: '{ "labels": ["guitar", "music"] }' },
@@ -143,7 +143,6 @@ export default function SeedDatabasePage() {
             const toolsWithIds = getToolsWithFeatures();
             const promises = toolsWithIds.map((toolData) => {
                 const docRef = doc(firestore, 'tools', toolData.id);
-                // The 'id' is already in toolData from getToolsWithFeatures
                 return setDoc(docRef, toolData, { merge: true });
             });
 
@@ -212,7 +211,8 @@ export default function SeedDatabasePage() {
                 throw new Error("Firestore is not initialized.");
             }
 
-            const toolIdMap = new Map(toolsToSeed.map(t => [t.name, t.name.toLowerCase().replace(/\s+/g, '-')]));
+            // Create a reliable map from tool name to tool ID.
+            const toolIdMap = new Map(getToolsWithFeatures().map(t => [t.name, t.id]));
 
             const promises = transactionsToSeed.map((transData, index) => {
                 const now = new Date();
@@ -227,6 +227,7 @@ export default function SeedDatabasePage() {
                     return Promise.resolve(); // Skip this transaction
                 }
 
+                // Destructure to remove the temporary 'tool_name' field before saving to Firestore.
                 const { tool_name, ...restOfTransData } = transData;
 
                 const transactionWithDetails: Transaction = {
