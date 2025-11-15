@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { writeBatch, doc } from 'firebase/firestore';
+import { doc, setDoc } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -71,28 +71,27 @@ export default function SeedDatabasePage() {
         setIsLoading(true);
         setIsSuccess(false);
 
-        const batch = writeBatch(firestore);
+        try {
+            const promises = toolsToSeed.map((tool) => {
+                const toolId = tool.name.toLowerCase().replace(/\s+/g, '-');
+                const docRef = doc(firestore, 'tools', toolId);
+                const toolWithId: Tool = { ...tool, id: toolId };
+                return setDoc(docRef, toolWithId);
+            });
 
-        toolsToSeed.forEach((tool) => {
-            const toolId = tool.name.toLowerCase().replace(/\s+/g, '-');
-            const docRef = doc(firestore, 'tools', toolId);
-            const toolWithId: Tool = { ...tool, id: toolId };
-            batch.set(docRef, toolWithId);
-        });
+            await Promise.all(promises);
 
-        batch.commit().then(() => {
             toast({
                 title: 'Database Seeded!',
                 description: `${toolsToSeed.length} tools have been added to the Firestore database.`,
             });
             setIsSuccess(true);
-            setIsLoading(false);
-        }).catch(async (serverError: any) => {
-             // This is the important part. We create a rich, contextual error.
-             const permissionError = new FirestorePermissionError({
-                path: '/tools (batch write)',
+        } catch (serverError: any) {
+            // This is the important part. We create a rich, contextual error.
+            const permissionError = new FirestorePermissionError({
+                path: '/tools (individual writes)',
                 operation: 'create',
-                requestResourceData: toolsToSeed.map(t => ({...t, id: t.name.toLowerCase().replace(/\s+/g, '-')}))
+                requestResourceData: 'Multiple tool documents'
             });
             // And we emit it so our listener can display it.
             errorEmitter.emit('permission-error', permissionError);
@@ -103,8 +102,9 @@ export default function SeedDatabasePage() {
                 title: 'Error Seeding Database',
                 description: serverError.message || 'An unexpected error occurred.',
             });
+        } finally {
             setIsLoading(false);
-        });
+        }
     };
 
     return (
