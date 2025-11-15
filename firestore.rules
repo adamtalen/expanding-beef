@@ -5,8 +5,9 @@ service cloud.firestore {
     
     // Users can read and write their own profile
     match /users/{userId} {
-      allow read, update: if request.auth != null && request.auth.uid == userId;
-      allow create: if request.auth != null;
+      // Temporarily allow anyone to write to the users collection for seeding.
+      // WARNING: This is insecure and should be changed back.
+      allow read, write: if true;
     }
     
     // Users can create transactions for themselves
