@@ -3,25 +3,28 @@
 import { useState, useMemo } from 'react';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { tools } from '@/lib/tools';
+import { useCollection } from '@/firebase';
 import type { Tool, ToolCategory } from '@/lib/types';
 import { ToolCard } from './ToolCard';
 import { Search } from 'lucide-react';
+import { Skeleton } from '../ui/skeleton';
 
 const categories: ToolCategory[] = ['Text Generation', 'Image Analysis', 'Code Helper', 'Content Summarization'];
 
 export default function DashboardClient() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<ToolCategory | 'all'>('all');
+  const { data: tools, isLoading } = useCollection<Tool>('tools');
 
   const filteredTools = useMemo(() => {
+    if (!tools) return [];
     return tools.filter((tool) => {
       const matchesSearch = tool.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
                             tool.description.toLowerCase().includes(searchTerm.toLowerCase());
       const matchesCategory = selectedCategory === 'all' || tool.category === selectedCategory;
       return matchesSearch && matchesCategory;
     });
-  }, [searchTerm, selectedCategory]);
+  }, [searchTerm, selectedCategory, tools]);
 
   return (
     <div>
@@ -54,7 +57,11 @@ export default function DashboardClient() {
         </Select>
       </div>
 
-      {filteredTools.length > 0 ? (
+      {isLoading ? (
+         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-64 w-full" />)}
+         </div>
+      ) : filteredTools.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {filteredTools.map((tool) => (
             <ToolCard key={tool.id} tool={tool} />
@@ -63,7 +70,7 @@ export default function DashboardClient() {
       ) : (
         <div className="text-center py-16 border-2 border-dashed rounded-lg">
           <h3 className="text-xl font-semibold text-foreground">No Tools Found</h3>
-          <p className="text-muted-foreground mt-2">Try adjusting your search or filter criteria.</p>
+          <p className="text-muted-foreground mt-2">Try adjusting your search or filter criteria. Or, add tools to your Firestore database.</p>
         </div>
       )}
     </div>

@@ -12,7 +12,7 @@ export type Tool = {
   category: ToolCategory;
   price: number; // in credits
   rating: number; // 1-5
-  icon: ForwardRefExoticComponent<Omit<LucideProps, "ref"> & RefAttributes<SVGSVGElement>>;
+  iconName: string; // Name of the lucide-react icon
   apiDetails: string; // For the validation AI
   placeholder: string; // Placeholder for input
 };

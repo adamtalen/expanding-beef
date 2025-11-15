@@ -7,5 +7,10 @@ service cloud.firestore {
       allow read: if request.auth.uid == userId;
       allow create, update: if request.auth.uid == userId;
     }
+    
+    // Tools are publically readable
+    match /tools/{toolId} {
+        allow read: if true;
+    }
   }
 }

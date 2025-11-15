@@ -3,19 +3,20 @@ import { Star, Coins } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import type { Tool } from '@/lib/types';
+import { getIcon } from '@/lib/get-icon';
 
 interface ToolCardProps {
   tool: Tool;
 }
 
 export function ToolCard({ tool }: ToolCardProps) {
-  const Icon = tool.icon;
+  const Icon = getIcon(tool.iconName);
   return (
     <Link href={`/tool/${tool.id}`} className="group block">
       <Card className="h-full flex flex-col transition-all duration-300 ease-in-out group-hover:shadow-xl group-hover:border-primary/50 group-hover:-translate-y-1">
         <CardHeader className="flex-row items-start gap-4 space-y-0">
           <div className="bg-primary/10 p-3 rounded-lg">
-            <Icon className="h-6 w-6 text-primary" />
+            {Icon ? <Icon className="h-6 w-6 text-primary" /> : null}
           </div>
           <div className="flex-1">
             <CardTitle className="text-lg font-headline">{tool.name}</CardTitle>

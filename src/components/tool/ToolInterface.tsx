@@ -13,6 +13,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '../ui/badge';
+import { getIcon } from '@/lib/get-icon';
 
 interface ToolInterfaceProps {
   tool: Tool;
@@ -30,7 +31,7 @@ export default function ToolInterface({ tool }: ToolInterfaceProps) {
   const [loadingState, setLoadingState] = useState<LoadingState>('idle');
   const [output, setOutput] = useState<string>('');
   const { toast } = useToast();
-  const Icon = tool.icon;
+  const Icon = getIcon(tool.iconName);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -90,7 +91,7 @@ export default function ToolInterface({ tool }: ToolInterfaceProps) {
         <Card className="sticky top-24">
           <CardHeader className="flex flex-row items-start gap-4">
               <div className="bg-primary/10 p-3 rounded-lg">
-                <Icon className="h-8 w-8 text-primary" />
+                {Icon ? <Icon className="h-8 w-8 text-primary" /> : null}
               </div>
               <div className="flex-1">
                 <CardTitle className="text-2xl font-headline">{tool.name}</CardTitle>

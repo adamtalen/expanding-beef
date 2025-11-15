@@ -1,19 +1,40 @@
-import { notFound } from 'next/navigation';
+'use client';
+import { notFound, useParams } from 'next/navigation';
 import Link from 'next/link';
 import { ChevronLeft } from 'lucide-react';
-import { tools } from '@/lib/tools';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import ToolInterface from '@/components/tool/ToolInterface';
+import { useDoc } from '@/firebase';
+import type { Tool } from '@/lib/types';
+import { Skeleton } from '@/components/ui/skeleton';
 
-export async function generateStaticParams() {
-  return tools.map((tool) => ({
-    id: tool.id,
-  }));
-}
+export default function ToolPage() {
+  const params = useParams();
+  const id = Array.isArray(params.id) ? params.id[0] : params.id;
+  const { data: tool, isLoading } = useDoc<Tool>(`tools/${id}`);
 
-export default function ToolPage({ params }: { params: { id: string } }) {
-  const tool = tools.find((t) => t.id === params.id);
+  if (isLoading) {
+    return (
+        <div className="flex flex-col min-h-screen">
+        <Header />
+        <main className="flex-grow container mx-auto px-4 py-8 md:py-12">
+          <div className="mb-6">
+            <Skeleton className="h-6 w-48" />
+          </div>
+          <div className="grid gap-8 md:grid-cols-3">
+              <div className="md:col-span-1">
+                  <Skeleton className="h-72 w-full" />
+              </div>
+              <div className="md:col-span-2">
+                <Skeleton className="h-96 w-full" />
+              </div>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
 
   if (!tool) {
     notFound();
