@@ -17,6 +17,16 @@ export type Tool = {
   placeholder: string; // Placeholder for input
 };
 
+export interface UserProfile {
+  uid: string;
+  email: string | null;
+  displayName: string | null;
+  photoURL: string | null;
+  credits?: number;
+  stripe_customer_id?: string;
+}
+
 export interface User extends FirebaseUser {
   // You can add custom user properties here
+  profile?: UserProfile;
 }

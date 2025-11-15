@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { CreditCard, LogOut, PanelLeft, User, Coins } from 'lucide-react';
+import { CreditCard, LogOut, PanelLeft, User, Coins, Database } from 'lucide-react';
 import { signOut } from 'firebase/auth';
 
 import { Button } from '@/components/ui/button';
@@ -19,8 +19,10 @@ import {
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Logo } from '../Logo';
-import { useAuth, useUser } from '@/firebase';
+import { useAuth, useUser, useDoc } from '@/firebase';
 import { Skeleton } from '../ui/skeleton';
+import type { UserProfile } from '@/lib/types';
+
 
 const navLinks = [
   { href: '/dashboard', label: 'Marketplace' },
@@ -28,12 +30,13 @@ const navLinks = [
 ];
 
 export default function Header() {
-  const { user, isLoading } = useUser();
+  const { user, isLoading: isUserLoading } = useUser();
+  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(user ? `users/${user.uid}` : null);
+
   const auth = useAuth();
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const userCredits = 1850;
-
+  
   const handleLogout = async () => {
     await signOut(auth);
     router.push('/');
@@ -47,6 +50,8 @@ export default function Header() {
     }
     return name[0];
   };
+
+  const isLoading = isUserLoading || isProfileLoading;
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -78,6 +83,13 @@ export default function Header() {
                   {link.label}
                 </Link>
               ))}
+               <Link
+                  href="/admin/seed-database"
+                  className="text-lg font-medium text-foreground hover:text-primary"
+                  onClick={() => setOpen(false)}
+                >
+                  Seed Database
+                </Link>
             </nav>
           </SheetContent>
         </Sheet>
@@ -93,32 +105,41 @@ export default function Header() {
               {link.label}
             </Link>
           ))}
+            <Link
+              href="/admin/seed-database"
+              className="text-foreground/60 transition-colors hover:text-foreground/80 flex items-center gap-1"
+            >
+              <Database className="h-4 w-4" /> Seed DB
+            </Link>
         </nav>
         
         <div className="flex flex-1 items-center justify-end gap-4">
           {isLoading ? (
-            <Skeleton className="h-8 w-8 rounded-full" />
-          ) : user ? (
+            <div className="flex items-center gap-4">
+              <Skeleton className="h-6 w-24" />
+              <Skeleton className="h-8 w-8 rounded-full" />
+            </div>
+          ) : user && userProfile ? (
             <>
               <div className="hidden sm:flex items-center gap-2 border-r pr-4 mr-2">
                 <Coins className="h-5 w-5 text-amber-500" />
-                <span className="font-semibold text-foreground">{userCredits.toLocaleString()} Credits</span>
+                <span className="font-semibold text-foreground">{userProfile.credits?.toLocaleString() || 0} Credits</span>
               </div>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" className="relative h-8 w-8 rounded-full">
                     <Avatar className="h-8 w-8">
-                      <AvatarImage src={user.photoURL || undefined} alt="User Avatar" />
-                      <AvatarFallback>{getInitials(user.displayName)}</AvatarFallback>
+                      <AvatarImage src={userProfile.photoURL || undefined} alt="User Avatar" />
+                      <AvatarFallback>{getInitials(userProfile.displayName)}</AvatarFallback>
                     </Avatar>
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent className="w-56" align="end" forceMount>
                   <DropdownMenuLabel className="font-normal">
                     <div className="flex flex-col space-y-1">
-                      <p className="text-sm font-medium leading-none">{user.displayName || 'User'}</p>
+                      <p className="text-sm font-medium leading-none">{userProfile.displayName || 'User'}</p>
                       <p className="text-xs leading-none text-muted-foreground">
-                        {user.email}
+                        {userProfile.email}
                       </p>
                     </div>
                   </DropdownMenuLabel>

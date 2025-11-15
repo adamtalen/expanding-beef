@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { createUserWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, updateProfile } from 'firebase/auth';
 import { useAuth, useFirestore } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
-import { doc, setDoc } from 'firebase/firestore';
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 
 import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
+import type { UserProfile } from '@/lib/types';
 
 const formSchema = z.object({
   email: z.string().email({ message: 'Please enter a valid email.' }),
@@ -39,28 +40,41 @@ export function SignupForm() {
     },
   });
 
+  const createUserProfileDocument = (user: { uid: string; email: string | null; displayName: string | null; photoURL: string | null; }) => {
+    const userRef = doc(firestore, 'users', user.uid);
+    const userDoc: UserProfile = {
+      uid: user.uid,
+      email: user.email,
+      displayName: user.displayName,
+      photoURL: user.photoURL,
+      credits: 100, // Initial credits
+    };
+
+    setDoc(userRef, userDoc, { merge: true }).catch(async (serverError) => {
+      const permissionError = new FirestorePermissionError({
+        path: userRef.path,
+        operation: 'create',
+        requestResourceData: userDoc
+      });
+      errorEmitter.emit('permission-error', permissionError);
+    });
+  };
+
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
       await updateProfile(userCredential.user, { displayName: values.name });
       
-      const userDoc = {
+      // We need to create a user object that matches what createUserProfileDocument expects
+      const userForProfile = {
         uid: userCredential.user.uid,
         email: userCredential.user.email,
         displayName: values.name,
-        photoURL: userCredential.user.photoURL,
+        photoURL: userCredential.user.photoURL
       };
 
-      const userRef = doc(firestore, 'users', userCredential.user.uid);
-      setDoc(userRef, userDoc, { merge: true }).catch(async (serverError) => {
-        const permissionError = new FirestorePermissionError({
-          path: userRef.path,
-          operation: 'create',
-          requestResourceData: userDoc
-        });
-        errorEmitter.emit('permission-error', permissionError);
-      });
+      createUserProfileDocument(userForProfile);
       
       router.push('/dashboard');
     } catch (error: any) {
@@ -79,25 +93,7 @@ export function SignupForm() {
     const provider = new GoogleAuthProvider();
     try {
       const result = await signInWithPopup(auth, provider);
-      const user = result.user;
-
-      const userDoc = {
-        uid: user.uid,
-        email: user.email,
-        displayName: user.displayName,
-        photoURL: user.photoURL,
-      };
-
-      const userRef = doc(firestore, 'users', user.uid);
-      setDoc(userRef, userDoc, { merge: true }).catch(async (serverError) => {
-        const permissionError = new FirestorePermissionError({
-          path: userRef.path,
-          operation: 'create',
-          requestResourceData: userDoc
-        });
-        errorEmitter.emit('permission-error', permissionError);
-      });
-
+      createUserProfileDocument(result.user);
       router.push('/dashboard');
     } catch (error: any) {
       toast({

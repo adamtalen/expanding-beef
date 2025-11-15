@@ -5,13 +5,17 @@ import { useFirestore } from '../provider';
 import { errorEmitter } from '../error-emitter';
 import { FirestorePermissionError, type SecurityRuleContext } from '../errors';
 
-export function useDoc<T>(path: string) {
+export function useDoc<T>(path: string | null) {
   const db = useFirestore();
   const [data, setData] = useState<T | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    if (!db) return;
+    if (!db || !path) {
+      setIsLoading(false);
+      setData(null);
+      return;
+    };
 
     const docRef = doc(db, path);
     const unsubscribe = onSnapshot(
