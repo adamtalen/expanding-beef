@@ -24,16 +24,16 @@ const qualifyLeadFlow = ai.defineFlow(
     outputSchema: QualifyLeadOutputSchema,
   },
   async (input) => {
-    const webhookUrl = 'https://n8nserver.wbcpartners.com/webhook/2541f12e-f167-4334-a718-065cf18ab461';
+    const { webhookUrl, ...dataToSend } = input;
 
-    console.log('Sending data to webhook:', input);
+    console.log('Sending data to webhook:', dataToSend);
 
     const response = await fetch(webhookUrl, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify(input),
+      body: JSON.stringify(dataToSend),
     });
 
     if (!response.ok) {

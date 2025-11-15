@@ -16,6 +16,8 @@ import { useToast } from '@/hooks/use-toast';
 import { Badge } from '../ui/badge';
 import { getIcon } from '@/lib/get-icon';
 import { qualifyLead } from '@/ai/flows/qualify-lead-flow';
+import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
+import { AlertTriangle } from 'lucide-react';
 
 interface ToolInterfaceProps {
   tool: Tool;
@@ -45,11 +47,23 @@ export function SalesLeadQualifierInterface({ tool }: ToolInterfaceProps) {
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
+    if (!tool.webhookUrl) {
+      toast({
+        variant: 'destructive',
+        title: 'Configuration Error',
+        description: 'The webhook URL for this tool is not configured.',
+      });
+      return;
+    }
+
     setLoadingState('executing');
     setOutput('');
 
     try {
-      const result = await qualifyLead(values);
+      const result = await qualifyLead({
+        ...values,
+        webhookUrl: tool.webhookUrl,
+      });
 
       setOutput(result);
 
@@ -93,60 +107,71 @@ export function SalesLeadQualifierInterface({ tool }: ToolInterfaceProps) {
       </div>
 
       <div className="md:col-span-2 space-y-8">
-        <Card>
-          <CardHeader>
-            <CardTitle className="font-headline">Tool Interface</CardTitle>
-            <CardDescription>Provide the lead details below to run the qualification.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                <FormField
-                  control={form.control}
-                  name="linkedinUrl"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>LinkedIn Profile URL</FormLabel>
-                      <FormControl>
-                        <Input placeholder="https://www.linkedin.com/in/username" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="criteria"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Qualification Criteria</FormLabel>
-                      <FormControl>
-                        <Textarea
-                          placeholder={tool.placeholder}
-                          className="min-h-[100px]"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <Button type="submit" size="lg" disabled={loadingState !== 'idle'}>
-                  {loadingState === 'executing' ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Qualifying Lead...
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles className="mr-2 h-4 w-4" /> Run Qualifier
-                    </>
-                  )}
-                </Button>
-              </form>
-            </Form>
-          </CardContent>
-        </Card>
+        {!tool.webhookUrl ? (
+           <Alert variant="destructive">
+             <AlertTriangle className="h-4 w-4" />
+             <AlertTitle>Configuration Error</AlertTitle>
+             <AlertDescription>
+               This tool is missing its webhook URL. Please contact support or an administrator.
+             </AlertDescription>
+           </Alert>
+        ) : (
+          <Card>
+            <CardHeader>
+              <CardTitle className="font-headline">Tool Interface</CardTitle>
+              <CardDescription>Provide the lead details below to run the qualification.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                  <FormField
+                    control={form.control}
+                    name="linkedinUrl"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>LinkedIn Profile URL</FormLabel>
+                        <FormControl>
+                          <Input placeholder="https://www.linkedin.com/in/username" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="criteria"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Qualification Criteria</FormLabel>
+                        <FormControl>
+                          <Textarea
+                            placeholder={tool.placeholder}
+                            className="min-h-[100px]"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <Button type="submit" size="lg" disabled={loadingState !== 'idle'}>
+                    {loadingState === 'executing' ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Qualifying Lead...
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="mr-2 h-4 w-4" /> Run Qualifier
+                      </>
+                    )}
+                  </Button>
+                </form>
+              </Form>
+            </CardContent>
+          </Card>
+        )}
+
 
         {(loadingState === 'executing' || output) && (
           <Card>

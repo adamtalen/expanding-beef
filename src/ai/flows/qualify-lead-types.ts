@@ -12,6 +12,7 @@ import {z} from 'genkit';
 export const QualifyLeadInputSchema = z.object({
   linkedinUrl: z.string().url().describe('The URL of the LinkedIn profile.'),
   criteria: z.string().describe('The criteria for qualifying the lead.'),
+  webhookUrl: z.string().url().describe('The webhook URL to send the data to.'),
 });
 export type QualifyLeadInput = z.infer<typeof QualifyLeadInputSchema>;
 

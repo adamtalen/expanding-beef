@@ -68,7 +68,8 @@ const toolsToSeed: Omit<Tool, 'id'>[] = [
         rating: 4.7,
         iconName: 'UserSearch',
         apiDetails: 'API requires a LinkedIn profile URL (string) and qualification criteria (string).',
-        placeholder: 'e.g., "Must be a decision-maker in a tech company with over 50 employees."'
+        placeholder: 'e.g., "Must be a decision-maker in a tech company with over 50 employees."',
+        webhookUrl: 'https://n8nserver.wbcpartners.com/webhook-test/2541f12e-f167-4334-a718-065cf18ab461'
     },
 ];
 
@@ -123,22 +124,14 @@ export default function SeedDatabasePage() {
         setIsToolSuccess(false);
 
         try {
+            if (!firestore) {
+                throw new Error("Firestore is not initialized.");
+            }
             const promises = toolsToSeed.map((toolData) => {
                 const toolId = toolData.name.toLowerCase().replace(/\s+/g, '-');
                 const docRef = doc(firestore, 'tools', toolId);
                 const toolWithId: Tool = { ...toolData, id: toolId };
-                return setDoc(docRef, toolWithId)
-                  .catch(serverError => {
-                      if (serverError.code === 'permission-denied') {
-                        const permissionError = new FirestorePermissionError({
-                            path: docRef.path,
-                            operation: 'create',
-                            requestResourceData: toolWithId,
-                        });
-                        errorEmitter.emit('permission-error', permissionError);
-                      }
-                      throw serverError; // Re-throw to be caught by the outer try/catch
-                  });
+                return setDoc(docRef, toolWithId);
             });
 
             await Promise.all(promises);
@@ -149,7 +142,11 @@ export default function SeedDatabasePage() {
             });
             setIsToolSuccess(true);
         } catch (error: any) {
-            // No need to show a toast for permission errors as they are handled globally
+            toast({
+                variant: 'destructive',
+                title: 'Error Seeding Tools',
+                description: error.message || 'An unexpected error occurred.',
+            });
         } finally {
             setIsToolLoading(false);
         }
@@ -160,6 +157,9 @@ export default function SeedDatabasePage() {
         setIsUserSuccess(false);
 
         try {
+             if (!firestore) {
+                throw new Error("Firestore is not initialized.");
+            }
             const now = new Date().toISOString();
             const promises = usersToSeed.map((userData) => {
                 const docRef = doc(firestore, 'users', userData.uid);
@@ -168,18 +168,7 @@ export default function SeedDatabasePage() {
                     created_at: now, 
                     updated_at: now 
                 };
-                 return setDoc(docRef, userWithTimestamps)
-                  .catch(serverError => {
-                      if (serverError.code === 'permission-denied') {
-                        const permissionError = new FirestorePermissionError({
-                            path: docRef.path,
-                            operation: 'create',
-                            requestResourceData: userWithTimestamps,
-                        });
-                        errorEmitter.emit('permission-error', permissionError);
-                      }
-                      throw serverError;
-                  });
+                 return setDoc(docRef, userWithTimestamps);
             });
 
             await Promise.all(promises);
@@ -190,7 +179,11 @@ export default function SeedDatabasePage() {
             });
             setIsUserSuccess(true);
         } catch (error: any) {
-            // No need to show a toast for permission errors as they are handled globally
+            toast({
+                variant: 'destructive',
+                title: 'Error Seeding Users',
+                description: error.message || 'An unexpected error occurred.',
+            });
         } finally {
             setIsUserLoading(false);
         }
@@ -200,6 +193,9 @@ export default function SeedDatabasePage() {
         setIsTransactionLoading(true);
         setIsTransactionSuccess(false);
         try {
+             if (!firestore) {
+                throw new Error("Firestore is not initialized.");
+            }
             const promises = transactionsToSeed.map((transData, index) => {
                 const now = new Date();
                 // To ensure unique timestamps for sorting
@@ -215,18 +211,7 @@ export default function SeedDatabasePage() {
                     updated_at: transactionTime,
                 };
 
-                 return setDoc(docRef, transactionWithDetails)
-                  .catch(serverError => {
-                      if (serverError.code === 'permission-denied') {
-                        const permissionError = new FirestorePermissionError({
-                            path: docRef.path,
-                            operation: 'create',
-                            requestResourceData: transactionWithDetails,
-                        });
-                        errorEmitter.emit('permission-error', permissionError);
-                      }
-                      throw serverError;
-                  });
+                 return setDoc(docRef, transactionWithDetails);
             });
 
             await Promise.all(promises);
@@ -237,13 +222,11 @@ export default function SeedDatabasePage() {
             });
             setIsTransactionSuccess(true);
         } catch (error: any) {
-             if (error.name !== 'FirestorePermissionError') {
-                 toast({
-                    variant: 'destructive',
-                    title: 'Error Seeding Transactions',
-                    description: error.message || 'An unexpected error occurred.',
-                });
-            }
+            toast({
+                variant: 'destructive',
+                title: 'Error Seeding Transactions',
+                description: error.message || 'An unexpected error occurred.',
+            });
         } finally {
             setIsTransactionLoading(false);
         }

@@ -64,6 +64,11 @@
         "credit_cost": {
           "type": "number",
           "description": "The cost in credits to use the tool."
+        },
+        "webhookUrl": {
+          "type": "string",
+          "format": "uri",
+          "description": "The webhook URL for tools that require one."
         }
       },
       "required": ["id", "name", "credit_cost"]

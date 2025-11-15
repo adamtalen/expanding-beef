@@ -16,6 +16,7 @@ export type Tool = {
   iconName: string; // Name of the lucide-react icon
   apiDetails: string; // For the validation AI
   placeholder: string; // Placeholder for input
+  webhookUrl?: string; // Optional webhook URL for tools that need it
 };
 
 export interface UserProfile {
