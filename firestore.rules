@@ -3,24 +3,21 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // Users can read and write their own profile
+    // Users can read and write their own profile.
     match /users/{userId} {
-      // Temporarily allow anyone to write to the users collection for seeding.
-      // WARNING: This is insecure and should be changed back.
-      allow read, write: if true;
+      allow read, write: if request.auth != null && request.auth.uid == userId;
     }
     
-    // Users can create transactions for themselves
+    // Users can create and read their own transactions. They cannot update or delete them.
     match /users/{userId}/transactions/{transactionId} {
-      // Temporarily allow anyone to create transactions for seeding.
-      // WARNING: This is insecure and should be changed back.
-      allow create: if true;
+      allow read, create: if request.auth != null && request.auth.uid == userId;
+      allow update, delete: if false;
     }
 
-    // Tools are publicly readable and temporarily writable for seeding.
-    // WARNING: This is insecure and should be changed back.
+    // Tools are publicly readable, but not writable.
     match /tools/{toolId} {
-      allow read, write: if true;
+      allow read: if true;
+      allow write: if false;
     }
   }
 }
