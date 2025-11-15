@@ -1,0 +1,175 @@
+'use client';
+
+import { useState } from 'react';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm } from 'react-hook-form';
+import * as z from 'zod';
+import { Coins, Sparkles, AlertTriangle, Loader2 } from 'lucide-react';
+import { validateToolInputs } from '@/ai/flows/validate-tool-inputs';
+import type { Tool } from '@/lib/types';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Textarea } from '@/components/ui/textarea';
+import { useToast } from '@/hooks/use-toast';
+import { Badge } from '../ui/badge';
+
+interface ToolInterfaceProps {
+  tool: Tool;
+}
+
+const formSchema = z.object({
+  userInput: z.string().min(10, {
+    message: 'Input must be at least 10 characters.',
+  }),
+});
+
+type LoadingState = 'idle' | 'validating' | 'executing';
+
+export default function ToolInterface({ tool }: ToolInterfaceProps) {
+  const [loadingState, setLoadingState] = useState<LoadingState>('idle');
+  const [output, setOutput] = useState<string>('');
+  const { toast } = useToast();
+  const Icon = tool.icon;
+
+  const form = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      userInput: '',
+    },
+  });
+
+  async function onSubmit(values: z.infer<typeof formSchema>) {
+    setLoadingState('validating');
+    setOutput('');
+
+    try {
+      const validation = await validateToolInputs({
+        toolDescription: tool.apiDetails,
+        userInput: values.userInput,
+      });
+
+      if (!validation.isValid) {
+        toast({
+          variant: 'destructive',
+          title: 'Invalid Input',
+          description: validation.reason,
+        });
+        setLoadingState('idle');
+        return;
+      }
+
+      setLoadingState('executing');
+
+      // Mock tool execution
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+
+      // Mock output
+      const mockOutput = `This is a mock response for "${tool.name}" based on your input:\n\n"${values.userInput}"\n\n...generation successful.`;
+      setOutput(mockOutput);
+
+      toast({
+        title: 'Execution Successful',
+        description: `${tool.price} credits have been deducted from your account.`,
+      });
+    } catch (error) {
+      console.error('An error occurred:', error);
+      toast({
+        variant: 'destructive',
+        title: 'An Error Occurred',
+        description: 'Something went wrong. Please try again.',
+      });
+    } finally {
+      setLoadingState('idle');
+    }
+  }
+
+  return (
+    <div className="grid gap-8 md:grid-cols-3">
+      <div className="md:col-span-1">
+        <Card className="sticky top-24">
+          <CardHeader className="flex flex-row items-start gap-4">
+              <div className="bg-primary/10 p-3 rounded-lg">
+                <Icon className="h-8 w-8 text-primary" />
+              </div>
+              <div className="flex-1">
+                <CardTitle className="text-2xl font-headline">{tool.name}</CardTitle>
+                <Badge variant="secondary" className="mt-1">{tool.category}</Badge>
+              </div>
+          </CardHeader>
+          <CardContent>
+            <p className="text-muted-foreground">{tool.longDescription}</p>
+            <div className="flex items-center gap-2 mt-4 text-lg font-semibold">
+                <Coins className="h-5 w-5 text-amber-500" />
+                <span>{tool.price} Credits per use</span>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="md:col-span-2 space-y-8">
+        <Card>
+          <CardHeader>
+            <CardTitle className="font-headline">Tool Interface</CardTitle>
+            <CardDescription>Provide your input below to run the tool.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                <FormField
+                  control={form.control}
+                  name="userInput"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-lg">Your Input</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder={tool.placeholder}
+                          className="min-h-[150px] text-base"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <Button type="submit" size="lg" disabled={loadingState !== 'idle'}>
+                  {loadingState === 'validating' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  {loadingState === 'validating' && 'Validating Input...'}
+                  {loadingState === 'executing' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  {loadingState === 'executing' && 'Running Tool...'}
+                  {loadingState === 'idle' && (
+                    <>
+                      <Sparkles className="mr-2 h-4 w-4" /> Run Tool
+                    </>
+                  )}
+                </Button>
+              </form>
+            </Form>
+          </CardContent>
+        </Card>
+
+        {(loadingState !== 'idle' || output) && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="font-headline">Output</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {loadingState !== 'idle' && (
+                <div className="flex items-center justify-center p-8 text-muted-foreground">
+                    <Loader2 className="mr-3 h-6 w-6 animate-spin" />
+                    <span>{loadingState === 'validating' ? 'Validating your input with AI...' : 'Executing tool, please wait...'}</span>
+                </div>
+              )}
+              {output && (
+                 <div className="p-4 bg-secondary/50 rounded-md">
+                    <pre className="whitespace-pre-wrap font-sans text-sm text-foreground">{output}</pre>
+                 </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -1,3 +1,52 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "hero-background",
+      "description": "Abstract network of interconnected nodes, representing AI",
+      "imageUrl": "https://images.unsplash.com/photo-1690029670479-9fee2fa120eb?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxhYnN0cmFjdCUyMG5ldHdvcmt8ZW58MHx8fHwxNzYzMTk4MDI0fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "abstract network"
+    },
+    {
+      "id": "feature-1",
+      "description": "A robot writing on a piece of paper",
+      "imageUrl": "https://images.unsplash.com/photo-1568252045187-2c70d1dd4444?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxyb2JvdCUyMHdyaXRpbmd8ZW58MHx8fHwxNzYzMjAxNTYzfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "robot writing"
+    },
+    {
+      "id": "feature-2",
+      "description": "A futuristic eye scanning a digital interface",
+      "imageUrl": "https://images.unsplash.com/photo-1619008054864-2d47431982a2?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxmdXR1cmlzdGljJTIwZXllfGVufDB8fHx8MTc2MzIwNDkwMXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "futuristic eye"
+    },
+    {
+      "id": "feature-3",
+      "description": "Glowing lines of code on a dark background",
+      "imageUrl": "https://images.unsplash.com/photo-1652416549511-3bf487bc4c8e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8Z2xvd2luZyUyMGNvZGV8ZW58MHx8fHwxNzYzMjA0OTAyfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "glowing code"
+    },
+    {
+      "id": "tool-text-generation",
+      "description": "Abstract representation of text and language",
+      "imageUrl": "https://images.unsplash.com/photo-1758756054624-44524384f83f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxhYnN0cmFjdCUyMHRleHR8ZW58MHx8fHwxNzYzMjA0OTAyfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "abstract text"
+    },
+    {
+      "id": "tool-image-analysis",
+      "description": "A camera lens with data overlays",
+      "imageUrl": "https://images.unsplash.com/photo-1628422537562-0980980f52a0?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxjYW1lcmElMjBkYXRhfGVufDB8fHx8MTc2MzIwNDkwMXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "camera data"
+    },
+    {
+      "id": "tool-code-helper",
+      "description": "Binary code forming a question mark",
+      "imageUrl": "https://images.unsplash.com/photo-1547190027-9156686aa2f0?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxiaW5hcnklMjBjb2RlfGVufDB8fHx8MTc2MzEwNDY5OHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "binary code"
+    },
+    {
+      "id": "tool-content-summarization",
+      "description": "A book being condensed into a smaller form",
+      "imageUrl": "https://images.unsplash.com/photo-1742382717619-71c261a37b7f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxib29rJTIwY29uZGVuc2luZ3xlbnwwfHx8fDE3NjMyMDQ5MDF8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "book condensing"
+    }
+  ]
 }
