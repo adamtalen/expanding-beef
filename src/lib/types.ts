@@ -25,6 +25,8 @@ export interface UserProfile {
   photoURL: string | null;
   credits?: number;
   stripe_customer_id?: string;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface User extends FirebaseUser {
@@ -33,9 +35,11 @@ export interface User extends FirebaseUser {
 }
 
 export interface Transaction {
+    tool_run_id: string;
     user_id: string;
     tool_id: string;
     input_data: string;
     output_data: string;
-    timestamp: string;
+    created_at: string;
+    updated_at: string;
 }

@@ -61,7 +61,7 @@ const toolsToSeed: Omit<Tool, 'id'>[] = [
     },
 ];
 
-const usersToSeed: UserProfile[] = [
+const usersToSeed: Omit<UserProfile, 'created_at' | 'updated_at'>[] = [
     {
         uid: 'user-tony-danza',
         displayName: 'Tony Danza',
@@ -88,12 +88,12 @@ const usersToSeed: UserProfile[] = [
     }
 ];
 
-const transactionsToSeed = [
-  { user_id: 'user-tony-danza', tool_id: 'ai-content-generator', input_data: 'A blog post about Italian food', output_data: 'Mock output for Italian food blog post.', timestamp: new Date().toISOString() },
-  { user_id: 'user-tony-danza', tool_id: 'text-summarizer', input_data: 'A long article about acting.', output_data: 'Mock summary about acting.', timestamp: new Date(Date.now() - 86400000).toISOString() },
-  { user_id: 'user-kurt-cobain', tool_id: 'vision-api', input_data: 'image_url_of_guitar.jpg', output_data: '{ "labels": ["guitar", "music"] }', timestamp: new Date().toISOString() },
-  { user_id: 'user-audrey-hepburn', tool_id: 'code-assistant', input_data: 'print("hello world")', output_data: 'print("Hello, World!")', timestamp: new Date().toISOString() },
-  { user_id: 'user-audrey-hepburn', tool_id: 'ai-content-generator', input_data: 'A script for a classic film', output_data: 'Mock script output.', timestamp: new Date(Date.now() - 172800000).toISOString() },
+const transactionsToSeed: Omit<Transaction, 'tool_run_id' | 'created_at' | 'updated_at'>[] = [
+  { user_id: 'user-tony-danza', tool_id: 'ai-content-generator', input_data: 'A blog post about Italian food', output_data: 'Mock output for Italian food blog post.' },
+  { user_id: 'user-tony-danza', tool_id: 'text-summarizer', input_data: 'A long article about acting.', output_data: 'Mock summary about acting.'},
+  { user_id: 'user-kurt-cobain', tool_id: 'vision-api', input_data: 'image_url_of_guitar.jpg', output_data: '{ "labels": ["guitar", "music"] }' },
+  { user_id: 'user-audrey-hepburn', tool_id: 'code-assistant', input_data: 'print("hello world")', output_data: 'print("Hello, World!")' },
+  { user_id: 'user-audrey-hepburn', tool_id: 'ai-content-generator', input_data: 'A script for a classic film', output_data: 'Mock script output.' },
 ];
 
 
@@ -155,15 +155,21 @@ export default function SeedDatabasePage() {
         setIsUserSuccess(false);
 
         try {
-            const promises = usersToSeed.map((user) => {
-                const docRef = doc(firestore, 'users', user.uid);
-                 return setDoc(docRef, user)
+            const now = new Date().toISOString();
+            const promises = usersToSeed.map((userData) => {
+                const docRef = doc(firestore, 'users', userData.uid);
+                const userWithTimestamps: UserProfile = { 
+                    ...userData, 
+                    created_at: now, 
+                    updated_at: now 
+                };
+                 return setDoc(docRef, userWithTimestamps)
                   .catch(serverError => {
                       if (serverError.code === 'permission-denied') {
                         const permissionError = new FirestorePermissionError({
                             path: docRef.path,
                             operation: 'create',
-                            requestResourceData: user,
+                            requestResourceData: userWithTimestamps,
                         });
                         errorEmitter.emit('permission-error', permissionError);
                       }
@@ -195,16 +201,28 @@ export default function SeedDatabasePage() {
         setIsTransactionLoading(true);
         setIsTransactionSuccess(false);
         try {
-            const promises = transactionsToSeed.map((trans) => {
-                const collectionRef = collection(firestore, `users/${trans.user_id}/transactions`);
-                const docRef = doc(collectionRef); // Auto-generate ID
-                 return setDoc(docRef, trans)
+            const promises = transactionsToSeed.map((transData, index) => {
+                const now = new Date();
+                // To ensure unique timestamps for sorting
+                const transactionTime = new Date(now.getTime() - index * 1000 * 60 * 60).toISOString(); 
+                
+                const collectionRef = collection(firestore, `users/${transData.user_id}/transactions`);
+                const docRef = doc(collectionRef); // Auto-generate ID for the transaction itself
+
+                const transactionWithDetails: Transaction = {
+                    ...transData,
+                    tool_run_id: docRef.id, // Use the auto-generated doc id as the tool_run_id
+                    created_at: transactionTime,
+                    updated_at: transactionTime,
+                };
+
+                 return setDoc(docRef, transactionWithDetails)
                   .catch(serverError => {
                       if (serverError.code === 'permission-denied') {
                         const permissionError = new FirestorePermissionError({
                             path: docRef.path,
                             operation: 'create',
-                            requestResourceData: trans,
+                            requestResourceData: transactionWithDetails,
                         });
                         errorEmitter.emit('permission-error', permissionError);
                       }

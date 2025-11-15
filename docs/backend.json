@@ -30,6 +30,16 @@
         "credits": {
           "type": "number",
           "description": "The number of credits the user has."
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp of when the user profile was created."
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp of when the user profile was last updated."
         }
       },
       "required": ["uid", "email"]
@@ -63,6 +73,10 @@
       "description": "Represents a record of a user using a tool.",
       "type": "object",
       "properties": {
+        "tool_run_id": {
+          "type": "string",
+          "description": "The unique identifier for this specific tool run."
+        },
         "user_id": {
           "type": "string",
           "description": "The ID of the user who performed the transaction."
@@ -79,13 +93,18 @@
           "type": "string",
           "description": "The output data received from the tool."
         },
-        "timestamp": {
+        "created_at": {
           "type": "string",
           "format": "date-time",
           "description": "When the transaction occurred."
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the transaction was last updated."
         }
       },
-      "required": ["user_id", "tool_id", "timestamp"]
+      "required": ["tool_run_id", "user_id", "tool_id", "created_at"]
     }
   },
   "auth": {
