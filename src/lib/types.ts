@@ -30,3 +30,11 @@ export interface User extends FirebaseUser {
   // You can add custom user properties here
   profile?: UserProfile;
 }
+
+export interface Transaction {
+    user_id: string;
+    tool_id: string;
+    input_data: string;
+    output_data: string;
+    timestamp: string;
+}

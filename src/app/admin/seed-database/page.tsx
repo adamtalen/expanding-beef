@@ -2,13 +2,13 @@
 'use client';
 
 import { useState } from 'react';
-import { doc, setDoc } from 'firebase/firestore';
+import { collection, doc, setDoc } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import type { Tool, UserProfile } from '@/lib/types';
-import { Loader2, Database, Check, AlertTriangle, Users } from 'lucide-react';
+import type { Tool, UserProfile, Transaction } from '@/lib/types';
+import { Loader2, Database, Check, AlertTriangle, Users, Receipt } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import { errorEmitter } from '@/firebase/error-emitter';
@@ -83,7 +83,15 @@ const usersToSeed: UserProfile[] = [
         photoURL: 'https://picsum.photos/seed/audrey/200/200',
         credits: 10000,
     }
-]
+];
+
+const transactionsToSeed = [
+  { user_id: 'user-tony-danza', tool_id: 'ai-content-generator', input_data: 'A blog post about Italian food', output_data: 'Mock output for Italian food blog post.', timestamp: new Date().toISOString() },
+  { user_id: 'user-tony-danza', tool_id: 'text-summarizer', input_data: 'A long article about acting.', output_data: 'Mock summary about acting.', timestamp: new Date(Date.now() - 86400000).toISOString() },
+  { user_id: 'user-kurt-cobain', tool_id: 'vision-api', input_data: 'image_url_of_guitar.jpg', output_data: '{ "labels": ["guitar", "music"] }', timestamp: new Date().toISOString() },
+  { user_id: 'user-audrey-hepburn', tool_id: 'code-assistant', input_data: 'print("hello world")', output_data: 'print("Hello, World!")', timestamp: new Date().toISOString() },
+  { user_id: 'user-audrey-hepburn', tool_id: 'ai-content-generator', input_data: 'A script for a classic film', output_data: 'Mock script output.', timestamp: new Date(Date.now() - 172800000).toISOString() },
+];
 
 
 export default function SeedDatabasePage() {
@@ -93,19 +101,20 @@ export default function SeedDatabasePage() {
     const [isToolSuccess, setIsToolSuccess] = useState(false);
     const [isUserLoading, setIsUserLoading] = useState(false);
     const [isUserSuccess, setIsUserSuccess] = useState(false);
+    const [isTransactionLoading, setIsTransactionLoading] = useState(false);
+    const [isTransactionSuccess, setIsTransactionSuccess] = useState(false);
 
     const handleSeedTools = async () => {
         setIsToolLoading(true);
         setIsToolSuccess(false);
 
         try {
-            const promises = toolsToSeed.map((tool) => {
-                const toolId = tool.name.toLowerCase().replace(/\s+/g, '-');
+            const promises = toolsToSeed.map((toolData) => {
+                const toolId = toolData.name.toLowerCase().replace(/\s+/g, '-');
                 const docRef = doc(firestore, 'tools', toolId);
-                const toolWithId: Tool = { ...tool, id: toolId };
+                const toolWithId: Tool = { ...toolData, id: toolId };
                 return setDoc(docRef, toolWithId)
                   .catch(serverError => {
-                      // Check if it's a permission error before creating the custom error
                       if (serverError.code === 'permission-denied') {
                         const permissionError = new FirestorePermissionError({
                             path: docRef.path,
@@ -114,8 +123,7 @@ export default function SeedDatabasePage() {
                         });
                         errorEmitter.emit('permission-error', permissionError);
                       }
-                      // Always re-throw the original error to be caught by the outer catch
-                      throw serverError;
+                      throw serverError; // Re-throw to be caught by the outer try/catch
                   });
             });
 
@@ -127,8 +135,7 @@ export default function SeedDatabasePage() {
             });
             setIsToolSuccess(true);
         } catch (error: any) {
-            // Only show a toast if it's not a permission error that we've already handled via the emitter
-            if (error.code !== 'permission-denied') {
+            if (error.name !== 'FirestorePermissionError') {
                  toast({
                     variant: 'destructive',
                     title: 'Error Seeding Tools',
@@ -169,7 +176,7 @@ export default function SeedDatabasePage() {
             });
             setIsUserSuccess(true);
         } catch (error: any) {
-             if (error.code !== 'permission-denied') {
+             if (error.name !== 'FirestorePermissionError') {
                  toast({
                     variant: 'destructive',
                     title: 'Error Seeding Users',
@@ -181,12 +188,53 @@ export default function SeedDatabasePage() {
         }
     };
 
+    const handleSeedTransactions = async () => {
+        setIsTransactionLoading(true);
+        setIsTransactionSuccess(false);
+        try {
+            const promises = transactionsToSeed.map((trans) => {
+                const collectionRef = collection(firestore, `users/${trans.user_id}/transactions`);
+                const docRef = doc(collectionRef); // Auto-generate ID
+                 return setDoc(docRef, trans)
+                  .catch(serverError => {
+                      if (serverError.code === 'permission-denied') {
+                        const permissionError = new FirestorePermissionError({
+                            path: docRef.path,
+                            operation: 'create',
+                            requestResourceData: trans,
+                        });
+                        errorEmitter.emit('permission-error', permissionError);
+                      }
+                      throw serverError;
+                  });
+            });
+
+            await Promise.all(promises);
+
+            toast({
+                title: 'Transactions Seeded!',
+                description: `${transactionsToSeed.length} transactions have been added.`,
+            });
+            setIsTransactionSuccess(true);
+        } catch (error: any) {
+             if (error.name !== 'FirestorePermissionError') {
+                 toast({
+                    variant: 'destructive',
+                    title: 'Error Seeding Transactions',
+                    description: error.message || 'An unexpected error occurred.',
+                });
+            }
+        } finally {
+            setIsTransactionLoading(false);
+        }
+    };
+
 
     return (
         <div className="flex flex-col min-h-screen">
             <Header />
             <main className="flex-grow container mx-auto px-4 py-8 md:py-12 flex items-center justify-center">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 w-full max-w-4xl">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-8 w-full max-w-6xl">
                     <Card>
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2 font-headline">
@@ -271,10 +319,52 @@ export default function SeedDatabasePage() {
                             </Button>
                         </CardFooter>
                     </Card>
+
+                     <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2 font-headline">
+                                <Receipt className="h-6 w-6" />
+                                Seed Transactions
+                            </CardTitle>
+                            <CardDescription>
+                                Populate users with sample transaction histories.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="flex flex-col items-center justify-center space-y-6">
+                             {isTransactionSuccess ? (
+                               <div className="text-center p-6 bg-green-50 border border-green-200 rounded-lg">
+                                    <Check className="h-12 w-12 text-green-500 mx-auto mb-2" />
+                                    <h3 className="text-lg font-semibold text-green-800">Seeding Successful!</h3>
+                               </div>
+                            ) : (
+                                <div className="text-center p-6 bg-amber-50 border border-amber-200 rounded-lg">
+                                    <AlertTriangle className="h-12 w-12 text-amber-500 mx-auto mb-2" />
+                                    <p className="text-amber-700">This will add new transaction records for seeded users.</p>
+
+                                </div>
+                            )}
+                        </CardContent>
+                        <CardFooter>
+                             <Button onClick={handleSeedTransactions} disabled={isTransactionLoading || isTransactionSuccess} size="lg" className="w-full">
+                                {isTransactionLoading ? (
+                                    <>
+                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                        Seeding Transactions...
+                                    </>
+                                ) : isTransactionSuccess ? (
+                                    <>
+                                        <Check className="mr-2 h-4 w-4" />
+                                        Transactions Seeded
+                                    </>
+                                ) : (
+                                    'Seed Transactions'
+                                )}
+                            </Button>
+                        </CardFooter>
+                    </Card>
                 </div>
             </main>
             <Footer />
         </div>
     );
-
-    
+}

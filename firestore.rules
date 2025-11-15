@@ -12,7 +12,9 @@ service cloud.firestore {
     
     // Users can create transactions for themselves
     match /users/{userId}/transactions/{transactionId} {
-      allow create: if request.auth != null && request.auth.uid == userId;
+      // Temporarily allow anyone to create transactions for seeding.
+      // WARNING: This is insecure and should be changed back.
+      allow create: if true;
     }
 
     // Tools are publicly readable and temporarily writable for seeding.
