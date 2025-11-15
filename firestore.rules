@@ -5,7 +5,8 @@ service cloud.firestore {
     
     // Users can read and write their own profile
     match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read, update: if request.auth != null && request.auth.uid == userId;
+      allow create: if request.auth != null;
     }
     
     // Users can create transactions for themselves
@@ -13,8 +14,8 @@ service cloud.firestore {
       allow create: if request.auth != null && request.auth.uid == userId;
     }
 
-    // Tools are publicly readable and writable.
-    // WARNING: This is insecure and should be changed.
+    // Tools are publicly readable and temporarily writable for seeding.
+    // WARNING: This is insecure and should be changed back.
     match /tools/{toolId} {
       allow read, write: if true;
     }
