@@ -15,7 +15,9 @@ export default function DashboardPage() {
                 Discover, explore, and integrate powerful AI tools into your workflow.
             </p>
         </div>
-        <DashboardClient />
+        <div className="grid grid-cols-1 md:grid-cols-4 lg:grid-cols-5 gap-8">
+            <DashboardClient />
+        </div>
       </main>
       <Footer />
     </div>
