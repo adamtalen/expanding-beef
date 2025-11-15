@@ -68,6 +68,7 @@ const usersToSeed: UserProfile[] = [
         email: 'tony.danza@example.com',
         photoURL: 'https://picsum.photos/seed/tony/200/200',
         credits: 1500,
+        stripe_customer_id: 'cus_sample_tony'
     },
     {
         uid: 'user-kurt-cobain',
@@ -75,6 +76,7 @@ const usersToSeed: UserProfile[] = [
         email: 'kurt.cobain@example.com',
         photoURL: 'https://picsum.photos/seed/kurt/200/200',
         credits: 500,
+        stripe_customer_id: 'cus_sample_kurt'
     },
     {
         uid: 'user-audrey-hepburn',
@@ -82,6 +84,7 @@ const usersToSeed: UserProfile[] = [
         email: 'audrey.hepburn@example.com',
         photoURL: 'https://picsum.photos/seed/audrey/200/200',
         credits: 10000,
+        stripe_customer_id: 'cus_sample_audrey'
     }
 ];
 
