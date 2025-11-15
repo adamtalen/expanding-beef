@@ -76,7 +76,19 @@ export default function SeedDatabasePage() {
                 const toolId = tool.name.toLowerCase().replace(/\s+/g, '-');
                 const docRef = doc(firestore, 'tools', toolId);
                 const toolWithId: Tool = { ...tool, id: toolId };
-                return setDoc(docRef, toolWithId);
+                return setDoc(docRef, toolWithId)
+                  .catch(serverError => {
+                    // This is the important part. We create a rich, contextual error.
+                    const permissionError = new FirestorePermissionError({
+                        path: docRef.path,
+                        operation: 'create',
+                        requestResourceData: toolWithId,
+                    });
+                    // And we emit it so our listener can display it.
+                    errorEmitter.emit('permission-error', permissionError);
+                    // We also throw the error to stop Promise.all
+                    throw serverError;
+                  });
             });
 
             await Promise.all(promises);
@@ -86,22 +98,16 @@ export default function SeedDatabasePage() {
                 description: `${toolsToSeed.length} tools have been added to the Firestore database.`,
             });
             setIsSuccess(true);
-        } catch (serverError: any) {
-            // This is the important part. We create a rich, contextual error.
-            const permissionError = new FirestorePermissionError({
-                path: '/tools (individual writes)',
-                operation: 'create',
-                requestResourceData: 'Multiple tool documents'
-            });
-            // And we emit it so our listener can display it.
-            errorEmitter.emit('permission-error', permissionError);
-            
-            // Also show a generic toast
-            toast({
-                variant: 'destructive',
-                title: 'Error Seeding Database',
-                description: serverError.message || 'An unexpected error occurred.',
-            });
+        } catch (error: any) {
+            // This catch block will now only handle actual errors from the promises.
+            // The permissionError is emitted inside the .catch() of each promise.
+            if (!error.message.includes('permission-denied')) {
+                 toast({
+                    variant: 'destructive',
+                    title: 'Error Seeding Database',
+                    description: error.message || 'An unexpected error occurred.',
+                });
+            }
         } finally {
             setIsLoading(false);
         }
