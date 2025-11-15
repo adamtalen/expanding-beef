@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -81,6 +80,7 @@ const getToolsWithFeatures = () => {
     }
     return tools.map((tool, index) => ({
         ...tool,
+        id: tool.name.toLowerCase().replace(/\s+/g, '-'),
         is_featured: featuredIndices.has(index)
     }));
 };
@@ -112,12 +112,13 @@ const usersToSeed: Omit<UserProfile, 'created_at' | 'updated_at'>[] = [
     }
 ];
 
-const transactionsToSeed: Omit<Transaction, 'tool_run_id' | 'created_at' | 'updated_at'>[] = [
-  { user_id: 'user-tony-danza', tool_id: 'ai-content-generator', input_data: 'A blog post about Italian food', output_data: 'Mock output for Italian food blog post.' },
-  { user_id: 'user-tony-danza', tool_id: 'text-summarizer', input_data: 'A long article about acting.', output_data: 'Mock summary about acting.'},
-  { user_id: 'user-kurt-cobain', tool_id: 'vision-api', input_data: 'image_url_of_guitar.jpg', output_data: '{ "labels": ["guitar", "music"] }' },
-  { user_id: 'user-audrey-hepburn', tool_id: 'code-assistant', input_data: 'print("hello world")', output_data: 'print("Hello, World!")' },
-  { user_id: 'user-audrey-hepburn', tool_id: 'ai-content-generator', input_data: 'A script for a classic film', output_data: 'Mock script output.' },
+// Reference tool names to create transactions, the ID will be generated from these names
+const transactionsToSeed: Omit<Transaction, 'tool_run_id' | 'created_at' | 'updated_at' | 'tool_id'>[] = [
+  { user_id: 'user-tony-danza', tool_name: 'AI Content Generator', input_data: 'A blog post about Italian food', output_data: 'Mock output for Italian food blog post.' },
+  { user_id: 'user-tony-danza', tool_name: 'Text Summarizer', input_data: 'A long article about acting.', output_data: 'Mock summary about acting.'},
+  { user_id: 'user-kurt-cobain', tool_name: 'Vision API', input_data: 'image_url_of_guitar.jpg', output_data: '{ "labels": ["guitar", "music"] }' },
+  { user_id: 'user-audrey-hepburn', tool_name: 'Code Assistant', input_data: 'print("hello world")', output_data: 'print("Hello, World!")' },
+  { user_id: 'user-audrey-hepburn', tool_name: 'AI Content Generator', input_data: 'A script for a classic film', output_data: 'Mock script output.' },
 ];
 
 
@@ -139,19 +140,18 @@ export default function SeedDatabasePage() {
             if (!firestore) {
                 throw new Error("Firestore is not initialized.");
             }
-            const toolsWithFeatures = getToolsWithFeatures();
-            const promises = toolsWithFeatures.map((toolData) => {
-                const toolId = toolData.name.toLowerCase().replace(/\s+/g, '-');
-                const docRef = doc(firestore, 'tools', toolId);
-                const toolWithId: Tool = { ...toolData, id: toolId };
-                return setDoc(docRef, toolWithId, { merge: true });
+            const toolsWithIds = getToolsWithFeatures();
+            const promises = toolsWithIds.map((toolData) => {
+                const docRef = doc(firestore, 'tools', toolData.id);
+                // The 'id' is already in toolData from getToolsWithFeatures
+                return setDoc(docRef, toolData, { merge: true });
             });
 
             await Promise.all(promises);
 
             toast({
                 title: 'Database Seeded!',
-                description: `${toolsWithFeatures.length} tools have been added to the Firestore database.`,
+                description: `${toolsWithIds.length} tools have been added to the Firestore database.`,
             });
             setIsToolSuccess(true);
         } catch (error: any) {
@@ -211,17 +211,28 @@ export default function SeedDatabasePage() {
              if (!firestore) {
                 throw new Error("Firestore is not initialized.");
             }
+
+            const toolIdMap = new Map(toolsToSeed.map(t => [t.name, t.name.toLowerCase().replace(/\s+/g, '-')]));
+
             const promises = transactionsToSeed.map((transData, index) => {
                 const now = new Date();
-                // To ensure unique timestamps for sorting
                 const transactionTime = new Date(now.getTime() - index * 1000 * 60 * 60).toISOString(); 
                 
                 const collectionRef = collection(firestore, `users/${transData.user_id}/transactions`);
-                const docRef = doc(collectionRef); // Auto-generate ID for the transaction itself
+                const docRef = doc(collectionRef);
+
+                const toolId = toolIdMap.get(transData.tool_name);
+                if (!toolId) {
+                    console.warn(`Could not find tool ID for tool name: "${transData.tool_name}". Skipping transaction.`);
+                    return Promise.resolve(); // Skip this transaction
+                }
+
+                const { tool_name, ...restOfTransData } = transData;
 
                 const transactionWithDetails: Transaction = {
-                    ...transData,
-                    tool_run_id: docRef.id, // Use the auto-generated doc id as the tool_run_id
+                    ...restOfTransData,
+                    tool_id: toolId,
+                    tool_run_id: docRef.id,
                     created_at: transactionTime,
                     updated_at: transactionTime,
                 };
