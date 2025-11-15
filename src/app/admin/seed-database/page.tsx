@@ -10,6 +10,8 @@ import type { Tool } from '@/lib/types';
 import { Loader2, Database, Check, AlertTriangle } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 const toolsToSeed: Omit<Tool, 'id'>[] = [
     {
@@ -69,33 +71,40 @@ export default function SeedDatabasePage() {
         setIsLoading(true);
         setIsSuccess(false);
 
-        try {
-            const batch = writeBatch(firestore);
+        const batch = writeBatch(firestore);
 
-            toolsToSeed.forEach((tool) => {
-                const toolId = tool.name.toLowerCase().replace(/\s+/g, '-');
-                const docRef = doc(firestore, 'tools', toolId);
-                const toolWithId: Tool = { ...tool, id: toolId };
-                batch.set(docRef, toolWithId);
-            });
+        toolsToSeed.forEach((tool) => {
+            const toolId = tool.name.toLowerCase().replace(/\s+/g, '-');
+            const docRef = doc(firestore, 'tools', toolId);
+            const toolWithId: Tool = { ...tool, id: toolId };
+            batch.set(docRef, toolWithId);
+        });
 
-            await batch.commit();
-
+        batch.commit().then(() => {
             toast({
                 title: 'Database Seeded!',
                 description: `${toolsToSeed.length} tools have been added to the Firestore database.`,
             });
             setIsSuccess(true);
-        } catch (error: any) {
-            console.error('Error seeding database:', error);
+            setIsLoading(false);
+        }).catch(async (serverError: any) => {
+             // This is the important part. We create a rich, contextual error.
+             const permissionError = new FirestorePermissionError({
+                path: '/tools (batch write)',
+                operation: 'create',
+                requestResourceData: toolsToSeed.map(t => ({...t, id: t.name.toLowerCase().replace(/\s+/g, '-')}))
+            });
+            // And we emit it so our listener can display it.
+            errorEmitter.emit('permission-error', permissionError);
+            
+            // Also show a generic toast
             toast({
                 variant: 'destructive',
                 title: 'Error Seeding Database',
-                description: error.message || 'An unexpected error occurred.',
+                description: serverError.message || 'An unexpected error occurred.',
             });
-        } finally {
             setIsLoading(false);
-        }
+        });
     };
 
     return (
