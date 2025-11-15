@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { CreditCard, LogOut, PanelLeft, User, Coins, Database } from 'lucide-react';
+import { CreditCard, LogOut, PanelLeft, User, Coins, Database, LayoutDashboard } from 'lucide-react';
 import { signOut } from 'firebase/auth';
 
 import { Button } from '@/components/ui/button';
@@ -148,6 +148,12 @@ export default function Header() {
                     <Link href="/profile">
                         <User className="mr-2 h-4 w-4" />
                         <span>Profile</span>
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/dashboard">
+                        <LayoutDashboard className="mr-2 h-4 w-4" />
+                        <span>Dashboard</span>
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
