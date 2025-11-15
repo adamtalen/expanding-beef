@@ -1,24 +1,17 @@
-
 'use server';
 /**
  * @fileOverview A flow to qualify a sales lead by sending data to a webhook.
  *
  * - qualifyLead - Qualifies a lead based on a LinkedIn URL and criteria.
- * - QualifyLeadInput - The input type for the qualifyLead function.
- * - QualifyLeadOutput - The return type for the qualifyLead function.
  */
 
-import { ai } from '@/ai/genkit';
-import { z } from 'genkit';
-
-export const QualifyLeadInputSchema = z.object({
-  linkedinUrl: z.string().url().describe('The URL of the LinkedIn profile.'),
-  criteria: z.string().describe('The criteria for qualifying the lead.'),
-});
-export type QualifyLeadInput = z.infer<typeof QualifyLeadInputSchema>;
-
-export const QualifyLeadOutputSchema = z.string().describe('The response from the lead qualification webhook.');
-export type QualifyLeadOutput = z.infer<typeof QualifyLeadOutputSchema>;
+import {ai} from '@/ai/genkit';
+import {
+  QualifyLeadInput,
+  QualifyLeadInputSchema,
+  QualifyLeadOutput,
+  QualifyLeadOutputSchema,
+} from './qualify-lead-types';
 
 export async function qualifyLead(input: QualifyLeadInput): Promise<QualifyLeadOutput> {
   return qualifyLeadFlow(input);
