@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -8,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import type { Tool, UserProfile, Transaction, Payment } from '@/lib/types';
-import { Loader2, Database, Check, AlertTriangle, Users, Receipt, CreditCard, Link as LinkIcon } from 'lucide-react';
+import { Loader2, Database, Check, AlertTriangle, Users, Receipt, CreditCard } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 
@@ -152,9 +151,6 @@ export default function SeedDatabasePage() {
     const [isPaymentLoading, setIsPaymentLoading] = useState(false);
     const [isPaymentSuccess, setIsPaymentSuccess] = useState(false);
 
-    // This will only be populated in the Firebase Studio dev environment
-    const webhookUrl = process.env.NEXT_PUBLIC_WEB_HOSTING_URL ? `${process.env.NEXT_PUBLIC_WEB_HOSTING_URL}/api/stripe-webhook` : null;
-
     const handleSeedTools = async () => {
         setIsToolLoading(true);
         setIsToolSuccess(false);
@@ -263,33 +259,10 @@ export default function SeedDatabasePage() {
         }
     };
     
-    const copyToClipboard = () => {
-        if (webhookUrl) {
-            navigator.clipboard.writeText(webhookUrl);
-            toast({ title: "Copied!", description: "Webhook URL copied to clipboard." });
-        }
-    };
-
     return (
         <div className="flex flex-col min-h-screen">
             <Header />
             <main className="flex-grow container mx-auto px-4 py-8 md:py-12 flex flex-col items-center justify-start">
-                
-                {/* Webhook URL Display */}
-                {webhookUrl && (
-                    <Card className="w-full max-w-4xl mb-8 bg-blue-50 border-blue-200">
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2 font-headline text-blue-900"><LinkIcon className="h-6 w-6" />Your Stripe Webhook URL</CardTitle>
-                            <CardDescription className="text-blue-700">Use this URL in your Stripe Dashboard to test payments in this environment.</CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <div className="flex items-center gap-4 bg-white p-3 rounded-md border border-blue-300">
-                                <p className="font-mono text-sm text-blue-800 break-all">{webhookUrl}</p>
-                                <Button onClick={copyToClipboard} variant="outline" size="sm">Copy</Button>
-                            </div>
-                        </CardContent>
-                    </Card>
-                )}
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 w-full max-w-7xl">
                     {/* Seed Tools */}
@@ -390,5 +363,3 @@ const SuccessButtonContent = ({ text }: { text: string }) => (
         {text}
     </>
 );
-
-    
