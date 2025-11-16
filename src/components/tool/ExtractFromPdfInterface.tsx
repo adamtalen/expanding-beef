@@ -289,7 +289,10 @@ export function ExtractFromPdfInterface({ tool }: ToolInterfaceProps) {
               )}
               {output && (
                 <div className="p-4 bg-secondary/50 rounded-md max-h-96 overflow-y-auto">
-                  <pre className="whitespace-pre-wrap font-sans text-sm text-foreground">{output}</pre>
+                    <div
+                        className="prose prose-sm dark:prose-invert max-w-none"
+                        dangerouslySetInnerHTML={{ __html: output }}
+                    />
                 </div>
               )}
             </CardContent>
