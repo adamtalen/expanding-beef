@@ -79,7 +79,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         iconName: 'FileScan',
         apiDetails: 'API requires a PDF file upload. Returns the extracted text.',
         placeholder: 'Upload your PDF file.',
-        webhookUrl: 'https://n8nserver.wbcpartners.com/webhook-test/296e93e8-111a-41aa-b685-6a7406206147',
+        webhookUrl: 'https://n8nserver.wbcpartners.com/webhook/296e93e8-111a-41aa-b685-6a7406206147',
     }
 ];
 
@@ -412,3 +412,5 @@ export default function SeedDatabasePage() {
         </div>
     );
 }
+
+    
