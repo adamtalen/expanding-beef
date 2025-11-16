@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -43,7 +44,6 @@ export function SalesLeadQualifierInterface({ tool }: ToolInterfaceProps) {
   const [output, setOutput] = useState<string>('');
   const { toast } = useToast();
   const Icon = getIcon(tool.iconName);
-  const stripePaymentLink = process.env.NEXT_PUBLIC_STRIPE_PAYMENT_LINK;
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -192,14 +192,14 @@ export function SalesLeadQualifierInterface({ tool }: ToolInterfaceProps) {
                       </>
                     )}
                   </Button>
-                   {!hasSufficientCredits && userProfile && user && stripePaymentLink && (
+                   {!hasSufficientCredits && userProfile && (
                          <Alert variant="destructive" className="mt-4">
                             <AlertTriangle className="h-4 w-4" />
                             <AlertTitle>Insufficient Credits</AlertTitle>
                             <AlertDescription>
                                 You do not have enough credits to run this tool.
                                 <Button asChild variant="link" className="p-0 h-auto ml-1">
-                                    <Link href={`${stripePaymentLink}?client_reference_id=${user.uid}`}>
+                                    <Link href="/checkout">
                                         Purchase more credits.
                                     </Link>
                                 </Button>
