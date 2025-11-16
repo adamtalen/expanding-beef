@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview A flow to qualify a sales lead by sending data to a webhook.
@@ -26,7 +27,7 @@ const qualifyLeadFlow = ai.defineFlow(
   async (input) => {
     const { webhookUrl, ...dataToSend } = input;
 
-    console.log('Sending data to webhook:', dataToSend);
+    console.log(`Sending data to webhook for runId: ${dataToSend.runId}`);
 
     const response = await fetch(webhookUrl, {
       method: 'POST',

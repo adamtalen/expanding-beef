@@ -4,7 +4,7 @@
 import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { Coins, Sparkles, Loader2, AlertTriangle, FileUp, Upload, Mail } from 'lucide-react';
-import type { Tool } from '@/lib/types';
+import type { Tool, UserProfile } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
@@ -14,8 +14,9 @@ import { extractFromPdf } from '@/ai/flows/extract-from-pdf-flow';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 import { Input } from '../ui/input';
 import { cn } from '@/lib/utils';
-import { useUser } from '@/firebase';
+import { useUser, useFirestore, useDoc } from '@/firebase';
 import { Label } from '../ui/label';
+import { logTransaction } from '@/services/transactions';
 
 interface ToolInterfaceProps {
   tool: Tool;
@@ -25,6 +26,8 @@ type LoadingState = 'idle' | 'executing';
 
 export function ExtractFromPdfInterface({ tool }: ToolInterfaceProps) {
   const { user } = useUser();
+  const firestore = useFirestore();
+  const { data: userProfile } = useDoc<UserProfile>(user ? `users/${user.uid}` : null);
   const [loadingState, setLoadingState] = useState<LoadingState>('idle');
   const [output, setOutput] = useState<string>('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -95,11 +98,11 @@ export function ExtractFromPdfInterface({ tool }: ToolInterfaceProps) {
   };
 
   async function onSubmit() {
-    if (!tool.webhookUrl) {
+    if (!tool.webhookUrl || !firestore || !userProfile) {
       toast({
         variant: 'destructive',
         title: 'Configuration Error',
-        description: 'The webhook URL for this tool is not configured.',
+        description: 'The tool is not configured correctly or user data is missing.',
       });
       return;
     }
@@ -118,25 +121,40 @@ export function ExtractFromPdfInterface({ tool }: ToolInterfaceProps) {
     try {
       const pdfDataUri = await fileToDataUri(selectedFile);
       const emailToSend = notificationEmail || user?.email;
+      const timestamp = new Date().toISOString();
+
+      const inputs = {
+          fileName: selectedFile.name,
+          notificationEmail: emailToSend,
+      };
+
+      // Log the transaction and get the runId
+      const runId = await logTransaction(firestore, userProfile, tool, inputs, {});
       
       const result = await extractFromPdf({
         pdfDataUri,
         webhookUrl: tool.webhookUrl,
         userEmail: emailToSend,
+        runId,
+        toolName: tool.name,
+        timestamp,
       });
 
       setOutput(result);
+      // Update the transaction with the output
+      await logTransaction(firestore, userProfile, tool, inputs, result);
+
 
       toast({
         title: 'Extraction Successful',
-        description: `${tool.price} credits have been deducted from your account.`,
+        description: `${tool.price} credits have been deducted. The result will be sent to your email.`,
       });
-    } catch (error) {
+    } catch (error: any) {
       console.error('An error occurred:', error);
       toast({
         variant: 'destructive',
         title: 'An Error Occurred',
-        description: 'Something went wrong. Please check the console for details.',
+        description: error.message || 'Something went wrong. Please check the console for details.',
       });
     } finally {
       setLoadingState('idle');
@@ -239,7 +257,7 @@ export function ExtractFromPdfInterface({ tool }: ToolInterfaceProps) {
                 </div>
 
 
-                <Button type="submit" size="lg" disabled={loadingState !== 'idle' || !selectedFile}>
+                <Button type="submit" size="lg" disabled={loadingState !== 'idle' || !selectedFile || !userProfile}>
                     {loadingState === 'executing' ? (
                       <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />

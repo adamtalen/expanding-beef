@@ -7,7 +7,7 @@ import { useForm } from 'react-hook-form';
 import * as z from 'zod';
 import { Coins, Sparkles, Loader2 } from 'lucide-react';
 import { validateToolInputs } from '@/ai/flows/validate-tool-inputs';
-import type { Tool } from '@/lib/types';
+import type { Tool, UserProfile } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -17,6 +17,8 @@ import { Badge } from '../ui/badge';
 import { getIcon } from '@/lib/get-icon';
 import { SalesLeadQualifierInterface } from './SalesLeadQualifierInterface';
 import { ExtractFromPdfInterface } from './ExtractFromPdfInterface';
+import { useUser, useFirestore, useDoc } from '@/firebase';
+import { logTransaction } from '@/services/transactions';
 
 
 interface ToolInterfaceProps {
@@ -52,6 +54,9 @@ export default function ToolInterface({ tool }: ToolInterfaceProps) {
 
 // The default single-textarea interface for most tools.
 function DefaultToolInterface({ tool, Icon }: { tool: Tool, Icon: React.ElementType | null }) {
+  const { user } = useUser();
+  const firestore = useFirestore();
+  const { data: userProfile } = useDoc<UserProfile>(user ? `users/${user.uid}` : null);
   const [loadingState, setLoadingState] = useState<LoadingState>('idle');
   const [output, setOutput] = useState<string>('');
   const { toast } = useToast();
@@ -64,6 +69,15 @@ function DefaultToolInterface({ tool, Icon }: { tool: Tool, Icon: React.ElementT
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
+    if (!firestore || !userProfile) {
+        toast({
+            variant: "destructive",
+            title: "Error",
+            description: "User profile not loaded or database not available.",
+        });
+        return;
+    }
+
     setLoadingState('validating');
     setOutput('');
 
@@ -85,23 +99,31 @@ function DefaultToolInterface({ tool, Icon }: { tool: Tool, Icon: React.ElementT
 
       setLoadingState('executing');
 
+      // Log transaction before executing
+      const runId = await logTransaction(firestore, userProfile, tool, values, {});
+
+
       // Mock tool execution
       await new Promise((resolve) => setTimeout(resolve, 2000));
 
       // Mock output
-      const mockOutput = `This is a mock response for "${tool.name}" based on your input:\n\n"${values.userInput}"\n\n...generation successful.`;
+      const mockOutput = `This is a mock response for "${tool.name}" based on your input:\n\n"${values.userInput}"\n\nRun ID: ${runId}\n...generation successful.`;
       setOutput(mockOutput);
+      
+      // Update transaction with output
+      await logTransaction(firestore, userProfile, tool, values, { output: mockOutput });
+
 
       toast({
         title: 'Execution Successful',
         description: `${tool.price} credits have been deducted from your account.`,
       });
-    } catch (error) {
+    } catch (error: any) {
       console.error('An error occurred:', error);
       toast({
         variant: 'destructive',
         title: 'An Error Occurred',
-        description: 'Something went wrong. Please try again.',
+        description: error.message || 'Something went wrong. Please try again.',
       });
     } finally {
       setLoadingState('idle');
@@ -157,7 +179,7 @@ function DefaultToolInterface({ tool, Icon }: { tool: Tool, Icon: React.ElementT
                     </FormItem>
                   )}
                 />
-                <Button type="submit" size="lg" disabled={loadingState !== 'idle'}>
+                <Button type="submit" size="lg" disabled={loadingState !== 'idle' || !userProfile}>
                   {loadingState === 'validating' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                   {loadingState === 'validating' && 'Validating Input...'}
                   {loadingState === 'executing' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

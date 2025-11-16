@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "UserProfile": {
@@ -100,11 +101,11 @@
         },
         "input_data": {
           "type": "string",
-          "description": "The input data provided to the tool."
+          "description": "The input data provided to the tool (JSON stringified)."
         },
         "output_data": {
           "type": "string",
-          "description": "The output data received from the tool."
+          "description": "The output data received from the tool (JSON stringified)."
         },
         "created_at": {
           "type": "string",
@@ -115,6 +116,10 @@
           "type": "string",
           "format": "date-time",
           "description": "When the transaction was last updated."
+        },
+        "credits_charged": {
+            "type": "number",
+            "description": "The number of credits charged for the transaction."
         }
       },
       "required": ["tool_run_id", "user_id", "tool_id", "created_at"]

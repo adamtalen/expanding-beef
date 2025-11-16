@@ -25,9 +25,9 @@ const extractFromPdfFlow = ai.defineFlow(
     outputSchema: ExtractFromPdfOutputSchema,
   },
   async (input) => {
-    const { webhookUrl, pdfDataUri, userEmail } = input;
+    const { webhookUrl, pdfDataUri, userEmail, runId, toolName, timestamp } = input;
 
-    console.log('Sending PDF data to webhook for user:', userEmail);
+    console.log(`Sending PDF data to webhook for runId: ${runId}`);
     
     // Extract only the Base64 part of the data URI.
     const base64Data = pdfDataUri.split(',')[1];
@@ -42,9 +42,10 @@ const extractFromPdfFlow = ai.defineFlow(
     const formData = new FormData();
     // The 'file' field is what n8n will typically look for a file in
     formData.append('file', new Blob([pdfBuffer], { type: 'application/pdf' }), 'document.pdf');
-    if (userEmail) {
-        formData.append('email', userEmail);
-    }
+    if (userEmail) formData.append('email', userEmail);
+    if (runId) formData.append('run_id', runId);
+    if (toolName) formData.append('tool_name', toolName);
+    if (timestamp) formData.append('timestamp', timestamp);
 
     const response = await fetch(webhookUrl, {
       method: 'POST',

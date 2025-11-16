@@ -6,7 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
 import { Coins, Sparkles, Loader2, UserSearch } from 'lucide-react';
-import type { Tool } from '@/lib/types';
+import type { Tool, UserProfile } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -18,6 +18,9 @@ import { getIcon } from '@/lib/get-icon';
 import { qualifyLead } from '@/ai/flows/qualify-lead-flow';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 import { AlertTriangle } from 'lucide-react';
+import { useUser, useFirestore, useDoc } from '@/firebase';
+import { logTransaction } from '@/services/transactions';
+
 
 interface ToolInterfaceProps {
   tool: Tool;
@@ -33,6 +36,9 @@ const formSchema = z.object({
 type LoadingState = 'idle' | 'executing';
 
 export function SalesLeadQualifierInterface({ tool }: ToolInterfaceProps) {
+  const { user } = useUser();
+  const firestore = useFirestore();
+  const { data: userProfile } = useDoc<UserProfile>(user ? `users/${user.uid}` : null);
   const [loadingState, setLoadingState] = useState<LoadingState>('idle');
   const [output, setOutput] = useState<string>('');
   const { toast } = useToast();
@@ -47,11 +53,11 @@ export function SalesLeadQualifierInterface({ tool }: ToolInterfaceProps) {
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    if (!tool.webhookUrl) {
+    if (!tool.webhookUrl || !firestore || !userProfile) {
       toast({
         variant: 'destructive',
         title: 'Configuration Error',
-        description: 'The webhook URL for this tool is not configured.',
+        description: 'The tool is not configured correctly or user data is missing.',
       });
       return;
     }
@@ -60,23 +66,30 @@ export function SalesLeadQualifierInterface({ tool }: ToolInterfaceProps) {
     setOutput('');
 
     try {
+      const timestamp = new Date().toISOString();
+      const runId = await logTransaction(firestore, userProfile, tool, values, {});
+      
       const result = await qualifyLead({
         ...values,
         webhookUrl: tool.webhookUrl,
+        runId,
+        toolName: tool.name,
+        timestamp,
       });
 
       setOutput(result);
+      await logTransaction(firestore, userProfile, tool, values, result);
 
       toast({
         title: 'Execution Successful',
         description: `${tool.price} credits have been deducted from your account.`,
       });
-    } catch (error) {
+    } catch (error: any) {
       console.error('An error occurred:', error);
       toast({
         variant: 'destructive',
         title: 'An Error Occurred',
-        description: 'Something went wrong. Please check the console for details.',
+        description: error.message || 'Something went wrong. Please check the console for details.',
       });
     } finally {
       setLoadingState('idle');
@@ -154,7 +167,7 @@ export function SalesLeadQualifierInterface({ tool }: ToolInterfaceProps) {
                       </FormItem>
                     )}
                   />
-                  <Button type="submit" size="lg" disabled={loadingState !== 'idle'}>
+                  <Button type="submit" size="lg" disabled={loadingState !== 'idle' || !userProfile}>
                     {loadingState === 'executing' ? (
                       <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />

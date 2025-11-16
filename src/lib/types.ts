@@ -21,6 +21,7 @@ export type Tool = {
 };
 
 export interface UserProfile {
+  id?: string; // Document ID from Firestore
   uid: string;
   email: string | null;
   displayName: string | null;
@@ -44,4 +45,5 @@ export interface Transaction {
     output_data: string;
     created_at: string;
     updated_at: string;
+    credits_charged?: number;
 }
