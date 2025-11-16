@@ -11,7 +11,7 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
 
 // IMPORTANT: Replace this with the actual Price ID from your Stripe dashboard.
 // This is the Price ID for your one-time credit purchase product.
-const ONE_TIME_CREDIT_PRICE_ID = 'price_1P...'; // TODO: Replace with your actual Price ID from Stripe
+const ONE_TIME_CREDIT_PRICE_ID = 'price_1PTr8ZKL4nzBll2MY2A5rtF6'; // TODO: Replace with your actual Price ID from Stripe
 
 export async function createStripeCheckoutSession(userId: string) {
   if (!userId) {
