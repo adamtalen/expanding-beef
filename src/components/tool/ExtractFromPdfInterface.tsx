@@ -1,0 +1,211 @@
+
+'use client';
+
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { Coins, Sparkles, Loader2, AlertTriangle, FileUp } from 'lucide-react';
+import type { Tool } from '@/lib/types';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { useToast } from '@/hooks/use-toast';
+import { Badge } from '../ui/badge';
+import { getIcon } from '@/lib/get-icon';
+import { extractFromPdf } from '@/ai/flows/extract-from-pdf-flow';
+import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
+import { Input } from '../ui/input';
+
+interface ToolInterfaceProps {
+  tool: Tool;
+}
+
+type LoadingState = 'idle' | 'executing';
+
+export function ExtractFromPdfInterface({ tool }: ToolInterfaceProps) {
+  const [loadingState, setLoadingState] = useState<LoadingState>('idle');
+  const [output, setOutput] = useState<string>('');
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [fileName, setFileName] = useState('');
+  const { toast } = useToast();
+  const Icon = getIcon(tool.iconName);
+  const { handleSubmit, setValue, formState: { errors } } = useForm();
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      if (file.type !== 'application/pdf') {
+        toast({
+          variant: 'destructive',
+          title: 'Invalid File Type',
+          description: 'Please select a PDF file.',
+        });
+        return;
+      }
+      setSelectedFile(file);
+      setFileName(file.name);
+      setValue('pdfFile', file);
+    }
+  };
+
+  const fileToDataUri = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  };
+
+  async function onSubmit() {
+    if (!tool.webhookUrl) {
+      toast({
+        variant: 'destructive',
+        title: 'Configuration Error',
+        description: 'The webhook URL for this tool is not configured.',
+      });
+      return;
+    }
+    if (!selectedFile) {
+        toast({
+            variant: 'destructive',
+            title: 'No File Selected',
+            description: 'Please upload a PDF file to continue.',
+        });
+        return;
+    }
+
+
+    setLoadingState('executing');
+    setOutput('');
+
+    try {
+      const pdfDataUri = await fileToDataUri(selectedFile);
+      const result = await extractFromPdf({
+        pdfDataUri,
+        webhookUrl: tool.webhookUrl,
+      });
+
+      setOutput(result);
+
+      toast({
+        title: 'Extraction Successful',
+        description: `${tool.price} credits have been deducted from your account.`,
+      });
+    } catch (error) {
+      console.error('An error occurred:', error);
+      toast({
+        variant: 'destructive',
+        title: 'An Error Occurred',
+        description: 'Something went wrong. Please check the console for details.',
+      });
+    } finally {
+      setLoadingState('idle');
+    }
+  }
+
+  return (
+    <div className="grid gap-8 md:grid-cols-3">
+      <div className="md:col-span-1">
+        <Card className="sticky top-24">
+          <CardHeader className="flex flex-row items-start gap-4">
+            <div className="bg-primary/10 p-3 rounded-lg">
+              {Icon ? <Icon className="h-8 w-8 text-primary" /> : null}
+            </div>
+            <div className="flex-1">
+              <CardTitle className="text-2xl font-headline">{tool.name}</CardTitle>
+              <Badge variant="secondary" className="mt-1">{tool.category}</Badge>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <p className="text-muted-foreground">{tool.longDescription}</p>
+            <div className="flex items-center gap-2 mt-4 text-lg font-semibold">
+              <Coins className="h-5 w-5 text-amber-500" />
+              <span>{tool.price} Credits per use</span>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="md:col-span-2 space-y-8">
+        {!tool.webhookUrl ? (
+           <Alert variant="destructive">
+             <AlertTriangle className="h-4 w-4" />
+             <AlertTitle>Configuration Error</AlertTitle>
+             <AlertDescription>
+               This tool is missing its webhook URL. Please contact support or an administrator.
+             </AlertDescription>
+           </Alert>
+        ) : (
+          <Card>
+            <CardHeader>
+              <CardTitle className="font-headline">Tool Interface</CardTitle>
+              <CardDescription>Upload a PDF file to extract its contents.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+                <div className="space-y-2">
+                    <label htmlFor="pdf-upload" className="font-medium">
+                        PDF File
+                    </label>
+                    <div className="flex items-center gap-4">
+                        <Button asChild variant="outline">
+                            <label htmlFor="pdf-upload" className="cursor-pointer">
+                                <FileUp className="mr-2 h-4 w-4" />
+                                Choose File
+                            </label>
+                        </Button>
+                        <Input
+                            id="pdf-upload"
+                            type="file"
+                            className="hidden"
+                            accept="application/pdf"
+                            onChange={handleFileChange}
+                        />
+                         <span className="text-sm text-muted-foreground truncate">
+                            {fileName || 'No file selected'}
+                        </span>
+                    </div>
+                    {errors.pdfFile && <p className="text-sm font-medium text-destructive">{errors.pdfFile.message as string}</p>}
+                </div>
+
+                <Button type="submit" size="lg" disabled={loadingState !== 'idle'}>
+                    {loadingState === 'executing' ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Extracting Text...
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="mr-2 h-4 w-4" /> Run Extractor
+                      </>
+                    )}
+                  </Button>
+              </form>
+            </CardContent>
+          </Card>
+        )}
+
+
+        {(loadingState === 'executing' || output) && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="font-headline">Extraction Result</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {loadingState === 'executing' && (
+                <div className="flex items-center justify-center p-8 text-muted-foreground">
+                  <Loader2 className="mr-3 h-6 w-6 animate-spin" />
+                  <span>Sending file to webhook, please wait...</span>
+                </div>
+              )}
+              {output && (
+                <div className="p-4 bg-secondary/50 rounded-md max-h-96 overflow-y-auto">
+                  <pre className="whitespace-pre-wrap font-sans text-sm text-foreground">{output}</pre>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
+      </div>
+    </div>
+  );
+}

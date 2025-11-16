@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -68,6 +69,18 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         placeholder: 'e.g., "Must be a decision-maker in a tech company with over 50 employees."',
         webhookUrl: 'https://n8nserver.wbcpartners.com/webhook-test/2541f12e-f167-4334-a718-065cf18ab461',
     },
+    {
+        name: 'Extract from PDF',
+        description: 'Upload a PDF to extract its text content.',
+        longDescription: 'Effortlessly pull text from any PDF document. This tool is perfect for digitizing scanned documents, extracting information from reports, or making content searchable.',
+        category: 'DocumentProcessing',
+        price: 5,
+        rating: 4.5,
+        iconName: 'FileScan',
+        apiDetails: 'API requires a PDF file upload. Returns the extracted text.',
+        placeholder: 'Upload your PDF file.',
+        webhookUrl: 'https://n8nserver.wbcpartners.com/webhook-test/296e93e8-111a-41aa-b685-6a7406206147',
+    }
 ];
 
 // Function to add 'is_featured' to a random subset of tools

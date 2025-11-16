@@ -16,6 +16,8 @@ import { useToast } from '@/hooks/use-toast';
 import { Badge } from '../ui/badge';
 import { getIcon } from '@/lib/get-icon';
 import { SalesLeadQualifierInterface } from './SalesLeadQualifierInterface';
+import { ExtractFromPdfInterface } from './ExtractFromPdfInterface';
+
 
 interface ToolInterfaceProps {
   tool: Tool;
@@ -36,6 +38,11 @@ export default function ToolInterface({ tool }: ToolInterfaceProps) {
   // Render a specific component for the Sales Lead Qualifier tool
   if (tool.id === 'sales-lead-qualifier') {
     return <SalesLeadQualifierInterface tool={tool} />;
+  }
+
+  // Render a specific component for the PDF Extractor tool
+  if (tool.id === 'extract-from-pdf') {
+    return <ExtractFromPdfInterface tool={tool} />;
   }
 
   // Default UI for all other tools

@@ -1,0 +1,20 @@
+
+/**
+ * @fileOverview Defines the types and schemas for the Extract from PDF flow.
+ *
+ * - ExtractFromPdfInputSchema - Zod schema for the input.
+ * - ExtractFromPdfInput - TypeScript type for the input.
+ * - ExtractFromPdfOutputSchema - Zod schema for the output.
+ * - ExtractFromPdfOutput - TypeScript type for the output.
+ */
+
+import {z} from 'genkit';
+
+export const ExtractFromPdfInputSchema = z.object({
+  pdfDataUri: z.string().describe("A PDF file encoded as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:application/pdf;base64,<encoded_data>'."),
+  webhookUrl: z.string().url().describe('The webhook URL to send the data to.'),
+});
+export type ExtractFromPdfInput = z.infer<typeof ExtractFromPdfInputSchema>;
+
+export const ExtractFromPdfOutputSchema = z.string().describe('The response from the PDF extraction webhook.');
+export type ExtractFromPdfOutput = z.infer<typeof ExtractFromPdfOutputSchema>;

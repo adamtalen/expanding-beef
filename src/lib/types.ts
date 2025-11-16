@@ -3,7 +3,7 @@ import type { LucideProps } from 'lucide-react';
 import type { ForwardRefExoticComponent, RefAttributes } from 'react';
 import type { User as FirebaseUser } from 'firebase/auth';
 
-export type ToolCategory = 'TextGeneration' | 'ImageAnalysis' | 'CodeHelper' | 'ContentSummarization' | 'LeadGeneration';
+export type ToolCategory = 'TextGeneration' | 'ImageAnalysis' | 'CodeHelper' | 'ContentSummarization' | 'LeadGeneration' | 'DocumentProcessing';
 
 export type Tool = {
   id: string;
