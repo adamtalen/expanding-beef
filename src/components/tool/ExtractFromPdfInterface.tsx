@@ -204,6 +204,7 @@ export function ExtractFromPdfInterface({ tool }: ToolInterfaceProps) {
                             onChange={handleFileChange}
                         />
                          {fileName && <p className="text-sm text-muted-foreground mt-4 truncate">Selected: {fileName}</p>}
+                         <p className="text-xs text-muted-foreground mt-2">Maximum 12Mb PDF file size</p>
                     </div>
                     {errors.pdfFile && <p className="text-sm font-medium text-destructive">{errors.pdfFile.message as string}</p>}
                 </div>
