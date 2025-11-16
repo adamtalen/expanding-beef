@@ -1,3 +1,4 @@
+
 import type {NextConfig} from 'next';
 
 const nextConfig: NextConfig = {
@@ -33,6 +34,9 @@ const nextConfig: NextConfig = {
   serverActions: {
     bodySizeLimit: '15mb',
   },
+  env: {
+    NEXT_PUBLIC_WEB_HOSTING_URL: process.env.WEB_HOSTING_URL,
+  }
 };
 
 // Log the public URL when running in a Firebase Studio environment
@@ -42,3 +46,5 @@ if (process.env.NODE_ENV === 'development' && process.env.WEB_HOSTING_URL) {
 
 
 export default nextConfig;
+
+    
