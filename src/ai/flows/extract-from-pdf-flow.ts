@@ -28,15 +28,20 @@ const extractFromPdfFlow = ai.defineFlow(
     const { webhookUrl, pdfDataUri } = input;
 
     console.log('Sending PDF data to webhook...');
+    
+    // Extract only the Base64 part of the data URI.
+    const base64Data = pdfDataUri.split(',')[1];
+    if (!base64Data) {
+        throw new Error('Invalid data URI provided for PDF.');
+    }
 
     const response = await fetch(webhookUrl, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
-      // The webhook might expect the data URI directly, or just the base64 part.
-      // Sending it in a JSON payload is a robust way to handle this.
-      body: JSON.stringify({ pdfData: pdfDataUri }),
+      // Send only the base64 content.
+      body: JSON.stringify({ pdfData: base64Data }),
     });
 
     if (!response.ok) {
