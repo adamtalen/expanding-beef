@@ -29,12 +29,6 @@ const extractFromPdfFlow = ai.defineFlow(
 
     console.log('Sending PDF data to webhook for user:', userEmail);
     
-    // Construct the webhook URL with the email as a query parameter
-    const url = new URL(webhookUrl);
-    if (userEmail) {
-      url.searchParams.append('email', userEmail);
-    }
-
     // Extract only the Base64 part of the data URI.
     const base64Data = pdfDataUri.split(',')[1];
     if (!base64Data) {
@@ -43,15 +37,19 @@ const extractFromPdfFlow = ai.defineFlow(
     
     // Decode the Base64 string into a binary Buffer.
     const pdfBuffer = Buffer.from(base64Data, 'base64');
+    
+    // Create a FormData object to send multipart data
+    const formData = new FormData();
+    // The 'file' field is what n8n will typically look for a file in
+    formData.append('file', new Blob([pdfBuffer], { type: 'application/pdf' }), 'document.pdf');
+    if (userEmail) {
+        formData.append('email', userEmail);
+    }
 
-    const response = await fetch(url.toString(), {
+    const response = await fetch(webhookUrl, {
       method: 'POST',
-      headers: {
-        // Set the content type to indicate a binary PDF file.
-        'Content-Type': 'application/pdf',
-      },
-      // Send the binary buffer directly as the body.
-      body: pdfBuffer,
+      // The 'Content-Type' header is set automatically by fetch for FormData
+      body: formData,
     });
 
     if (!response.ok) {

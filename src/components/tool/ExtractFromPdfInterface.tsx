@@ -1,9 +1,9 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
-import { Coins, Sparkles, Loader2, AlertTriangle, FileUp, Upload } from 'lucide-react';
+import { Coins, Sparkles, Loader2, AlertTriangle, FileUp, Upload, Mail } from 'lucide-react';
 import type { Tool } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -15,6 +15,7 @@ import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 import { Input } from '../ui/input';
 import { cn } from '@/lib/utils';
 import { useUser } from '@/firebase';
+import { Label } from '../ui/label';
 
 interface ToolInterfaceProps {
   tool: Tool;
@@ -29,9 +30,16 @@ export function ExtractFromPdfInterface({ tool }: ToolInterfaceProps) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [fileName, setFileName] = useState('');
   const [isDragging, setIsDragging] = useState(false);
+  const [notificationEmail, setNotificationEmail] = useState('');
   const { toast } = useToast();
   const Icon = getIcon(tool.iconName);
   const { handleSubmit, setValue, formState: { errors } } = useForm();
+
+  useEffect(() => {
+    if (user?.email) {
+        setNotificationEmail(user.email);
+    }
+  }, [user]);
 
   const processFile = (file: File | undefined | null) => {
     if (file) {
@@ -104,16 +112,17 @@ export function ExtractFromPdfInterface({ tool }: ToolInterfaceProps) {
         return;
     }
 
-
     setLoadingState('executing');
     setOutput('');
 
     try {
       const pdfDataUri = await fileToDataUri(selectedFile);
+      const emailToSend = notificationEmail || user?.email;
+      
       const result = await extractFromPdf({
         pdfDataUri,
         webhookUrl: tool.webhookUrl,
-        userEmail: user?.email || undefined,
+        userEmail: emailToSend,
       });
 
       setOutput(result);
@@ -175,9 +184,9 @@ export function ExtractFromPdfInterface({ tool }: ToolInterfaceProps) {
             <CardContent>
               <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
                 <div className="space-y-2">
-                    <label htmlFor="pdf-upload" className="font-medium">
+                    <Label htmlFor="pdf-upload" className="font-medium">
                         PDF File
-                    </label>
+                    </Label>
                     <div
                         onDragEnter={handleDragEnter}
                         onDragLeave={handleDragLeave}
@@ -211,6 +220,24 @@ export function ExtractFromPdfInterface({ tool }: ToolInterfaceProps) {
                     </div>
                     {errors.pdfFile && <p className="text-sm font-medium text-destructive">{errors.pdfFile.message as string}</p>}
                 </div>
+
+                <div className="space-y-2">
+                    <Label htmlFor="notification-email" className="font-medium">
+                        Notification Email (Optional)
+                    </Label>
+                    <div className="relative">
+                        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                        <Input
+                            id="notification-email"
+                            type="email"
+                            placeholder="Defaults to your account email"
+                            value={notificationEmail}
+                            onChange={(e) => setNotificationEmail(e.target.value)}
+                            className="pl-10"
+                        />
+                    </div>
+                </div>
+
 
                 <Button type="submit" size="lg" disabled={loadingState !== 'idle' || !selectedFile}>
                     {loadingState === 'executing' ? (
