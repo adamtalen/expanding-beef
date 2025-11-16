@@ -61,6 +61,15 @@ export function SalesLeadQualifierInterface({ tool }: ToolInterfaceProps) {
       });
       return;
     }
+    
+    if ((userProfile.credits || 0) < tool.price) {
+        toast({
+            variant: "destructive",
+            title: "Insufficient Credits",
+            description: `You need ${tool.price} credits to use this tool, but you only have ${userProfile.credits || 0}.`,
+        });
+        return;
+    }
 
     setLoadingState('executing');
     setOutput('');
@@ -95,6 +104,9 @@ export function SalesLeadQualifierInterface({ tool }: ToolInterfaceProps) {
       setLoadingState('idle');
     }
   }
+  
+  const hasSufficientCredits = userProfile ? (userProfile.credits || 0) >= tool.price : false;
+
 
   return (
     <div className="grid gap-8 md:grid-cols-3">
@@ -125,7 +137,7 @@ export function SalesLeadQualifierInterface({ tool }: ToolInterfaceProps) {
              <AlertTriangle className="h-4 w-4" />
              <AlertTitle>Configuration Error</AlertTitle>
              <AlertDescription>
-               This tool is missing its webhook URL. Please contact support or an administrator.
+               This tool is missing its Connected URL. Please contact support or an administrator.
              </AlertDescription>
            </Alert>
         ) : (
@@ -167,7 +179,7 @@ export function SalesLeadQualifierInterface({ tool }: ToolInterfaceProps) {
                       </FormItem>
                     )}
                   />
-                  <Button type="submit" size="lg" disabled={loadingState !== 'idle' || !userProfile}>
+                  <Button type="submit" size="lg" disabled={loadingState !== 'idle' || !userProfile || !hasSufficientCredits}>
                     {loadingState === 'executing' ? (
                       <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -179,6 +191,11 @@ export function SalesLeadQualifierInterface({ tool }: ToolInterfaceProps) {
                       </>
                     )}
                   </Button>
+                   {!hasSufficientCredits && userProfile && (
+                        <p className="text-sm font-medium text-destructive">
+                            You don't have enough credits to run this tool.
+                        </p>
+                    )}
                 </form>
               </Form>
             </CardContent>
@@ -195,7 +212,7 @@ export function SalesLeadQualifierInterface({ tool }: ToolInterfaceProps) {
               {loadingState === 'executing' && (
                 <div className="flex items-center justify-center p-8 text-muted-foreground">
                   <Loader2 className="mr-3 h-6 w-6 animate-spin" />
-                  <span>Contacting webhook, please wait...</span>
+                  <span>Contacting AIServices, please wait...</span>
                 </div>
               )}
               {output && (

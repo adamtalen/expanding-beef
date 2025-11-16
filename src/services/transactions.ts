@@ -1,13 +1,13 @@
 
 'use client';
 
-import { doc, setDoc, collection, updateDoc, serverTimestamp, increment, Firestore } from 'firebase/firestore';
+import { doc, setDoc, collection, updateDoc, writeBatch, increment, Firestore } from 'firebase/firestore';
 import type { Tool, Transaction, UserProfile } from '@/lib/types';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
 /**
- * Logs a tool usage transaction and deducts credits from the user.
+ * Logs a tool usage transaction and deducts credits from the user in a single atomic operation.
  * @param firestore - The Firestore instance.
  * @param user - The user profile object.
  * @param tool - The tool being used.
@@ -42,39 +42,36 @@ export async function logTransaction(
         credits_charged: tool.price,
     };
     
-    // 3. Save the transaction document
-    setDoc(transactionRef, transactionData).catch(serverError => {
-        if (serverError.code === 'permission-denied') {
-            const permissionError = new FirestorePermissionError({
-                path: transactionRef.path,
-                operation: 'create',
-                requestResourceData: transactionData,
-            });
-            errorEmitter.emit('permission-error', permissionError);
-        }
-        throw serverError; // Re-throw other errors
+    // 3. Create a reference to the user's document
+    const userRef = doc(firestore, 'users', user.uid);
+    
+    // 4. Create a batch write for atomic operation
+    const batch = writeBatch(firestore);
+
+    // 5. Add operations to the batch
+    batch.set(transactionRef, transactionData);
+    batch.update(userRef, {
+        credits: increment(-tool.price),
+        updated_at: new Date().toISOString(),
     });
 
-    // 4. Deduct credits from the user's profile
-    const userRef = doc(firestore, 'users', user.uid);
-    updateDoc(userRef, {
-        credits: increment(-tool.price),
-        updated_at: serverTimestamp(),
-    }).catch(serverError => {
+    // 6. Commit the batch
+    try {
+        await batch.commit();
+    } catch (serverError: any) {
         if (serverError.code === 'permission-denied') {
-             const permissionError = new FirestorePermissionError({
+            const permissionError = new FirestorePermissionError({
                 path: userRef.path,
                 operation: 'update',
                 requestResourceData: { credits: `decrement by ${tool.price}` },
             });
             errorEmitter.emit('permission-error', permissionError);
         }
-        // If credit deduction fails, we should ideally roll back the transaction.
-        // For now, we'll log the error. A more robust implementation could use
-        // a Batched Write or a Cloud Function for atomicity.
-        console.error("Failed to deduct credits. Manual correction may be needed for user:", user.uid);
-        throw serverError;
-    });
+        // A failed batch could be for either the transaction or user update.
+        // We will log the error for a failed credit deduction as it's more critical.
+        console.error("Atomic transaction failed. Credits were not deducted and transaction was not logged.", serverError);
+        throw serverError; // Re-throw the original error
+    }
 
     return runId;
 }

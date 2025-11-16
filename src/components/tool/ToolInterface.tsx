@@ -78,6 +78,16 @@ function DefaultToolInterface({ tool, Icon }: { tool: Tool, Icon: React.ElementT
         return;
     }
 
+    if ((userProfile.credits || 0) < tool.price) {
+        toast({
+            variant: "destructive",
+            title: "Insufficient Credits",
+            description: `You need ${tool.price} credits to use this tool, but you only have ${userProfile.credits || 0}.`,
+        });
+        return;
+    }
+
+
     setLoadingState('validating');
     setOutput('');
 
@@ -129,6 +139,8 @@ function DefaultToolInterface({ tool, Icon }: { tool: Tool, Icon: React.ElementT
       setLoadingState('idle');
     }
   }
+  
+  const hasSufficientCredits = userProfile ? (userProfile.credits || 0) >= tool.price : false;
 
   return (
     <div className="grid gap-8 md:grid-cols-3">
@@ -179,7 +191,7 @@ function DefaultToolInterface({ tool, Icon }: { tool: Tool, Icon: React.ElementT
                     </FormItem>
                   )}
                 />
-                <Button type="submit" size="lg" disabled={loadingState !== 'idle' || !userProfile}>
+                <Button type="submit" size="lg" disabled={loadingState !== 'idle' || !userProfile || !hasSufficientCredits}>
                   {loadingState === 'validating' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                   {loadingState === 'validating' && 'Validating Input...'}
                   {loadingState === 'executing' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
@@ -190,6 +202,11 @@ function DefaultToolInterface({ tool, Icon }: { tool: Tool, Icon: React.ElementT
                     </>
                   )}
                 </Button>
+                {!hasSufficientCredits && userProfile && (
+                    <p className="text-sm font-medium text-destructive">
+                        You don't have enough credits to run this tool.
+                    </p>
+                )}
               </form>
             </Form>
           </CardContent>

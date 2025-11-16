@@ -114,6 +114,16 @@ export function ExtractFromPdfInterface({ tool }: ToolInterfaceProps) {
         });
         return;
     }
+    
+    if ((userProfile.credits || 0) < tool.price) {
+        toast({
+            variant: "destructive",
+            title: "Insufficient Credits",
+            description: `You need ${tool.price} credits to use this tool, but you only have ${userProfile.credits || 0}.`,
+        });
+        return;
+    }
+
 
     setLoadingState('executing');
     setOutput('');
@@ -161,6 +171,8 @@ export function ExtractFromPdfInterface({ tool }: ToolInterfaceProps) {
     }
   }
 
+  const hasSufficientCredits = userProfile ? (userProfile.credits || 0) >= tool.price : false;
+
   return (
     <div className="grid gap-8 md:grid-cols-3">
       <div className="md:col-span-1">
@@ -190,7 +202,7 @@ export function ExtractFromPdfInterface({ tool }: ToolInterfaceProps) {
              <AlertTriangle className="h-4 w-4" />
              <AlertTitle>Configuration Error</AlertTitle>
              <AlertDescription>
-               This tool is missing its webhook URL. Please contact support or an administrator.
+               This tool is missing its connected URL. Please contact support or an administrator.
              </AlertDescription>
            </Alert>
         ) : (
@@ -241,7 +253,7 @@ export function ExtractFromPdfInterface({ tool }: ToolInterfaceProps) {
 
                 <div className="space-y-2">
                     <Label htmlFor="notification-email" className="font-medium">
-                        Notification Email (Optional)
+                        Output will also be emailed: (your default email, or change email address)
                     </Label>
                     <div className="relative">
                         <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
@@ -257,7 +269,7 @@ export function ExtractFromPdfInterface({ tool }: ToolInterfaceProps) {
                 </div>
 
 
-                <Button type="submit" size="lg" disabled={loadingState !== 'idle' || !selectedFile || !userProfile}>
+                <Button type="submit" size="lg" disabled={loadingState !== 'idle' || !selectedFile || !userProfile || !hasSufficientCredits}>
                     {loadingState === 'executing' ? (
                       <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -269,6 +281,11 @@ export function ExtractFromPdfInterface({ tool }: ToolInterfaceProps) {
                       </>
                     )}
                   </Button>
+                   {!hasSufficientCredits && userProfile && (
+                        <p className="text-sm font-medium text-destructive">
+                            You don't have enough credits to run this tool.
+                        </p>
+                    )}
               </form>
             </CardContent>
           </Card>
@@ -284,7 +301,7 @@ export function ExtractFromPdfInterface({ tool }: ToolInterfaceProps) {
               {loadingState === 'executing' && (
                 <div className="flex items-center justify-center p-8 text-muted-foreground">
                   <Loader2 className="mr-3 h-6 w-6 animate-spin" />
-                  <span>Sending file to webhook, please wait...</span>
+                  <span>Sending file to AIServices, please wait...</span>
                 </div>
               )}
               {output && (
