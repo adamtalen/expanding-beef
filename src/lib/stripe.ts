@@ -1,3 +1,4 @@
+
 'use server';
 
 import { redirect } from 'next/navigation';
@@ -11,7 +12,7 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
 
 // IMPORTANT: Replace this with the actual Price ID from your Stripe dashboard.
 // This is the Price ID for your one-time credit purchase product.
-const ONE_TIME_CREDIT_PRICE_ID = 'price_1PTr8ZKL4nzBll2MY2A5rtF6'; // TODO: Replace with your actual Price ID from Stripe
+const ONE_TIME_CREDIT_PRICE_ID = 'price_...'; // TODO: Replace with your actual Price ID from Stripe
 
 export async function createStripeCheckoutSession(userId: string) {
   if (!userId) {
@@ -25,9 +26,8 @@ export async function createStripeCheckoutSession(userId: string) {
   }
 
   // Check if the placeholder Price ID has been replaced
-  if (ONE_TIME_CREDIT_PRICE_ID === 'price_1P...') {
+  if (ONE_TIME_CREDIT_PRICE_ID === 'price_...') {
     console.error('Stripe Price ID is not configured. Please replace the placeholder in src/lib/stripe.ts');
-    // In a real app, you'd want to handle this more gracefully, maybe showing an error page.
     throw new Error('Stripe is not configured. Please update the Price ID in the code.');
   }
 
@@ -50,11 +50,11 @@ export async function createStripeCheckoutSession(userId: string) {
     if (session.url) {
       redirect(session.url);
     } else {
-      throw new Error('Could not create Stripe checkout session.');
+      throw new Error('Could not create Stripe checkout session (session.url is null).');
     }
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error creating Stripe checkout session:', error);
-    // Re-throw the error to be handled by the calling page
-    throw new Error('Could not create Stripe checkout session.');
+    // Re-throw the original error to be handled by the calling page with more context
+    throw new Error(`Could not create Stripe checkout session: ${error.message}`);
   }
 }
