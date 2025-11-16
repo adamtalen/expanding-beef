@@ -13,6 +13,7 @@ import {z} from 'genkit';
 export const ExtractFromPdfInputSchema = z.object({
   pdfDataUri: z.string().describe("A PDF file encoded as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:application/pdf;base64,<encoded_data>'."),
   webhookUrl: z.string().url().describe('The webhook URL to send the data to.'),
+  userEmail: z.string().email().optional().describe('The email of the user running the extraction.'),
 });
 export type ExtractFromPdfInput = z.infer<typeof ExtractFromPdfInputSchema>;
 

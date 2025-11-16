@@ -14,6 +14,7 @@ import { extractFromPdf } from '@/ai/flows/extract-from-pdf-flow';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 import { Input } from '../ui/input';
 import { cn } from '@/lib/utils';
+import { useUser } from '@/firebase';
 
 interface ToolInterfaceProps {
   tool: Tool;
@@ -22,6 +23,7 @@ interface ToolInterfaceProps {
 type LoadingState = 'idle' | 'executing';
 
 export function ExtractFromPdfInterface({ tool }: ToolInterfaceProps) {
+  const { user } = useUser();
   const [loadingState, setLoadingState] = useState<LoadingState>('idle');
   const [output, setOutput] = useState<string>('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -111,6 +113,7 @@ export function ExtractFromPdfInterface({ tool }: ToolInterfaceProps) {
       const result = await extractFromPdf({
         pdfDataUri,
         webhookUrl: tool.webhookUrl,
+        userEmail: user?.email || undefined,
       });
 
       setOutput(result);

@@ -25,10 +25,16 @@ const extractFromPdfFlow = ai.defineFlow(
     outputSchema: ExtractFromPdfOutputSchema,
   },
   async (input) => {
-    const { webhookUrl, pdfDataUri } = input;
+    const { webhookUrl, pdfDataUri, userEmail } = input;
 
-    console.log('Sending PDF data to webhook...');
+    console.log('Sending PDF data to webhook for user:', userEmail);
     
+    // Construct the webhook URL with the email as a query parameter
+    const url = new URL(webhookUrl);
+    if (userEmail) {
+      url.searchParams.append('email', userEmail);
+    }
+
     // Extract only the Base64 part of the data URI.
     const base64Data = pdfDataUri.split(',')[1];
     if (!base64Data) {
@@ -38,7 +44,7 @@ const extractFromPdfFlow = ai.defineFlow(
     // Decode the Base64 string into a binary Buffer.
     const pdfBuffer = Buffer.from(base64Data, 'base64');
 
-    const response = await fetch(webhookUrl, {
+    const response = await fetch(url.toString(), {
       method: 'POST',
       headers: {
         // Set the content type to indicate a binary PDF file.
