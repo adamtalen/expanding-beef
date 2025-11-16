@@ -123,6 +123,48 @@
         }
       },
       "required": ["tool_run_id", "user_id", "tool_id", "created_at"]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "Represents a payment transaction for purchasing credits.",
+      "type": "object",
+      "properties": {
+        "payment_id": {
+          "type": "string",
+          "description": "The unique identifier for this payment record."
+        },
+        "user_id": {
+          "type": "string",
+          "description": "The ID of the user who made the payment."
+        },
+        "stripe_charge_id": {
+          "type": "string",
+          "description": "The charge ID from the Stripe transaction."
+        },
+        "amount": {
+          "type": "number",
+          "description": "The amount paid, in the smallest currency unit (e.g., cents)."
+        },
+        "currency": {
+          "type": "string",
+          "description": "The currency of the payment (e.g., 'usd')."
+        },
+        "credits_purchased": {
+          "type": "number",
+          "description": "The number of credits purchased in this transaction."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["succeeded", "pending", "failed"],
+          "description": "The status of the payment."
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp of when the payment was created."
+        }
+      },
+      "required": ["payment_id", "user_id", "stripe_charge_id", "amount", "currency", "credits_purchased", "status", "created_at"]
     }
   },
   "auth": {
@@ -146,6 +188,12 @@
         "$ref": "#/entities/Transaction"
       },
       "description": "Stores a log of all transactions for a specific user."
+    },
+    "/users/{userId}/payments/{paymentId}": {
+      "schema": {
+        "$ref": "#/entities/Payment"
+      },
+      "description": "Stores a log of all credit purchase payments for a specific user."
     }
   }
 }

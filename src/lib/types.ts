@@ -47,3 +47,14 @@ export interface Transaction {
     updated_at: string;
     credits_charged?: number;
 }
+
+export interface Payment {
+    payment_id: string;
+    user_id: string;
+    stripe_charge_id: string;
+    amount: number; // in cents
+    currency: string;
+    credits_purchased: number;
+    status: 'succeeded' | 'pending' | 'failed';
+    created_at: string;
+}

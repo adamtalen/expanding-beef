@@ -15,6 +15,11 @@ service cloud.firestore {
     }
 
     // Temporarily permissive for seeding.
+    match /users/{userId}/payments/{paymentId} {
+      allow read, write: if true;
+    }
+
+    // Temporarily permissive for seeding.
     match /tools/{toolId} {
       allow read, write: if true;
     }
