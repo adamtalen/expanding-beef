@@ -18,7 +18,7 @@ export default function BillingPage() {
   const router = useRouter();
 
   const isLoading = isUserLoading || isProfileLoading;
-  const stripePaymentLink = 'https://buy.stripe.com/test_6oU9AU2Ex3s503X28M2VG01';
+  const stripePaymentLink = process.env.NEXT_PUBLIC_STRIPE_PAYMENT_LINK;
 
 
   useEffect(() => {
@@ -90,11 +90,13 @@ export default function BillingPage() {
                        <p className="font-semibold">1,000 Credits</p>
                        <p className="text-sm text-muted-foreground">$20.00 one-time</p>
                    </div>
+                   {stripePaymentLink && (
                     <Button asChild>
                         <Link href={`${stripePaymentLink}?client_reference_id=${user.uid}`}>
                             <CreditCard className="mr-2 h-4 w-4"/> Purchase
                         </Link>
                     </Button>
+                   )}
                </div>
             </CardContent>
           </Card>

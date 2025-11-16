@@ -10,7 +10,7 @@ import Link from 'next/link';
 
 export default function PricingPage() {
   const { user, isLoading } = useUser();
-  const stripePaymentLink = 'https://buy.stripe.com/test_6oU9AU2Ex3s503X28M2VG01';
+  const stripePaymentLink = process.env.NEXT_PUBLIC_STRIPE_PAYMENT_LINK;
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -60,11 +60,13 @@ export default function PricingPage() {
                 {isLoading ? (
                     <Button className="w-full" size="lg" disabled>Loading...</Button>
                 ) : user ? (
-                    <Button className="w-full" size="lg" asChild>
-                        <Link href={`${stripePaymentLink}?client_reference_id=${user.uid}`}>
-                            <CreditCard className="mr-2 h-4 w-4"/> Purchase Credits
-                        </Link>
-                    </Button>
+                    stripePaymentLink && (
+                        <Button className="w-full" size="lg" asChild>
+                            <Link href={`${stripePaymentLink}?client_reference_id=${user.uid}`}>
+                                <CreditCard className="mr-2 h-4 w-4"/> Purchase Credits
+                            </Link>
+                        </Button>
+                    )
                 ) : (
                     <Button className="w-full" size="lg" asChild>
                         <Link href="/login">

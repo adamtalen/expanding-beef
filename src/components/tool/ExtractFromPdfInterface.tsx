@@ -37,7 +37,7 @@ export function ExtractFromPdfInterface({ tool }: ToolInterfaceProps) {
   const { toast } = useToast();
   const Icon = getIcon(tool.iconName);
   const { handleSubmit, setValue, formState: { errors } } = useForm();
-  const stripePaymentLink = 'https://buy.stripe.com/test_6oU9AU2Ex3s503X28M2VG01';
+  const stripePaymentLink = process.env.NEXT_PUBLIC_STRIPE_PAYMENT_LINK;
 
   useEffect(() => {
     if (user?.email) {
@@ -282,7 +282,7 @@ export function ExtractFromPdfInterface({ tool }: ToolInterfaceProps) {
                       </>
                     )}
                   </Button>
-                   {!hasSufficientCredits && userProfile && user && (
+                   {!hasSufficientCredits && userProfile && user && stripePaymentLink && (
                         <Alert variant="destructive" className="mt-4">
                             <AlertTriangle className="h-4 w-4" />
                             <AlertTitle>Insufficient Credits</AlertTitle>

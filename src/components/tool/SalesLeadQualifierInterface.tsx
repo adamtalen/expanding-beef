@@ -43,7 +43,7 @@ export function SalesLeadQualifierInterface({ tool }: ToolInterfaceProps) {
   const [output, setOutput] = useState<string>('');
   const { toast } = useToast();
   const Icon = getIcon(tool.iconName);
-  const stripePaymentLink = 'https://buy.stripe.com/test_6oU9AU2Ex3s503X28M2VG01';
+  const stripePaymentLink = process.env.NEXT_PUBLIC_STRIPE_PAYMENT_LINK;
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -192,7 +192,7 @@ export function SalesLeadQualifierInterface({ tool }: ToolInterfaceProps) {
                       </>
                     )}
                   </Button>
-                   {!hasSufficientCredits && userProfile && user && (
+                   {!hasSufficientCredits && userProfile && user && stripePaymentLink && (
                          <Alert variant="destructive" className="mt-4">
                             <AlertTriangle className="h-4 w-4" />
                             <AlertTitle>Insufficient Credits</AlertTitle>
