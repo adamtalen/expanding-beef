@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Coins, Sparkles, Loader2, AlertTriangle, FileUp } from 'lucide-react';
+import { Coins, Sparkles, Loader2, AlertTriangle, FileUp, Upload } from 'lucide-react';
 import type { Tool } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -13,6 +13,7 @@ import { getIcon } from '@/lib/get-icon';
 import { extractFromPdf } from '@/ai/flows/extract-from-pdf-flow';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 import { Input } from '../ui/input';
+import { cn } from '@/lib/utils';
 
 interface ToolInterfaceProps {
   tool: Tool;
@@ -25,12 +26,12 @@ export function ExtractFromPdfInterface({ tool }: ToolInterfaceProps) {
   const [output, setOutput] = useState<string>('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [fileName, setFileName] = useState('');
+  const [isDragging, setIsDragging] = useState(false);
   const { toast } = useToast();
   const Icon = getIcon(tool.iconName);
   const { handleSubmit, setValue, formState: { errors } } = useForm();
 
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+  const processFile = (file: File | undefined | null) => {
     if (file) {
       if (file.type !== 'application/pdf') {
         toast({
@@ -44,6 +45,34 @@ export function ExtractFromPdfInterface({ tool }: ToolInterfaceProps) {
       setFileName(file.name);
       setValue('pdfFile', file);
     }
+  };
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    processFile(event.target.files?.[0]);
+  };
+
+  const handleDragEnter = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+  };
+
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation(); // Necessary to allow drop
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    processFile(e.dataTransfer.files?.[0]);
   };
 
   const fileToDataUri = (file: File): Promise<string> => {
@@ -146,7 +175,21 @@ export function ExtractFromPdfInterface({ tool }: ToolInterfaceProps) {
                     <label htmlFor="pdf-upload" className="font-medium">
                         PDF File
                     </label>
-                    <div className="flex items-center gap-4">
+                    <div
+                        onDragEnter={handleDragEnter}
+                        onDragLeave={handleDragLeave}
+                        onDragOver={handleDragOver}
+                        onDrop={handleDrop}
+                        className={cn(
+                            "border-2 border-dashed rounded-lg p-8 flex flex-col items-center justify-center text-center transition-colors",
+                            isDragging ? "border-primary bg-primary/10" : "border-input bg-background hover:border-primary/50"
+                        )}
+                    >
+                        <Upload className={cn("h-12 w-12 mb-4", isDragging ? "text-primary" : "text-muted-foreground")} />
+                        <p className="font-semibold mb-2">
+                            Drag & drop your PDF here
+                        </p>
+                        <p className="text-muted-foreground text-sm mb-4">or</p>
                         <Button asChild variant="outline">
                             <label htmlFor="pdf-upload" className="cursor-pointer">
                                 <FileUp className="mr-2 h-4 w-4" />
@@ -160,14 +203,12 @@ export function ExtractFromPdfInterface({ tool }: ToolInterfaceProps) {
                             accept="application/pdf"
                             onChange={handleFileChange}
                         />
-                         <span className="text-sm text-muted-foreground truncate">
-                            {fileName || 'No file selected'}
-                        </span>
+                         {fileName && <p className="text-sm text-muted-foreground mt-4 truncate">Selected: {fileName}</p>}
                     </div>
                     {errors.pdfFile && <p className="text-sm font-medium text-destructive">{errors.pdfFile.message as string}</p>}
                 </div>
 
-                <Button type="submit" size="lg" disabled={loadingState !== 'idle'}>
+                <Button type="submit" size="lg" disabled={loadingState !== 'idle' || !selectedFile}>
                     {loadingState === 'executing' ? (
                       <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
