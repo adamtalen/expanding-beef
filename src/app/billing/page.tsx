@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useUser, useDoc } from '@/firebase';
@@ -7,7 +6,7 @@ import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Coins, CreditCard, Plus, Loader2 } from 'lucide-react';
+import { Coins, CreditCard } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -111,12 +110,12 @@ export default function BillingPage() {
                        <p className="font-semibold">Pro Plan</p>
                        <p className="text-sm text-muted-foreground">$20.00 / month</p>
                    </div>
-                   <Button variant="outline" asChild>
-                        <Link href="/pricing">Change Plan</Link>
+                   <Button variant="outline" disabled>
+                        Coming Soon
                    </Button>
                </div>
                <p className="text-xs text-center text-muted-foreground">
-                   Manage your subscription through Stripe.
+                   Subscription management is not yet available.
                </p>
             </CardContent>
           </Card>

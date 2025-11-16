@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Check, CreditCard } from 'lucide-react';
@@ -59,16 +58,10 @@ export default function PricingPage() {
               <CardFooter>
                 {isLoading ? (
                     <Button className="w-full" size="lg" disabled>Loading...</Button>
-                ) : user ? (
+                ) : (
                     <Button className="w-full" size="lg" asChild>
                         <Link href="/checkout">
                             <CreditCard className="mr-2 h-4 w-4"/> Purchase Credits
-                        </Link>
-                    </Button>
-                ) : (
-                    <Button className="w-full" size="lg" asChild>
-                        <Link href="/login?redirect=/checkout">
-                            Log In to Purchase
                         </Link>
                     </Button>
                 )}

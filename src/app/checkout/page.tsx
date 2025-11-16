@@ -1,8 +1,7 @@
-
 'use client';
 
 import { useEffect } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useUser } from '@/firebase';
 import { createStripeCheckoutSession } from '@/lib/stripe';
 import { Loader2 } from 'lucide-react';
@@ -29,6 +28,7 @@ export default function CheckoutPage() {
     }
     
     if (!user) {
+      // If user is not logged in, redirect to login page with a redirect query
       router.push('/login?redirect=/checkout');
       return;
     }
@@ -40,7 +40,7 @@ export default function CheckoutPage() {
       toast({
         variant: 'destructive',
         title: 'Checkout Error',
-        description: 'We could not create a payment session. Please try again later.',
+        description: err.message || 'We could not create a payment session. Please try again later.',
       });
       router.push('/billing'); // Redirect to a safe page on error
     });
