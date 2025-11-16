@@ -1,11 +1,10 @@
-
 'use client';
 
 import { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
-import { Coins, Sparkles, Loader2, UserSearch } from 'lucide-react';
+import { Coins, Sparkles, Loader2, UserSearch, CreditCard } from 'lucide-react';
 import type { Tool, UserProfile } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -20,6 +19,7 @@ import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 import { AlertTriangle } from 'lucide-react';
 import { useUser, useFirestore, useDoc } from '@/firebase';
 import { logTransaction } from '@/services/transactions';
+import Link from 'next/link';
 
 
 interface ToolInterfaceProps {
@@ -43,6 +43,7 @@ export function SalesLeadQualifierInterface({ tool }: ToolInterfaceProps) {
   const [output, setOutput] = useState<string>('');
   const { toast } = useToast();
   const Icon = getIcon(tool.iconName);
+  const stripePaymentLink = 'https://buy.stripe.com/test_6oU9AU2Ex3s503X28M2VG01';
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -53,7 +54,7 @@ export function SalesLeadQualifierInterface({ tool }: ToolInterfaceProps) {
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    if (!tool.webhookUrl || !firestore || !userProfile) {
+    if (!tool.webhookUrl || !firestore || !userProfile || !user) {
       toast({
         variant: 'destructive',
         title: 'Configuration Error',
@@ -191,10 +192,19 @@ export function SalesLeadQualifierInterface({ tool }: ToolInterfaceProps) {
                       </>
                     )}
                   </Button>
-                   {!hasSufficientCredits && userProfile && (
-                        <p className="text-sm font-medium text-destructive">
-                            You don't have enough credits to run this tool.
-                        </p>
+                   {!hasSufficientCredits && userProfile && user && (
+                         <Alert variant="destructive" className="mt-4">
+                            <AlertTriangle className="h-4 w-4" />
+                            <AlertTitle>Insufficient Credits</AlertTitle>
+                            <AlertDescription>
+                                You do not have enough credits to run this tool.
+                                <Button asChild variant="link" className="p-0 h-auto ml-1">
+                                    <Link href={`${stripePaymentLink}?client_reference_id=${user.uid}`}>
+                                        Purchase more credits.
+                                    </Link>
+                                </Button>
+                            </AlertDescription>
+                        </Alert>
                     )}
                 </form>
               </Form>

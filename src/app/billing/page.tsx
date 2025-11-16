@@ -10,6 +10,7 @@ import { Coins, CreditCard, Plus, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
+import Link from 'next/link';
 
 export default function BillingPage() {
   const { user, isLoading: isUserLoading } = useUser();
@@ -17,6 +18,8 @@ export default function BillingPage() {
   const router = useRouter();
 
   const isLoading = isUserLoading || isProfileLoading;
+  const stripePaymentLink = 'https://buy.stripe.com/test_6oU9AU2Ex3s503X28M2VG01';
+
 
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -24,7 +27,7 @@ export default function BillingPage() {
     }
   }, [user, isUserLoading, router]);
 
-  if (isLoading || !userProfile) {
+  if (isLoading || !userProfile || !user) {
     return (
       <div className="flex flex-col min-h-screen">
         <Header />
@@ -57,8 +60,8 @@ export default function BillingPage() {
           </p>
         </div>
 
-        <div className="grid gap-8 md:grid-cols-2">
-          <Card>
+        <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+          <Card className="lg:col-span-1">
             <CardHeader className="flex flex-row items-center justify-between">
               <div className="space-y-1.5">
                 <CardTitle>Your Credits</CardTitle>
@@ -73,12 +76,34 @@ export default function BillingPage() {
                <p className="text-sm text-muted-foreground mt-2">Credits do not expire.</p>
             </CardContent>
           </Card>
+          
+          <Card className="lg:col-span-1">
+            <CardHeader>
+              <CardTitle>Purchase Credits</CardTitle>
+               <CardDescription>
+                Add more credits to your account.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+                 <div className="flex justify-between items-center p-4 border rounded-lg bg-background">
+                   <div>
+                       <p className="font-semibold">1,000 Credits</p>
+                       <p className="text-sm text-muted-foreground">$20.00 one-time</p>
+                   </div>
+                    <Button asChild>
+                        <Link href={`${stripePaymentLink}?client_reference_id=${user.uid}`}>
+                            <CreditCard className="mr-2 h-4 w-4"/> Purchase
+                        </Link>
+                    </Button>
+               </div>
+            </CardContent>
+          </Card>
 
-          <Card className="bg-secondary/40">
+          <Card className="bg-secondary/40 lg:col-span-1">
             <CardHeader>
               <CardTitle>Manage Subscription</CardTitle>
               <CardDescription>
-                Your plan renews next on {new Date(Date.now() + 25 * 86400000).toLocaleDateString()}.
+                You are currently on the free plan.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -87,10 +112,12 @@ export default function BillingPage() {
                        <p className="font-semibold">Pro Plan</p>
                        <p className="text-sm text-muted-foreground">$20.00 / month</p>
                    </div>
-                   <Button variant="outline">Change Plan</Button>
+                   <Button variant="outline" asChild>
+                        <Link href="/pricing">Change Plan</Link>
+                   </Button>
                </div>
                <p className="text-xs text-center text-muted-foreground">
-                   Stripe integration coming soon.
+                   Manage your subscription through Stripe.
                </p>
             </CardContent>
           </Card>

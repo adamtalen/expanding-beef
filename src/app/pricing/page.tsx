@@ -1,10 +1,17 @@
-import { Check } from 'lucide-react';
+'use client';
+
+import { Check, CreditCard } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
+import { useUser } from '@/firebase';
+import Link from 'next/link';
 
 export default function PricingPage() {
+  const { user, isLoading } = useUser();
+  const stripePaymentLink = 'https://buy.stripe.com/test_6oU9AU2Ex3s503X28M2VG01';
+
   return (
     <div className="flex flex-col min-h-screen">
       <Header />
@@ -22,18 +29,18 @@ export default function PricingPage() {
           <div className="flex justify-center">
             <Card className="w-full max-w-md shadow-lg border-2 border-primary">
               <CardHeader className="text-center pb-4">
-                <CardTitle className="text-2xl font-headline">Pro Plan</CardTitle>
-                <CardDescription>For professionals and teams ready to build.</CardDescription>
+                <CardTitle className="text-2xl font-headline">One-Time Purchase</CardTitle>
+                <CardDescription>Get 1,000 credits to start building.</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="text-center mb-6">
                   <span className="text-5xl font-bold">$20</span>
-                  <span className="text-muted-foreground">/month</span>
+                  <span className="text-muted-foreground">/ one-time</span>
                 </div>
                 <ul className="space-y-3">
                   <li className="flex items-center">
                     <Check className="h-5 w-5 text-green-500 mr-3" />
-                    <span><span className="font-semibold">2,000</span> credits per month</span>
+                    <span><span className="font-semibold">1,000</span> credits</span>
                   </li>
                   <li className="flex items-center">
                     <Check className="h-5 w-5 text-green-500 mr-3" />
@@ -41,18 +48,30 @@ export default function PricingPage() {
                   </li>
                   <li className="flex items-center">
                     <Check className="h-5 w-5 text-green-500 mr-3" />
-                    <span>Standard API access</span>
+                    <span>Credits never expire</span>
                   </li>
                   <li className="flex items-center">
                     <Check className="h-5 w-5 text-green-500 mr-3" />
-                    <span>Email support</span>
+                    <span>Standard API access</span>
                   </li>
                 </ul>
               </CardContent>
               <CardFooter>
-                <Button className="w-full" size="lg">
-                  Subscribe Now
-                </Button>
+                {isLoading ? (
+                    <Button className="w-full" size="lg" disabled>Loading...</Button>
+                ) : user ? (
+                    <Button className="w-full" size="lg" asChild>
+                        <Link href={`${stripePaymentLink}?client_reference_id=${user.uid}`}>
+                            <CreditCard className="mr-2 h-4 w-4"/> Purchase Credits
+                        </Link>
+                    </Button>
+                ) : (
+                    <Button className="w-full" size="lg" asChild>
+                        <Link href="/login">
+                            Log In to Purchase
+                        </Link>
+                    </Button>
+                )}
               </CardFooter>
             </Card>
           </div>
