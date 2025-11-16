@@ -34,14 +34,18 @@ const extractFromPdfFlow = ai.defineFlow(
     if (!base64Data) {
         throw new Error('Invalid data URI provided for PDF.');
     }
+    
+    // Decode the Base64 string into a binary Buffer.
+    const pdfBuffer = Buffer.from(base64Data, 'base64');
 
     const response = await fetch(webhookUrl, {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json',
+        // Set the content type to indicate a binary PDF file.
+        'Content-Type': 'application/pdf',
       },
-      // Send only the base64 content.
-      body: JSON.stringify({ pdfData: base64Data }),
+      // Send the binary buffer directly as the body.
+      body: pdfBuffer,
     });
 
     if (!response.ok) {
