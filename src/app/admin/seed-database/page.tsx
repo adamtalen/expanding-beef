@@ -255,7 +255,7 @@ export default function SeedDatabasePage() {
             await Promise.all(promises);
             toast({ title: 'Payments Seeded!', description: `${paymentsToSeed.length} payment records have been added.` });
             setIsPaymentSuccess(true);
-        } catch (error: any) => {
+        } catch (error: any) {
             console.error("Error seeding payments:", error);
             toast({ variant: 'destructive', title: 'Error Seeding Payments', description: error.message });
         } finally {
@@ -390,7 +390,5 @@ const SuccessButtonContent = ({ text }: { text: string }) => (
         {text}
     </>
 );
-
-    
 
     
