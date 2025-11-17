@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -74,145 +75,157 @@ export default function QueryDatastoresTab({ userProfile }: TabProps) {
   const isQueryingDisabled = !selectedFilestoreId;
 
   return (
-    <Card className="max-w-4xl mx-auto">
-      <CardHeader>
-        <CardTitle className="font-headline text-2xl flex items-center gap-2">
-            <Sparkles className="h-6 w-6 text-primary" />
-            Query Datastores
-        </CardTitle>
-        <CardDescription>
-            Use the intelligence agent to chat with your data. Select an operational area and a specific datastore, or use the "I Feel Lucky" option to query all accessible stores.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end p-4 border rounded-lg bg-secondary/50">
-            <div className="space-y-2">
-                <label className="text-sm font-medium">Operational Area</label>
-                <Select onValueChange={(value: OperationsArea) => {
-                    setSelectedArea(value);
-                    setSelectedFilestoreId('');
-                }} value={selectedArea}>
-                    <SelectTrigger>
-                        <SelectValue placeholder="Select area of operations..." />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {userProfile.operations_area.map(area => (
-                            <SelectItem key={area} value={area} className="capitalize">{area}</SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-            </div>
-            <div className="space-y-2">
-                <label className="text-sm font-medium">Datastore</label>
-                {isLoadingFilestores && <Skeleton className="h-10 w-full" />}
-                {!isLoadingFilestores && (
-                     <Select onValueChange={(value: string) => setSelectedFilestoreId(value)} value={selectedFilestoreId} disabled={!selectedArea}>
-                        <SelectTrigger>
-                            <SelectValue placeholder={selectedArea ? "Select a specific datastore..." : "First, select an area..."} />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all">
-                                <div className="flex items-center gap-2 font-semibold">
-                                    <Wand2 className="h-4 w-4" />
-                                    <span>I Feel Lucky (Query All)</span>
-                                </div>
-                            </SelectItem>
-                             <Separator className="my-1" />
-                            {filestores && filestores.map(store => (
-                                <SelectItem key={store.id} value={store.id}>{store.name}</SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                )}
-            </div>
-        </div>
-
-        <Separator />
-        
-        <div className="space-y-4">
-            <div className="flex justify-between items-center">
-                 <h3 className="text-lg font-semibold font-headline">Chat Agent</h3>
-                 <div className="flex items-center gap-2">
-                     <Button variant="outline" size="sm" disabled>
-                         <Mail className="mr-2 h-4 w-4" />
-                         Email Full Conversation
-                     </Button>
-                     <Button variant="outline" size="sm" disabled>
-                         <FileText className="mr-2 h-4 w-4" />
-                         Email Summary
-                     </Button>
-                 </div>
-            </div>
-
-            <div className={cn("border rounded-lg overflow-hidden", isQueryingDisabled && "bg-muted/40")}>
-                <ScrollArea className="h-96 w-full p-4">
-                    <div className="space-y-6">
-                        {chatHistory.length === 0 && (
-                             <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground p-8">
-                               {isQueryingDisabled ? (
-                                <>
-                                    <Server className="h-12 w-12 mb-4" />
-                                    <h3 className="text-lg font-semibold text-foreground">Select a Datastore</h3>
-                                    <p>Choose an operational area and a datastore above to begin your conversation.</p>
-                                </>
-                               ) : (
-                                <>
-                                    <Bot className="h-12 w-12 mb-4" />
-                                    <h3 className="text-lg font-semibold text-foreground">Welcome to the Intelligence Agent</h3>
-                                    <p>Ask a question about the data in the selected store to get started.</p>
-                                </>
-                               )}
-                            </div>
-                        )}
-                        {chatHistory.map((message, index) => (
-                             <div key={index} className={cn("flex items-start gap-3", message.sender === 'user' ? 'justify-end' : '')}>
-                                {message.sender === 'bot' && (
-                                     <Avatar className="h-8 w-8 bg-primary text-primary-foreground">
-                                        <AvatarFallback><Bot className="h-5 w-5"/></AvatarFallback>
-                                    </Avatar>
-                                )}
-                                <div className={cn(
-                                    "max-w-md rounded-xl px-4 py-3 text-sm",
-                                    message.sender === 'user' ? 'bg-primary text-primary-foreground rounded-br-none' : 'bg-secondary rounded-bl-none'
-                                )}>
-                                    <p>{message.text}</p>
-                                </div>
-                                 {message.sender === 'user' && (
-                                     <Avatar className="h-8 w-8">
-                                        <AvatarFallback>{getInitials(userProfile.displayName)}</AvatarFallback>
-                                    </Avatar>
-                                )}
-                            </div>
-                        ))}
-                         {isLoading && (
-                            <div className="flex items-start gap-3">
-                                 <Avatar className="h-8 w-8 bg-primary text-primary-foreground">
-                                    <AvatarFallback><Bot className="h-5 w-5"/></AvatarFallback>
-                                </Avatar>
-                                <div className="bg-secondary rounded-xl px-4 py-3 rounded-bl-none flex items-center">
-                                    <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-                                </div>
-                            </div>
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+        {/* Left Column: Selection */}
+        <div className="lg:col-span-1 space-y-6 sticky top-24">
+            <Card>
+                <CardHeader>
+                    <CardTitle>1. Select a Datastore</CardTitle>
+                    <CardDescription>
+                        Choose the data source for the AI to query.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    <div className="space-y-2">
+                        <label className="text-sm font-medium">Operational Area</label>
+                        <Select onValueChange={(value: OperationsArea) => {
+                            setSelectedArea(value);
+                            setSelectedFilestoreId('');
+                        }} value={selectedArea}>
+                            <SelectTrigger>
+                                <SelectValue placeholder="Select area..." />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {userProfile.operations_area.map(area => (
+                                    <SelectItem key={area} value={area} className="capitalize">{area}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <div className="space-y-2">
+                        <label className="text-sm font-medium">Datastore</label>
+                        {isLoadingFilestores && <Skeleton className="h-10 w-full" />}
+                        {!isLoadingFilestores && (
+                            <Select onValueChange={(value: string) => setSelectedFilestoreId(value)} value={selectedFilestoreId} disabled={!selectedArea}>
+                                <SelectTrigger>
+                                    <SelectValue placeholder={selectedArea ? "Select datastore..." : "First, select an area..."} />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">
+                                        <div className="flex items-center gap-2 font-semibold">
+                                            <Wand2 className="h-4 w-4" />
+                                            <span>I Feel Lucky (Query All)</span>
+                                        </div>
+                                    </SelectItem>
+                                    <Separator className="my-1" />
+                                    {filestores && filestores.map(store => (
+                                        <SelectItem key={store.id} value={store.id}>{store.name}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
                         )}
                     </div>
-                </ScrollArea>
-                <div className="p-4 border-t bg-background">
-                    <form onSubmit={handleSendMessage} className="flex items-center gap-2">
-                        <Input 
-                            placeholder={isQueryingDisabled ? "Select a datastore to enable chat..." : "Ask the AI a question..."}
-                            value={currentMessage}
-                            onChange={(e) => setCurrentMessage(e.target.value)}
-                            disabled={isLoading || isQueryingDisabled}
-                        />
-                        <Button type="submit" disabled={isLoading || isQueryingDisabled || !currentMessage.trim()}>
-                            {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                            <span className="sr-only">Send</span>
-                        </Button>
-                    </form>
-                </div>
-            </div>
+                </CardContent>
+            </Card>
         </div>
-      </CardContent>
-    </Card>
+
+        {/* Right Column: Chat Interface */}
+        <div className="lg:col-span-2 space-y-6">
+             <Card>
+                <CardHeader>
+                    <div className="flex justify-between items-center">
+                        <div className='space-y-1'>
+                            <CardTitle className="font-headline text-2xl flex items-center gap-2">
+                                <Sparkles className="h-6 w-6 text-primary" />
+                                Chat Agent
+                            </CardTitle>
+                            <CardDescription>
+                                Ask questions to get insights from the selected datastore.
+                            </CardDescription>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <Button variant="outline" size="sm" disabled>
+                                <Mail className="mr-2 h-4 w-4" />
+                                Email Conversation
+                            </Button>
+                            <Button variant="outline" size="sm" disabled>
+                                <FileText className="mr-2 h-4 w-4" />
+                                Email Summary
+                            </Button>
+                        </div>
+                    </div>
+                </CardHeader>
+                <CardContent>
+                    <div className={cn("border rounded-lg overflow-hidden", isQueryingDisabled && "bg-muted/40")}>
+                        <ScrollArea className="h-96 w-full p-4">
+                            <div className="space-y-6">
+                                {chatHistory.length === 0 && (
+                                    <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground p-8">
+                                    {isQueryingDisabled ? (
+                                        <>
+                                            <Server className="h-12 w-12 mb-4" />
+                                            <h3 className="text-lg font-semibold text-foreground">Select a Datastore</h3>
+                                            <p>Choose an operational area and a datastore on the left to begin your conversation.</p>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Bot className="h-12 w-12 mb-4" />
+                                            <h3 className="text-lg font-semibold text-foreground">Welcome to the Intelligence Agent</h3>
+                                            <p>Ask a question about the data in the selected store to get started.</p>
+                                        </>
+                                    )}
+                                    </div>
+                                )}
+                                {chatHistory.map((message, index) => (
+                                    <div key={index} className={cn("flex items-start gap-3", message.sender === 'user' ? 'justify-end' : '')}>
+                                        {message.sender === 'bot' && (
+                                            <Avatar className="h-8 w-8 bg-primary text-primary-foreground">
+                                                <AvatarFallback><Bot className="h-5 w-5"/></AvatarFallback>
+                                            </Avatar>
+                                        )}
+                                        <div className={cn(
+                                            "max-w-md rounded-xl px-4 py-3 text-sm",
+                                            message.sender === 'user' ? 'bg-primary text-primary-foreground rounded-br-none' : 'bg-secondary rounded-bl-none'
+                                        )}>
+                                            <p>{message.text}</p>
+                                        </div>
+                                        {message.sender === 'user' && (
+                                            <Avatar className="h-8 w-8">
+                                                <AvatarFallback>{getInitials(userProfile.displayName)}</AvatarFallback>
+                                            </Avatar>
+                                        )}
+                                    </div>
+                                ))}
+                                {isLoading && (
+                                    <div className="flex items-start gap-3">
+                                        <Avatar className="h-8 w-8 bg-primary text-primary-foreground">
+                                            <AvatarFallback><Bot className="h-5 w-5"/></AvatarFallback>
+                                        </Avatar>
+                                        <div className="bg-secondary rounded-xl px-4 py-3 rounded-bl-none flex items-center">
+                                            <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        </ScrollArea>
+                        <div className="p-4 border-t bg-background">
+                            <form onSubmit={handleSendMessage} className="flex items-center gap-2">
+                                <Input 
+                                    placeholder={isQueryingDisabled ? "Select a datastore to enable chat..." : "Ask the AI a question..."}
+                                    value={currentMessage}
+                                    onChange={(e) => setCurrentMessage(e.target.value)}
+                                    disabled={isLoading || isQueryingDisabled}
+                                />
+                                <Button type="submit" disabled={isLoading || isQueryingDisabled || !currentMessage.trim()}>
+                                    {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                                    <span className="sr-only">Send</span>
+                                </Button>
+                            </form>
+                        </div>
+                    </div>
+                </CardContent>
+            </Card>
+        </div>
+    </div>
   );
 }
