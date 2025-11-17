@@ -31,6 +31,9 @@ export function ToolCard({ tool }: ToolCardProps) {
               </div>
               <span className="text-sm text-muted-foreground">{tool.rating.toFixed(1)}</span>
             </div>
+            {tool.creator && (
+              <p className="text-xs text-muted-foreground mt-1">Created by: {tool.creator}</p>
+            )}
           </div>
         </CardHeader>
         <CardContent className="flex-grow">
