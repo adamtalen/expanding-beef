@@ -17,7 +17,6 @@ import { cn } from '@/lib/utils';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { Label } from '../ui/label';
 import { logTransaction } from '@/services/transactions';
-import { AlertTriangle } from 'lucide-react';
 import { doc } from 'firebase/firestore';
 import { Skeleton } from '../ui/skeleton';
 
@@ -107,14 +106,6 @@ export function ExtractFromPdfInterface({ tool }: ToolInterfaceProps) {
   };
 
   async function onSubmit() {
-    if (!process.env.TOOL_EXTRACT_FROM_PDF_WEBHOOK) {
-      toast({
-        variant: 'destructive',
-        title: 'Configuration Error',
-        description: 'The tool is not configured correctly on the server.',
-      });
-      return;
-    }
     if (!firestore || !userProfile || !user) {
       toast({
         variant: 'destructive',
@@ -246,15 +237,6 @@ export function ExtractFromPdfInterface({ tool }: ToolInterfaceProps) {
       </div>
 
       <div className="md:col-span-2 space-y-8">
-        {!process.env.NEXT_PUBLIC_TOOL_EXTRACT_FROM_PDF_WEBHOOK && !process.env.TOOL_EXTRACT_FROM_PDF_WEBHOOK ? (
-           <Alert variant="destructive">
-             <AlertTriangle className="h-4 w-4" />
-             <AlertTitle>Configuration Error</AlertTitle>
-             <AlertDescription>
-               This tool is missing its connected webhook URL. Please contact support or an administrator.
-             </AlertDescription>
-           </Alert>
-        ) : (
           <Card>
             <CardHeader>
               <CardTitle className="font-headline">Tool Interface</CardTitle>
@@ -333,7 +315,6 @@ export function ExtractFromPdfInterface({ tool }: ToolInterfaceProps) {
               </form>
             </CardContent>
           </Card>
-        )}
 
 
         {(loadingState === 'executing' || output) && (

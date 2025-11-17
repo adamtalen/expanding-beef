@@ -17,7 +17,6 @@ import { Badge } from '../ui/badge';
 import { getIcon } from '@/lib/get-icon';
 import { qualifyLead } from '@/ai/flows/qualify-lead-flow';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
-import { AlertTriangle } from 'lucide-react';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { logTransaction } from '@/services/transactions';
 import { doc } from 'firebase/firestore';
@@ -61,14 +60,6 @@ export function SalesLeadQualifierInterface({ tool }: ToolInterfaceProps) {
   });
   
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    if (!process.env.TOOL_SALES_LEAD_QUALIFIER_WEBHOOK) {
-      toast({
-        variant: 'destructive',
-        title: 'Configuration Error',
-        description: 'The tool is not configured correctly on the server.',
-      });
-      return;
-    }
     if (!firestore || !userProfile || !user) {
       toast({
         variant: 'destructive',
@@ -182,71 +173,60 @@ export function SalesLeadQualifierInterface({ tool }: ToolInterfaceProps) {
       </div>
 
       <div className="md:col-span-2 space-y-8">
-        {!process.env.NEXT_PUBLIC_TOOL_SALES_LEAD_QUALIFIER_WEBHOOK && !process.env.TOOL_SALES_LEAD_QUALIFIER_WEBHOOK ? (
-           <Alert variant="destructive">
-             <AlertTriangle className="h-4 w-4" />
-             <AlertTitle>Configuration Error</AlertTitle>
-             <AlertDescription>
-               This tool is missing its connected webhook URL. Please contact support or an administrator.
-             </AlertDescription>
-           </Alert>
-        ) : (
-          <Card>
-            <CardHeader>
-              <CardTitle className="font-headline">Tool Interface</CardTitle>
-              <CardDescription>Provide the lead details below to run the qualification.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                  <FormField
-                    control={form.control}
-                    name="linkedinUrl"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>LinkedIn Profile URL</FormLabel>
-                        <FormControl>
-                          <Input placeholder="https://www.linkedin.com/in/username" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="criteria"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Qualification Criteria</FormLabel>
-                        <FormControl>
-                          <Textarea
-                            placeholder={tool.placeholder}
-                            className="min-h-[100px]"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <Button type="submit" size="lg" disabled={loadingState !== 'idle'}>
-                    {loadingState === 'executing' ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Qualifying Lead...
-                      </>
-                    ) : (
-                      <>
-                        <Sparkles className="mr-2 h-4 w-4" /> Run Qualifier
-                      </>
-                    )}
-                  </Button>
-                </form>
-              </Form>
-            </CardContent>
-          </Card>
-        )}
-
+        <Card>
+          <CardHeader>
+            <CardTitle className="font-headline">Tool Interface</CardTitle>
+            <CardDescription>Provide the lead details below to run the qualification.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                <FormField
+                  control={form.control}
+                  name="linkedinUrl"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>LinkedIn Profile URL</FormLabel>
+                      <FormControl>
+                        <Input placeholder="https://www.linkedin.com/in/username" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="criteria"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Qualification Criteria</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder={tool.placeholder}
+                          className="min-h-[100px]"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <Button type="submit" size="lg" disabled={loadingState !== 'idle'}>
+                  {loadingState === 'executing' ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Qualifying Lead...
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="mr-2 h-4 w-4" /> Run Qualifier
+                    </>
+                  )}
+                </Button>
+              </form>
+            </Form>
+          </CardContent>
+        </Card>
 
         {(loadingState === 'executing' || output) && (
           <Card>
