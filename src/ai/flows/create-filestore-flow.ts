@@ -7,18 +7,12 @@
  */
 
 import { ai } from '@/ai/genkit';
-import { z } from 'genkit';
-
-export const CreateFilestoreInputSchema = z.object({
-  displayName: z.string().describe('The human-readable name for the new filestore.'),
-});
-export type CreateFilestoreInput = z.infer<typeof CreateFilestoreInputSchema>;
-
-export const CreateFilestoreOutputSchema = z.object({
-    fileSearchStoreId: z.string(),
-    fileSearchStoreName: z.string(),
-});
-export type CreateFilestoreOutput = z.infer<typeof CreateFilestoreOutputSchema>;
+import {
+  CreateFilestoreInput,
+  CreateFilestoreInputSchema,
+  CreateFilestoreOutput,
+  CreateFilestoreOutputSchema,
+} from './create-filestore-types';
 
 export async function createFilestore(input: CreateFilestoreInput): Promise<CreateFilestoreOutput> {
   return createFilestoreFlow(input);
