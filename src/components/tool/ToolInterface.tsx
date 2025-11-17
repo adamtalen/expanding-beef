@@ -37,8 +37,6 @@ type LoadingState = 'idle' | 'validating' | 'executing';
 
 // This component acts as a router for different tool UIs.
 export default function ToolInterface({ tool }: ToolInterfaceProps) {
-  const Icon = getIcon(tool.iconName);
-
   // Render a specific component for the Sales Lead Qualifier tool
   if (tool.id === 'sales-lead-qualifier') {
     return <SalesLeadQualifierInterface tool={tool} />;
@@ -50,14 +48,15 @@ export default function ToolInterface({ tool }: ToolInterfaceProps) {
   }
 
   // Default UI for all other tools
-  return <DefaultToolInterface tool={tool} Icon={Icon} />;
+  return <DefaultToolInterface tool={tool} />;
 }
 
 
 // The default single-textarea interface for most tools.
-function DefaultToolInterface({ tool, Icon }: { tool: Tool, Icon: React.ElementType | null }) {
+function DefaultToolInterface({ tool }: { tool: Tool }) {
   const { user } = useUser();
   const firestore = useFirestore();
+  const Icon = getIcon(tool.iconName);
 
   const userDocRef = useMemoFirebase(() => {
     if (!firestore || !user) return null;
@@ -258,5 +257,3 @@ function DefaultToolInterface({ tool, Icon }: { tool: Tool, Icon: React.ElementT
     </div>
   );
 }
-
-    
