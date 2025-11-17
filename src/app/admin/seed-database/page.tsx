@@ -135,11 +135,21 @@ const getToolsWithFeatures = (): (Omit<Tool, 'id'> & { id: string })[] => {
         otherToolIndices.splice(randomIndexInOthers, 1);
     }
     
-    return tools.map((tool, index) => ({
+    const toolList = tools.map((tool, index) => ({
         ...tool,
         id: tool.name.toLowerCase().replace(/\s+/g, '-'),
         is_featured: featuredIndices.has(index)
     }));
+
+    // Ensure company intelligence is first if it is featured
+    const companyIntelTool = toolList.find(t => t.id === 'company-intelligence');
+    if (companyIntelTool && companyIntelTool.is_featured) {
+        return [
+            companyIntelTool,
+            ...toolList.filter(t => t.id !== 'company-intelligence')
+        ];
+    }
+    return toolList;
 };
 
 const usersToSeed: Omit<UserProfile, 'created_at' | 'updated_at'>[] = [
@@ -504,7 +514,5 @@ const SuccessButtonContent = ({ text }: { text: string }) => (
         {text}
     </>
 );
-
-    
 
     
