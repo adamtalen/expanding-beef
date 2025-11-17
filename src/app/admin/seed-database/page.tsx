@@ -364,28 +364,32 @@ export default function SeedDatabasePage() {
             setIsFilestoreLoading(false);
             return;
         }
-
+    
         try {
             const now = new Date().toISOString();
-            const docRef = doc(collection(firestore, 'company_intelligence'));
+            // Use a static ID for the initial filestore to prevent duplicates
+            const filestoreId = 'initial-test-filestore';
+            const docRef = doc(firestore, 'company_intelligence', filestoreId);
+    
             const newFilestore: CompanyIntelligenceStore = {
                 ...filestoreToSeed,
-                id: docRef.id,
+                id: filestoreId,
                 created_at: now,
                 updated_at: now,
             };
-
+    
+            // Use setDoc with merge to create or overwrite the document
             await setDoc(docRef, newFilestore, { merge: true }).catch(serverError => {
                  const permissionError = new FirestorePermissionError({
                     path: docRef.path,
-                    operation: 'create',
+                    operation: 'create', // or 'write'
                     requestResourceData: newFilestore,
                 });
                 errorEmitter.emit('permission-error', permissionError);
                 throw permissionError;
             });
-
-            toast({ title: 'Filestore Seeded!', description: `"${newFilestore.name}" has been added.` });
+    
+            toast({ title: 'Filestore Seeded!', description: `"${newFilestore.name}" has been created/updated.` });
             setIsFilestoreSuccess(true);
         } catch (error: any) {
             if (error.name !== 'FirebaseError') {
@@ -457,7 +461,7 @@ export default function SeedDatabasePage() {
                             <CardDescription>Populate initial filestore.</CardDescription>
                         </CardHeader>
                         <CardContent>
-                            {isFilestoreSuccess ? <SeedingSuccessMessage /> : <SeedingWarningMessage message="This will add one test filestore to the 'company_intelligence' collection." />}
+                            {isFilestoreSuccess ? <SeedingSuccessMessage /> : <SeedingWarningMessage message="This will add/update one test filestore in the 'company_intelligence' collection." />}
                         </CardContent>
                         <CardFooter>
                              <Button onClick={handleSeedFilestore} disabled={isFilestoreLoading || isFilestoreSuccess} size="lg" className="w-full">
