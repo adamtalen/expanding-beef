@@ -7,8 +7,8 @@ import { useFirestore } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import type { Tool, UserProfile, Transaction } from '@/lib/types';
-import { Loader2, Database, Check, AlertTriangle, Users, Receipt } from 'lucide-react';
+import type { Tool, UserProfile, Transaction, CompanyIntelligenceStore } from '@/lib/types';
+import { Loader2, Database, Check, AlertTriangle, Users, Receipt, Server } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import { errorEmitter } from '@/firebase/error-emitter';
@@ -161,6 +161,15 @@ const transactionsToSeed: (Omit<Transaction, 'tool_run_id' | 'created_at' | 'upd
   { user_id: 'user-audrey-hepburn', tool_name: 'AI Content Generator', input_data: 'A script for a classic film', output_data: 'Mock script output.', coins_earned: 3 },
 ];
 
+const filestoreToSeed: Omit<CompanyIntelligenceStore, 'id' | 'created_at' | 'updated_at'> = {
+    name: "Initial Test Filestore",
+    description: "This is the first filestore created for testing purposes.",
+    operations_area: 'sales',
+    fileSearchStoreId: "testfilestore-p3a8f8z445rq",
+    fileSearchStoreName: "fileSearchStores/testfilestore-p3a8f8z445rq",
+    creator_uid: "A8MS9C31wPV7ZONh7ilqdvCL5cb2" // Super Admin user
+};
+
 
 export default function SeedDatabasePage() {
     const firestore = useFirestore();
@@ -171,6 +180,9 @@ export default function SeedDatabasePage() {
     const [isUserSuccess, setIsUserSuccess] = useState(false);
     const [isTransactionLoading, setIsTransactionLoading] = useState(false);
     const [isTransactionSuccess, setIsTransactionSuccess] = useState(false);
+    const [isFilestoreLoading, setIsFilestoreLoading] = useState(false);
+    const [isFilestoreSuccess, setIsFilestoreSuccess] = useState(false);
+
     const [toolsToSeedWithFeatures, setToolsToSeedWithFeatures] = useState<(Omit<Tool, 'id'> & { id: string })[]>([]);
 
     useEffect(() => {
@@ -316,12 +328,52 @@ export default function SeedDatabasePage() {
         }
     };
 
+    const handleSeedFilestore = async () => {
+        setIsFilestoreLoading(true);
+        setIsFilestoreSuccess(false);
+        if (!firestore) {
+            toast({ variant: 'destructive', title: 'Error', description: "Firestore is not initialized." });
+            setIsFilestoreLoading(false);
+            return;
+        }
+
+        try {
+            const now = new Date().toISOString();
+            const docRef = doc(collection(firestore, 'company_intelligence'));
+            const newFilestore: CompanyIntelligenceStore = {
+                ...filestoreToSeed,
+                id: docRef.id,
+                created_at: now,
+                updated_at: now,
+            };
+
+            await setDoc(docRef, newFilestore, { merge: true }).catch(serverError => {
+                 const permissionError = new FirestorePermissionError({
+                    path: docRef.path,
+                    operation: 'create',
+                    requestResourceData: newFilestore,
+                });
+                errorEmitter.emit('permission-error', permissionError);
+                throw permissionError;
+            });
+
+            toast({ title: 'Filestore Seeded!', description: `"${newFilestore.name}" has been added.` });
+            setIsFilestoreSuccess(true);
+        } catch (error: any) {
+            if (error.name !== 'FirebaseError') {
+                 toast({ variant: 'destructive', title: 'Error Seeding Filestore', description: error.message });
+            }
+        } finally {
+            setIsFilestoreLoading(false);
+        }
+    };
+
     return (
         <div className="flex flex-col min-h-screen">
             <Header />
             <main className="flex-grow container mx-auto px-4 py-8 md:py-12 flex flex-col items-center justify-start">
                 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 w-full max-w-5xl">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 w-full max-w-7xl">
                     {/* Seed Tools */}
                     <Card>
                         <CardHeader>
@@ -366,6 +418,22 @@ export default function SeedDatabasePage() {
                         <CardFooter>
                              <Button onClick={handleSeedTransactions} disabled={isTransactionLoading || isTransactionSuccess || toolsToSeedWithFeatures.length === 0} size="lg" className="w-full">
                                 {isTransactionLoading ? <LoadingSpinner text="Seeding..." /> : isTransactionSuccess ? <SuccessButtonContent text="Transactions Seeded" /> : 'Seed Transactions'}
+                            </Button>
+                        </CardFooter>
+                    </Card>
+
+                     {/* Seed Filestore */}
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2 font-headline"><Server className="h-6 w-6" />Seed Filestore</CardTitle>
+                            <CardDescription>Populate initial filestore.</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            {isFilestoreSuccess ? <SeedingSuccessMessage /> : <SeedingWarningMessage message="This will add one test filestore to the 'company_intelligence' collection." />}
+                        </CardContent>
+                        <CardFooter>
+                             <Button onClick={handleSeedFilestore} disabled={isFilestoreLoading || isFilestoreSuccess} size="lg" className="w-full">
+                                {isFilestoreLoading ? <LoadingSpinner text="Seeding..." /> : isFilestoreSuccess ? <SuccessButtonContent text="Filestore Seeded" /> : 'Seed Filestore'}
                             </Button>
                         </CardFooter>
                     </Card>
