@@ -139,6 +139,15 @@ const usersToSeed: Omit<UserProfile, 'created_at' | 'updated_at'>[] = [
         coins: 10000,
         access_level: 'super-admin',
         operations_area: ['engineering']
+    },
+    {
+        uid: 'A8MS9C31wPV7ZONh7ilqdvCL5cb2',
+        displayName: 'InternalAI User',
+        email: 'adam_os@hotmail.com',
+        photoURL: 'https://picsum.photos/seed/A8MS9C31wPV7ZONh7ilqdvCL5cb2/200/200',
+        coins: 2000,
+        access_level: 'super-admin',
+        operations_area: ['finance', 'sales', 'marketing', 'engineering', 'delivery']
     }
 ];
 
