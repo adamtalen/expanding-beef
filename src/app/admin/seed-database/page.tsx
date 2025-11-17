@@ -111,7 +111,7 @@ const usersToSeed: Omit<UserProfile, 'created_at' | 'updated_at'>[] = [
         email: 'tony.danza@example.com',
         photoURL: 'https://picsum.photos/seed/tony/200/200',
         coins: 1500,
-        access_level: 'data-admin',
+        access_level: 'super-admin',
         operations_area: ['finance', 'sales', 'marketing', 'engineering', 'delivery']
     },
     {
@@ -279,7 +279,7 @@ export default function SeedDatabasePage() {
                         </CardHeader>
                         <CardContent>
                              {isTransactionSuccess ? <SeedingSuccessMessage /> : <SeedingWarningMessage message="This will add new transaction records for seeded users." />}
-                        </Content>
+                        </CardContent>
                         <CardFooter>
                              <Button onClick={handleSeedTransactions} disabled={isTransactionLoading || isTransactionSuccess} size="lg" className="w-full">
                                 {isTransactionLoading ? <LoadingSpinner text="Seeding..." /> : isTransactionSuccess ? <SuccessButtonContent text="Transactions Seeded" /> : 'Seed Transactions'}
