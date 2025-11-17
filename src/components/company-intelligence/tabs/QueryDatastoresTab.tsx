@@ -42,6 +42,8 @@ export default function QueryDatastoresTab({ userProfile }: TabProps) {
   // --- Data Fetching ---
   const filestoresQuery = useMemoFirebase(() => {
     if (!firestore || selectedAreas.length === 0) return null;
+    // Firestore 'in' query can return the same document multiple times if it matches multiple values.
+    // We will handle deduplication in the useMemo below.
     return query(
         collection(firestore, 'company_intelligence'),
         where('operations_area', 'in', selectedAreas)
@@ -49,14 +51,15 @@ export default function QueryDatastoresTab({ userProfile }: TabProps) {
   }, [firestore, selectedAreas]);
   const { data: filestores, isLoading: isLoadingFilestores } = useCollection<CompanyIntelligenceStore>(filestoresQuery);
 
+  // Correctly deduplicate the filestores from the query result.
   const uniqueFilestores = useMemo(() => {
     if (!filestores) return [];
-    const seen = new Set();
-    return filestores.filter(store => {
-      const duplicate = seen.has(store.id);
-      seen.add(store.id);
-      return !duplicate;
+    // Use a Map to ensure uniqueness based on the document ID.
+    const filestoreMap = new Map<string, CompanyIntelligenceStore>();
+    filestores.forEach(store => {
+      filestoreMap.set(store.id, store);
     });
+    return Array.from(filestoreMap.values());
   }, [filestores]);
 
 
@@ -279,3 +282,5 @@ export default function QueryDatastoresTab({ userProfile }: TabProps) {
     </div>
   );
 }
+
+    
