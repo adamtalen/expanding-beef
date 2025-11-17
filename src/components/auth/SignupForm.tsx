@@ -18,13 +18,6 @@ import { Separator } from '@/components/ui/separator';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import type { UserProfile, OperationsArea } from '@/lib/types';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { Check, ChevronsUpDown } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '../ui/command';
@@ -45,7 +38,17 @@ export function SignupForm() {
   const firestore = useFirestore();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(false);
+
+  const form = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      email: '',
+      password: '',
+      name: '',
+      operations_area: [],
+    },
+  });
 
   const createUserProfileDocument = (user: { uid: string; email: string | null; displayName: string | null; photoURL: string | null; }, data: { operations_area: OperationsArea[] }) => {
     if (!firestore) return;
@@ -108,7 +111,7 @@ export function SignupForm() {
       const result = await signInWithPopup(auth, provider);
       // For Google Sign in, we can't ask for operational areas upfront,
       // so we assign all as a default. They can change it in their profile later.
-      createUserProfileDocument(result.user, { operations_area: ALL_OPERATIONS_AREAS });
+      createUserProfileDocument(result.user, { operations_area: ALL_OPERATIONS_AREAS as unknown as OperationsArea[] });
       router.push('/dashboard');
     } catch (error: any) {
       toast({
@@ -121,7 +124,7 @@ export function SignupForm() {
     }
   }
 
-  const selectedAreas = form.watch('operations_area');
+  const selectedAreas = form.watch('operations_area') || [];
 
   return (
     <Form {...form}>
@@ -197,11 +200,11 @@ export function SignupForm() {
                                         <CommandItem
                                             key={area}
                                             onSelect={() => {
+                                                const currentAreas = form.getValues('operations_area') || [];
                                                 if (area === 'All') {
-                                                    const allSelected = selectedAreas.length === ALL_OPERATIONS_AREAS.length;
-                                                    form.setValue('operations_area', allSelected ? [] : ALL_OPERATIONS_AREAS);
+                                                    const allSelected = currentAreas.length === ALL_OPERATIONS_AREAS.length;
+                                                    form.setValue('operations_area', allSelected ? [] : [...ALL_OPERATIONS_AREAS]);
                                                 } else {
-                                                    const currentAreas = form.getValues('operations_area');
                                                     const newAreas = currentAreas.includes(area)
                                                         ? currentAreas.filter(a => a !== area)
                                                         : [...currentAreas, area];
