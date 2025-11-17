@@ -49,6 +49,17 @@ export default function QueryDatastoresTab({ userProfile }: TabProps) {
   }, [firestore, selectedAreas]);
   const { data: filestores, isLoading: isLoadingFilestores } = useCollection<CompanyIntelligenceStore>(filestoresQuery);
 
+  const uniqueFilestores = useMemo(() => {
+    if (!filestores) return [];
+    const seen = new Set();
+    return filestores.filter(store => {
+      const duplicate = seen.has(store.id);
+      seen.add(store.id);
+      return !duplicate;
+    });
+  }, [filestores]);
+
+
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentMessage.trim() || isLoading) return;
@@ -157,7 +168,7 @@ export default function QueryDatastoresTab({ userProfile }: TabProps) {
                                         </div>
                                     </SelectItem>
                                     <Separator className="my-1" />
-                                    {filestores && filestores.map(store => (
+                                    {uniqueFilestores.map(store => (
                                         <SelectItem key={store.id} value={store.id}>{store.name}</SelectItem>
                                     ))}
                                 </SelectContent>
@@ -268,5 +279,3 @@ export default function QueryDatastoresTab({ userProfile }: TabProps) {
     </div>
   );
 }
-
-    
