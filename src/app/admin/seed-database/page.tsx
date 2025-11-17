@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { collection, doc, setDoc } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
 import { Button } from '@/components/ui/button';
@@ -98,7 +98,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
 ];
 
 // Function to add 'is_featured' to a random subset of tools
-const getToolsWithFeatures = () => {
+const getToolsWithFeatures = (): (Omit<Tool, 'id'> & { id: string })[] => {
     const tools = [...toolsToSeed];
     const featuredIndices = new Set<number>();
     while (featuredIndices.size < 3 && featuredIndices.size < tools.length) {
@@ -169,6 +169,13 @@ export default function SeedDatabasePage() {
     const [isUserSuccess, setIsUserSuccess] = useState(false);
     const [isTransactionLoading, setIsTransactionLoading] = useState(false);
     const [isTransactionSuccess, setIsTransactionSuccess] = useState(false);
+    const [toolsToSeedWithFeatures, setToolsToSeedWithFeatures] = useState<(Omit<Tool, 'id'> & { id: string })[]>([]);
+
+    useEffect(() => {
+        // Run this on the client after hydration to avoid server/client mismatch
+        setToolsToSeedWithFeatures(getToolsWithFeatures());
+    }, []);
+
     
     const handleSeedTools = async () => {
         setIsToolLoading(true);
@@ -179,8 +186,7 @@ export default function SeedDatabasePage() {
             return;
         }
 
-        const toolsWithIds = getToolsWithFeatures();
-        const promises = toolsWithIds.map((toolData) => {
+        const promises = toolsToSeedWithFeatures.map((toolData) => {
             const docRef = doc(firestore, 'tools', toolData.id);
             return setDoc(docRef, toolData, { merge: true }).catch(serverError => {
                  const permissionError = new FirestorePermissionError({
@@ -196,7 +202,7 @@ export default function SeedDatabasePage() {
 
         try {
             await Promise.all(promises);
-            toast({ title: 'Database Seeded!', description: `${toolsWithIds.length} tools have been added.` });
+            toast({ title: 'Database Seeded!', description: `${toolsToSeedWithFeatures.length} tools have been added.` });
             setIsToolSuccess(true);
         } catch (error: any) {
             if (error.name !== 'FirebaseError') {
@@ -253,7 +259,7 @@ export default function SeedDatabasePage() {
             return;
         }
 
-        const toolIdMap = new Map(getToolsWithFeatures().map(t => [t.name, t.id]));
+        const toolIdMap = new Map(toolsToSeedWithFeatures.map(t => [t.name, t.id]));
         const promises = transactionsToSeed.map((transData, index) => {
             const now = new Date();
             const transactionTime = new Date(now.getTime() - index * 1000 * 60 * 60).toISOString(); 
@@ -315,7 +321,7 @@ export default function SeedDatabasePage() {
                             {isToolSuccess ? <SeedingSuccessMessage /> : <SeedingWarningMessage message="This will overwrite existing tools with the same ID." />}
                         </CardContent>
                         <CardFooter>
-                            <Button onClick={handleSeedTools} disabled={isToolLoading || isToolSuccess} size="lg" className="w-full">
+                            <Button onClick={handleSeedTools} disabled={isToolLoading || isToolSuccess || toolsToSeedWithFeatures.length === 0} size="lg" className="w-full">
                                 {isToolLoading ? <LoadingSpinner text="Seeding..." /> : isToolSuccess ? <SuccessButtonContent text="Tools Seeded" /> : 'Seed Tools'}
                             </Button>
                         </CardFooter>
@@ -347,7 +353,7 @@ export default function SeedDatabasePage() {
                              {isTransactionSuccess ? <SeedingSuccessMessage /> : <SeedingWarningMessage message="This will add new transaction records for seeded users." />}
                         </CardContent>
                         <CardFooter>
-                             <Button onClick={handleSeedTransactions} disabled={isTransactionLoading || isTransactionSuccess} size="lg" className="w-full">
+                             <Button onClick={handleSeedTransactions} disabled={isTransactionLoading || isTransactionSuccess || toolsToSeedWithFeatures.length === 0} size="lg" className="w-full">
                                 {isTransactionLoading ? <LoadingSpinner text="Seeding..." /> : isTransactionSuccess ? <SuccessButtonContent text="Transactions Seeded" /> : 'Seed Transactions'}
                             </Button>
                         </CardFooter>
