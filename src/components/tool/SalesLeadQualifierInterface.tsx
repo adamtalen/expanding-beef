@@ -18,13 +18,13 @@ import { getIcon } from '@/lib/get-icon';
 import { qualifyLead } from '@/ai/flows/qualify-lead-flow';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 import { AlertTriangle } from 'lucide-react';
-import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { useUser, useFirestore } from '@/firebase';
 import { logTransaction } from '@/services/transactions';
-import { doc } from 'firebase/firestore';
 
 
 interface ToolInterfaceProps {
   tool: Tool;
+  userProfile: UserProfile;
 }
 
 const formSchema = z.object({
@@ -36,16 +36,10 @@ const formSchema = z.object({
 
 type LoadingState = 'idle' | 'executing';
 
-export function SalesLeadQualifierInterface({ tool }: ToolInterfaceProps) {
+export function SalesLeadQualifierInterface({ tool, userProfile }: ToolInterfaceProps) {
   const { user } = useUser();
   const firestore = useFirestore();
 
-  const userDocRef = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    return doc(firestore, 'users', user.uid);
-  }, [firestore, user]);
-
-  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
   const [loadingState, setLoadingState] = useState<LoadingState>('idle');
   const [output, setOutput] = useState<string>('');
   const { toast } = useToast();
@@ -59,7 +53,7 @@ export function SalesLeadQualifierInterface({ tool }: ToolInterfaceProps) {
     },
   });
   
-  const hasEnoughCoins = userProfile && (userProfile.coins || 0) >= tool.coin_cost;
+  const hasEnoughCoins = (userProfile.coins || 0) >= tool.coin_cost;
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     if (!tool.webhookUrl || !firestore || !userProfile || !user) {
@@ -163,7 +157,7 @@ export function SalesLeadQualifierInterface({ tool }: ToolInterfaceProps) {
             <CardContent>
               <Form {...form}>
                 <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                 {!hasEnoughCoins && !isProfileLoading && (
+                 {!hasEnoughCoins && (
                     <Alert variant="destructive">
                         <Coins className="h-4 w-4" />
                         <AlertTitle>Insufficient Coins</AlertTitle>
@@ -202,7 +196,7 @@ export function SalesLeadQualifierInterface({ tool }: ToolInterfaceProps) {
                       </FormItem>
                     )}
                   />
-                  <Button type="submit" size="lg" disabled={loadingState !== 'idle' || isProfileLoading || !hasEnoughCoins}>
+                  <Button type="submit" size="lg" disabled={loadingState !== 'idle' || !hasEnoughCoins}>
                     {loadingState === 'executing' ? (
                       <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />

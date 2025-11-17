@@ -61,47 +61,39 @@ export default function ToolInterface({ tool }: ToolInterfaceProps) {
     );
   }
 
-  // Authorization Check
-  if (userProfile && (!userProfile.operations_area || !userProfile.operations_area.includes(tool.operations_area))) {
+  // After loading, check for userProfile and then perform authorization.
+  // This is the critical fix. We must not try to access userProfile properties until we know it exists.
+  if (!userProfile || !userProfile.operations_area || !userProfile.operations_area.includes(tool.operations_area)) {
     return (
         <Alert variant="destructive">
             <ShieldAlert className="h-4 w-4" />
             <AlertTitle>Access Denied</AlertTitle>
             <AlertDescription>
-            You do not have the required permissions for the '{tool.operations_area}' operational area to use this tool.
-            Please update your profile or contact an administrator.
+              You do not have the required permissions for the '{tool.operations_area}' operational area to use this tool.
+              Please update your profile or contact an administrator.
             </AlertDescription>
         </Alert>
     );
   }
 
-  // Render a specific component for the Sales Lead Qualifier tool
+  // If authorization passes, render the correct tool interface.
   if (tool.id === 'sales-lead-qualifier') {
-    return <SalesLeadQualifierInterface tool={tool} />;
+    return <SalesLeadQualifierInterface tool={tool} userProfile={userProfile} />;
   }
 
-  // Render a specific component for the PDF Extractor tool
   if (tool.id === 'extract-from-pdf') {
-    return <ExtractFromPdfInterface tool={tool} />;
+    return <ExtractFromPdfInterface tool={tool} userProfile={userProfile} />;
   }
 
-  // Default UI for all other tools
-  return <DefaultToolInterface tool={tool} />;
+  return <DefaultToolInterface tool={tool} userProfile={userProfile} />;
 }
 
 
 // The default single-textarea interface for most tools.
-function DefaultToolInterface({ tool }: { tool: Tool }) {
-  const { user } = useUser();
+function DefaultToolInterface({ tool, userProfile }: { tool: Tool, userProfile: UserProfile }) {
   const firestore = useFirestore();
   const Icon = getIcon(tool.iconName);
 
-  const userDocRef = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    return doc(firestore, 'users', user.uid);
-  }, [firestore, user]);
-
-  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
   const [loadingState, setLoadingState] = useState<LoadingState>('idle');
   const [output, setOutput] = useState<string>('');
   const { toast } = useToast();
@@ -114,10 +106,10 @@ function DefaultToolInterface({ tool }: { tool: Tool }) {
     },
   });
 
-  const hasEnoughCoins = userProfile && (userProfile.coins || 0) >= tool.coin_cost;
+  const hasEnoughCoins = (userProfile.coins || 0) >= tool.coin_cost;
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    if (!firestore || !userProfile || !user) {
+    if (!firestore || !userProfile) {
         toast({
             variant: "destructive",
             title: "Error",
@@ -229,7 +221,7 @@ function DefaultToolInterface({ tool }: { tool: Tool }) {
           <CardContent>
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                {!hasEnoughCoins && !isProfileLoading && (
+                {!hasEnoughCoins && (
                     <Alert variant="destructive">
                         <Coins className="h-4 w-4" />
                         <AlertTitle>Insufficient Coins</AlertTitle>
@@ -255,7 +247,7 @@ function DefaultToolInterface({ tool }: { tool: Tool }) {
                     </FormItem>
                   )}
                 />
-                <Button type="submit" size="lg" disabled={loadingState !== 'idle' || isProfileLoading || !hasEnoughCoins}>
+                <Button type="submit" size="lg" disabled={loadingState !== 'idle' || !hasEnoughCoins}>
                   {loadingState === 'validating' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                   {loadingState === 'validating' && 'Validating Input...'}
                   {loadingState === 'executing' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

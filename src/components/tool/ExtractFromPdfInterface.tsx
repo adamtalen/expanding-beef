@@ -14,28 +14,22 @@ import { extractFromPdf } from '@/ai/flows/extract-from-pdf-flow';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 import { Input } from '../ui/input';
 import { cn } from '@/lib/utils';
-import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { useUser, useFirestore } from '@/firebase';
 import { Label } from '../ui/label';
 import { logTransaction } from '@/services/transactions';
 import { AlertTriangle } from 'lucide-react';
-import { doc } from 'firebase/firestore';
 
 interface ToolInterfaceProps {
   tool: Tool;
+  userProfile: UserProfile;
 }
 
 type LoadingState = 'idle' | 'executing';
 
-export function ExtractFromPdfInterface({ tool }: ToolInterfaceProps) {
+export function ExtractFromPdfInterface({ tool, userProfile }: ToolInterfaceProps) {
   const { user } = useUser();
   const firestore = useFirestore();
 
-  const userDocRef = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    return doc(firestore, 'users', user.uid);
-  }, [firestore, user]);
-
-  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
   const [loadingState, setLoadingState] = useState<LoadingState>('idle');
   const [output, setOutput] = useState<string>('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -46,7 +40,7 @@ export function ExtractFromPdfInterface({ tool }: ToolInterfaceProps) {
   const Icon = getIcon(tool.iconName);
   const { handleSubmit, setValue, formState: { errors } } = useForm();
   
-  const hasEnoughCoins = userProfile && (userProfile.coins || 0) >= tool.coin_cost;
+  const hasEnoughCoins = (userProfile.coins || 0) >= tool.coin_cost;
 
   useEffect(() => {
     if (user?.email) {
@@ -226,7 +220,7 @@ export function ExtractFromPdfInterface({ tool }: ToolInterfaceProps) {
             </CardHeader>
             <CardContent>
               <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-                {!hasEnoughCoins && !isProfileLoading && (
+                {!hasEnoughCoins && (
                     <Alert variant="destructive">
                         <Coins className="h-4 w-4" />
                         <AlertTitle>Insufficient Coins</AlertTitle>
@@ -291,7 +285,7 @@ export function ExtractFromPdfInterface({ tool }: ToolInterfaceProps) {
                 </div>
 
 
-                <Button type="submit" size="lg" disabled={loadingState !== 'idle' || !selectedFile || isProfileLoading || !hasEnoughCoins}>
+                <Button type="submit" size="lg" disabled={loadingState !== 'idle' || !selectedFile || !hasEnoughCoins}>
                     {loadingState === 'executing' ? (
                       <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
