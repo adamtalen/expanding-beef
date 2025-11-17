@@ -12,11 +12,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Sparkles, Bot, Send, Mail, FileText, Wand2, Loader2, Server } from 'lucide-react';
+import { Sparkles, Bot, Send, Mail, FileText, Wand2, Loader2, Server, ChevronsUpDown, Check } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { cn } from '@/lib/utils';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { Badge } from '@/components/ui/badge';
 
 
 interface TabProps {
@@ -30,20 +32,21 @@ interface ChatMessage {
 
 export default function QueryDatastoresTab({ userProfile }: TabProps) {
   const firestore = useFirestore();
-  const [selectedArea, setSelectedArea] = useState<OperationsArea | ''>('');
+  const [selectedAreas, setSelectedAreas] = useState<OperationsArea[]>([]);
   const [selectedFilestoreId, setSelectedFilestoreId] = useState<string | 'all'>('');
   const [chatHistory, setChatHistory] = useState<ChatMessage[]>([]);
   const [currentMessage, setCurrentMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isPopoverOpen, setIsPopoverOpen] = useState(false);
 
   // --- Data Fetching ---
   const filestoresQuery = useMemoFirebase(() => {
-    if (!firestore || !selectedArea) return null;
+    if (!firestore || selectedAreas.length === 0) return null;
     return query(
         collection(firestore, 'company_intelligence'),
-        where('operations_area', '==', selectedArea)
+        where('operations_area', 'in', selectedAreas)
     );
-  }, [firestore, selectedArea]);
+  }, [firestore, selectedAreas]);
   const { data: filestores, isLoading: isLoadingFilestores } = useCollection<CompanyIntelligenceStore>(filestoresQuery);
 
   const handleSendMessage = (e: React.FormEvent) => {
@@ -59,7 +62,7 @@ export default function QueryDatastoresTab({ userProfile }: TabProps) {
     setTimeout(() => {
       const botResponse: ChatMessage = {
         sender: 'bot',
-        text: `This is a simulated AI response regarding "${currentMessage}" for the selected datastore. The actual AI logic is not yet implemented.`,
+        text: `This is a simulated AI response regarding "${currentMessage}" for the selected datastore(s). The actual AI logic is not yet implemented.`,
       };
       setChatHistory(prev => [...prev, botResponse]);
       setIsLoading(false);
@@ -80,35 +83,71 @@ export default function QueryDatastoresTab({ userProfile }: TabProps) {
         <div className="lg:col-span-1 space-y-6 sticky top-24">
             <Card>
                 <CardHeader>
-                    <CardTitle>1. Select a Datastore</CardTitle>
+                    <CardTitle>1. Select Datastores</CardTitle>
                     <CardDescription>
-                        Choose the data source for the AI to query.
+                        Choose the data sources for the AI to query.
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                     <div className="space-y-2">
-                        <label className="text-sm font-medium">Operational Area</label>
-                        <Select onValueChange={(value: OperationsArea) => {
-                            setSelectedArea(value);
-                            setSelectedFilestoreId('');
-                        }} value={selectedArea}>
-                            <SelectTrigger>
-                                <SelectValue placeholder="Select area..." />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {userProfile.operations_area.map(area => (
-                                    <SelectItem key={area} value={area} className="capitalize">{area}</SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
+                        <label className="text-sm font-medium">Operational Areas</label>
+                        <Popover open={isPopoverOpen} onOpenChange={setIsPopoverOpen}>
+                            <PopoverTrigger asChild>
+                                <Button
+                                variant="outline"
+                                role="combobox"
+                                aria-expanded={isPopoverOpen}
+                                className="w-full justify-between h-auto"
+                                >
+                                <div className="flex gap-1 flex-wrap">
+                                    {selectedAreas.length > 0 ? selectedAreas.map(area => (
+                                        <Badge variant="secondary" key={area} className="capitalize">{area}</Badge>
+                                    )) : "Select areas..."}
+                                </div>
+                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                                <Command>
+                                    <CommandInput placeholder="Search areas..." />
+                                    <CommandList>
+                                        <CommandEmpty>No area found.</CommandEmpty>
+                                        <CommandGroup>
+                                            {userProfile.operations_area.map((area) => (
+                                                <CommandItem
+                                                    key={area}
+                                                    onSelect={() => {
+                                                        const newAreas = selectedAreas.includes(area)
+                                                            ? selectedAreas.filter(a => a !== area)
+                                                            : [...selectedAreas, area];
+                                                        setSelectedAreas(newAreas);
+                                                        setSelectedFilestoreId(''); // Reset datastore selection
+                                                    }}
+                                                >
+                                                    <Check
+                                                        className={cn(
+                                                        "mr-2 h-4 w-4",
+                                                        selectedAreas.includes(area)
+                                                            ? "opacity-100"
+                                                            : "opacity-0"
+                                                        )}
+                                                    />
+                                                    <span className="capitalize">{area}</span>
+                                                </CommandItem>
+                                            ))}
+                                        </CommandGroup>
+                                    </CommandList>
+                                </Command>
+                            </PopoverContent>
+                        </Popover>
                     </div>
                     <div className="space-y-2">
                         <label className="text-sm font-medium">Datastore</label>
                         {isLoadingFilestores && <Skeleton className="h-10 w-full" />}
                         {!isLoadingFilestores && (
-                            <Select onValueChange={(value: string) => setSelectedFilestoreId(value)} value={selectedFilestoreId} disabled={!selectedArea}>
+                            <Select onValueChange={(value: string) => setSelectedFilestoreId(value)} value={selectedFilestoreId} disabled={selectedAreas.length === 0}>
                                 <SelectTrigger>
-                                    <SelectValue placeholder={selectedArea ? "Select datastore..." : "First, select an area..."} />
+                                    <SelectValue placeholder={selectedAreas.length > 0 ? "Select datastore..." : "First, select an area..."} />
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value="all">
@@ -165,13 +204,13 @@ export default function QueryDatastoresTab({ userProfile }: TabProps) {
                                         <>
                                             <Server className="h-12 w-12 mb-4" />
                                             <h3 className="text-lg font-semibold text-foreground">Select a Datastore</h3>
-                                            <p>Choose an operational area and a datastore on the left to begin your conversation.</p>
+                                            <p>Choose one or more operational areas and a datastore on the left to begin your conversation.</p>
                                         </>
                                     ) : (
                                         <>
                                             <Bot className="h-12 w-12 mb-4" />
                                             <h3 className="text-lg font-semibold text-foreground">Welcome to the Intelligence Agent</h3>
-                                            <p>Ask a question about the data in the selected store to get started.</p>
+                                            <p>Ask a question about the data in the selected store(s) to get started.</p>
                                         </>
                                     )}
                                     </div>
@@ -211,7 +250,7 @@ export default function QueryDatastoresTab({ userProfile }: TabProps) {
                         <div className="p-4 border-t bg-background">
                             <form onSubmit={handleSendMessage} className="flex items-center gap-2">
                                 <Input 
-                                    placeholder={isQueryingDisabled ? "Select a datastore to enable chat..." : "Ask the AI a question..."}
+                                    placeholder={isQueryingDisabled ? "Select datastores to enable chat..." : "Ask the AI a question..."}
                                     value={currentMessage}
                                     onChange={(e) => setCurrentMessage(e.target.value)}
                                     disabled={isLoading || isQueryingDisabled}
@@ -229,3 +268,5 @@ export default function QueryDatastoresTab({ userProfile }: TabProps) {
     </div>
   );
 }
+
+    
