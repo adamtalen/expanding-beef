@@ -1,138 +1,16 @@
 /**
- * @fileoverview Firestore Security Rules for AI ToolForge.
+ * @fileoverview DEVELOPMENT ONLY - Permissive Firestore Security Rules.
  *
- * Core Philosophy:
- * This ruleset enforces a strict user-ownership model for user profiles, subscriptions, transactions, and usage logs.
- * AI Tools are publicly readable but only updatable by authorized users (not implemented in this version).
- *
- * Data Structure:
- * - /users/{userId}: Stores user profiles.
- * - /aiTools/{aiToolId}: Stores AI tool information.
- * - /users/{userId}/transactions/{transactionId}: Stores transaction history for each user.
- * - /users/{userId}/subscriptions/{subscriptionId}: Stores subscription information for each user.
- * - /users/{userId}/usageLogs/{usageLogId}: Stores usage logs for each user.
- *
- * Key Security Decisions:
- * - Users can only access their own data (profiles, subscriptions, transactions, usage logs).
- * - AI Tools are publicly readable (get, list).  Write access is not yet secured.
- * - Listing all users is disallowed.
- *
- * Denormalization for Authorization:
- *  - The data structure inherently denormalizes user ownership by nesting all user-related data under the /users/{userId} path,
- *    which enables simple and efficient security rules.
+ * WARNING: These rules are for development purposes only and are insecure.
+ * They allow any authenticated user to read and write to the entire database.
+ * These should be replaced with more restrictive rules before moving to production.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    /**
-     * @description Secure user profiles. Users can only read/write their own profile.
-     * @path /users/{userId}
-     * @allow (create) User with ID 'user123' can create their own profile if request.auth.uid == 'user123'.
-     * @allow (get) User with ID 'user123' can read their profile.
-     * @allow (update) User with ID 'user123' can update their own profile.
-     * @allow (delete) User with ID 'user123' can delete their own profile.
-     * @deny (create) User with ID 'user456' cannot create a profile for 'user123'.
-     * @deny (get) User with ID 'user456' cannot read the profile of 'user123'.
-     * @principle Enforces document ownership for all operations on user profiles.
-     */
-    match /users/{userId} {
-      function isOwner(userId) {
-        return request.auth != null && request.auth.uid == userId;
-      }
-
-      allow get: if isOwner(userId);
-      allow list: if false;
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId);
-      allow delete: if isOwner(userId);
-    }
-
-    /**
-     * @description Secure AI tool information.  Read access is public, write access is restricted (TODO).
-     * @path /aiTools/{aiToolId}
-     * @allow (get) Any user can read AI tool information.
-     * @allow (list) Any user can list AI tools.
-     * @deny (create) No one can create new AI tools (TODO: Implement admin role).
-     * @deny (update) No one can update AI tool information (TODO: Implement admin role).
-     * @deny (delete) No one can delete AI tools (TODO: Implement admin role).
-     * @principle Allows public read access to AI tool information while restricting write access.
-     */
-    match /aiTools/{aiToolId} {
-      allow get: if true;
-      allow list: if true;
-      allow create: if false; // TODO: Add admin role check
-      allow update: if false; // TODO: Add admin role check
-      allow delete: if false; // TODO: Add admin role check
-    }
-
-    /**
-     * @description Secure transaction history for each user. Users can only access their own transactions.
-     * @path /users/{userId}/transactions/{transactionId}
-     * @allow (create) User with ID 'user123' can create a transaction under their own profile.
-     * @allow (get) User with ID 'user123' can read a transaction under their own profile.
-     * @allow (update) User with ID 'user123' can update a transaction under their own profile.
-     * @allow (delete) User with ID 'user123' can delete a transaction under their own profile.
-     * @deny (create) User with ID 'user456' cannot create a transaction under 'user123'.
-     * @deny (get) User with ID 'user456' cannot read transactions under the profile of 'user123'.
-     * @principle Enforces document ownership for all operations on user transactions.
-     */
-    match /users/{userId}/transactions/{transactionId} {
-      function isOwner(userId) {
-        return request.auth != null && request.auth.uid == userId;
-      }
-
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId);
-      allow delete: if isOwner(userId);
-    }
-
-    /**
-     * @description Secure subscription information for each user. Users can only access their own subscriptions.
-     * @path /users/{userId}/subscriptions/{subscriptionId}
-     * @allow (create) User with ID 'user123' can create a subscription under their profile if request.auth.uid == 'user123'.
-     * @allow (get) User with ID 'user123' can read a subscription under their own profile.
-     * @allow (update) User with ID 'user123' can update a subscription under their own profile.
-     * @allow (delete) User with ID 'user123' can delete a subscription under their own profile.
-     * @deny (create) User with ID 'user456' cannot create a subscription for 'user123'.
-     * @deny (get) User with ID 'user456' cannot read subscriptions under the profile of 'user123'.
-     * @principle Enforces document ownership for all operations on user subscriptions.
-     */
-    match /users/{userId}/subscriptions/{subscriptionId} {
-      function isOwner(userId) {
-        return request.auth != null && request.auth.uid == userId;
-      }
-
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId);
-      allow delete: if isOwner(userId);
-    }
-
-    /**
-     * @description Secure usage logs for each user. Users can only access their own usage logs.
-     * @path /users/{userId}/usageLogs/{usageLogId}
-     * @allow (create) User with ID 'user123' can create a usage log under their own profile.
-     * @allow (get) User with ID 'user123' can read a usage log under their own profile.
-     * @allow (update) User with ID 'user123' can update a usage log under their own profile.
-     * @allow (delete) User with ID 'user123' can delete a usage log under their own profile.
-     * @deny (create) User with ID 'user456' cannot create a usage log for 'user123'.
-     * @deny (get) User with ID 'user456' cannot read usage logs under the profile of 'user123'.
-     * @principle Enforces document ownership for all operations on user usage logs.
-     */
-    match /users/{userId}/usageLogs/{usageLogId} {
-      function isOwner(userId) {
-        return request.auth != null && request.auth.uid == userId;
-      }
-
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId);
-      allow delete: if isOwner(userId);
+    // Allow read and write access to all documents for any authenticated user.
+    match /{document=**} {
+      allow read, write: if request.auth != null;
     }
   }
 }
