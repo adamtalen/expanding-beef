@@ -258,3 +258,5 @@ function DefaultToolInterface({ tool, Icon }: { tool: Tool, Icon: React.ElementT
     </div>
   );
 }
+
+    
