@@ -1,3 +1,4 @@
+
 import type { LucideProps } from 'lucide-react';
 import type { ForwardRefExoticComponent, RefAttributes } from 'react';
 import type { User as FirebaseUser } from 'firebase/auth';
@@ -52,4 +53,16 @@ export interface Transaction {
     coins_earned?: number;
 }
 
+export interface CompanyIntelligenceStore {
+  id: string; // Firestore document ID
+  name: string; // User-defined name for the filestore
+  description: string;
+  operations_area: OperationsArea;
+  fileSearchStoreId: string; // ID from webhook response
+  fileSearchStoreName: string; // Name from webhook response
+  created_at: string;
+  updated_at: string;
+  upload_schema?: object; // To be managed by Data Managers later
+  creator_uid: string;
+}
     

@@ -5,3 +5,4 @@ config();
 import '@/ai/flows/validate-tool-inputs.ts';
 import '@/ai/flows/qualify-lead-flow.ts';
 import '@/ai/flows/extract-from-pdf-flow.ts';
+import '@/ai/flows/create-filestore-flow.ts';

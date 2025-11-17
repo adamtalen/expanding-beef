@@ -1,23 +1,260 @@
+
 'use client';
 
+import { useState } from 'react';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm } from 'react-hook-form';
+import * as z from 'zod';
+import { collection, doc, setDoc } from 'firebase/firestore';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { useToast } from '@/hooks/use-toast';
+import { createFilestore } from '@/ai/flows/create-filestore-flow';
+
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import type { UserProfile } from "@/lib/types";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Button } from '@/components/ui/button';
+import { Loader2, PlusCircle, Server, Trash2 } from 'lucide-react';
+import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
+
+import type { UserProfile, OperationsArea, CompanyIntelligenceStore } from "@/lib/types";
+import { ALL_OPERATIONS_AREAS } from '@/lib/types';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
+import { Skeleton } from '@/components/ui/skeleton';
 
 interface SuperAdminViewProps {
   userProfile: UserProfile;
 }
 
+const formSchema = z.object({
+  name: z.string().min(3, { message: 'Filestore name must be at least 3 characters.' }),
+  description: z.string().min(10, { message: 'Description must be at least 10 characters.' }),
+  operations_area: z.enum(ALL_OPERATIONS_AREAS),
+});
+
+function FilestoreList() {
+    const firestore = useFirestore();
+    const filestoresCollectionRef = useMemoFirebase(() => {
+        if (!firestore) return null;
+        return collection(firestore, 'company_intelligence');
+    }, [firestore]);
+
+    const { data: filestores, isLoading } = useCollection<CompanyIntelligenceStore>(filestoresCollectionRef);
+
+    if (isLoading) {
+        return (
+            <div className="space-y-4">
+                <Skeleton className="h-24 w-full" />
+                <Skeleton className="h-24 w-full" />
+            </div>
+        );
+    }
+    
+    if (!filestores || filestores.length === 0) {
+        return (
+            <Alert>
+                <Server className="h-4 w-4" />
+                <AlertTitle>No Filestores Found</AlertTitle>
+                <AlertDescription>
+                    Get started by creating a new filestore using the form above.
+                </AlertDescription>
+            </Alert>
+        )
+    }
+
+    return (
+        <div className="space-y-4">
+            {filestores.map((store) => (
+                <Card key={store.id}>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-lg font-medium">{store.name}</CardTitle>
+                        <Button variant="ghost" size="icon" disabled>
+                            <Trash2 className="h-4 w-4" />
+                        </Button>
+                    </CardHeader>
+                    <CardContent>
+                        <p className="text-sm text-muted-foreground">{store.description}</p>
+                        <div className="text-xs text-muted-foreground mt-4">
+                            <p><strong>Filestore ID:</strong> {store.fileSearchStoreId}</p>
+                            <p><strong>Operational Area:</strong> <span className="capitalize">{store.operations_area}</span></p>
+                        </div>
+                    </CardContent>
+                </Card>
+            ))}
+        </div>
+    );
+}
+
+
 export default function SuperAdminView({ userProfile }: SuperAdminViewProps) {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { toast } = useToast();
+  const firestore = useFirestore();
+
+  const form = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      name: '',
+      description: '',
+    },
+  });
+
+  async function onSubmit(values: z.infer<typeof formSchema>) {
+    setIsSubmitting(true);
+    if (!firestore) {
+      toast({ variant: 'destructive', title: 'Error', description: "Firestore not available." });
+      setIsSubmitting(false);
+      return;
+    }
+
+    try {
+      // 1. Call the webhook via Genkit flow
+      const webhookResponse = await createFilestore({ displayName: values.name });
+      
+      if (!webhookResponse || !webhookResponse.fileSearchStoreId || !webhookResponse.fileSearchStoreName) {
+        throw new Error('Invalid response from filestore creation service.');
+      }
+      
+      // 2. Save the result to Firestore
+      const filestoreRef = doc(collection(firestore, 'company_intelligence'));
+      const now = new Date().toISOString();
+
+      const newFilestore: CompanyIntelligenceStore = {
+        id: filestoreRef.id,
+        name: values.name,
+        description: values.description,
+        operations_area: values.operations_area,
+        fileSearchStoreId: webhookResponse.fileSearchStoreId,
+        fileSearchStoreName: webhookResponse.fileSearchStoreName,
+        creator_uid: userProfile.uid,
+        created_at: now,
+        updated_at: now,
+      };
+
+      await setDoc(filestoreRef, newFilestore).catch(serverError => {
+        const permissionError = new FirestorePermissionError({
+            path: filestoreRef.path,
+            operation: 'create',
+            requestResourceData: newFilestore,
+        });
+        errorEmitter.emit('permission-error', permissionError);
+        throw permissionError;
+      });
+
+      toast({
+        title: 'Filestore Created!',
+        description: `"${values.name}" has been successfully created.`,
+      });
+      form.reset();
+
+    } catch (error: any) {
+      console.error("Filestore creation failed:", error);
+      toast({
+        variant: 'destructive',
+        title: 'Creation Failed',
+        description: error.message || 'An unexpected error occurred.',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Super Admin Dashboard</CardTitle>
-        <CardDescription>Full control over all Company Intelligence filestores.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <p>Welcome, {userProfile.displayName}. As a Super Admin, you can create, edit, and delete filestores for any operational area.</p>
-        {/* Placeholder for Super Admin functionality */}
-      </CardContent>
-    </Card>
+    <div className="grid gap-8 md:grid-cols-2">
+        <Card>
+        <CardHeader>
+            <CardTitle className="font-headline">Create New Filestore</CardTitle>
+            <CardDescription>
+                Define a new filestore for an operational area. This will create a new knowledge source.
+            </CardDescription>
+        </CardHeader>
+        <CardContent>
+            <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                <FormField
+                control={form.control}
+                name="name"
+                render={({ field }) => (
+                    <FormItem>
+                    <FormLabel>Filestore Name</FormLabel>
+                    <FormControl>
+                        <Input placeholder="e.g., CRM Sales Data" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                    </FormItem>
+                )}
+                />
+                <FormField
+                control={form.control}
+                name="description"
+                render={({ field }) => (
+                    <FormItem>
+                    <FormLabel>Description</FormLabel>
+                    <FormControl>
+                        <Textarea
+                        placeholder="Describe the purpose and contents of this filestore."
+                        className="min-h-[100px]"
+                        {...field}
+                        />
+                    </FormControl>
+                    <FormMessage />
+                    </FormItem>
+                )}
+                />
+                <FormField
+                  control={form.control}
+                  name="operations_area"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Operational Area</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select an operational area" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {ALL_OPERATIONS_AREAS.map(area => (
+                            <SelectItem key={area} value={area} className="capitalize">{area}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <Button type="submit" size="lg" disabled={isSubmitting}>
+                {isSubmitting ? (
+                    <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Creating...
+                    </>
+                ) : (
+                    <>
+                    <PlusCircle className="mr-2 h-4 w-4" /> Create Filestore
+                    </>
+                )}
+                </Button>
+            </form>
+            </Form>
+        </CardContent>
+        </Card>
+
+        <Card>
+            <CardHeader>
+                <CardTitle className="font-headline">Existing Filestores</CardTitle>
+                <CardDescription>
+                    Manage all filestores across the organization.
+                </CardDescription>
+            </CardHeader>
+            <CardContent>
+                <FilestoreList />
+            </CardContent>
+        </Card>
+    </div>
   );
 }
