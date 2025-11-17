@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { LogOut, PanelLeft, User, Database, LayoutDashboard, Coins } from 'lucide-react';
 import { signOut } from 'firebase/auth';
+import { doc } from 'firebase/firestore';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -19,7 +20,7 @@ import {
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Logo } from '../Logo';
-import { useAuth, useUser, useDoc } from '@/firebase';
+import { useAuth, useUser, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { Skeleton } from '../ui/skeleton';
 import type { UserProfile } from '@/lib/types';
 
@@ -30,7 +31,14 @@ const navLinks = [
 
 export default function Header() {
   const { user, isLoading: isUserLoading } = useUser();
-  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(user ? `users/${user.uid}` : null);
+  const firestore = useFirestore();
+  
+  const userDocRef = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return doc(firestore, 'users', user.uid);
+  }, [firestore, user]);
+
+  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
 
   const auth = useAuth();
   const router = useRouter();
