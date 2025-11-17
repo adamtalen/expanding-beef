@@ -1,3 +1,4 @@
+
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, Bot, ScanEye, Code } from 'lucide-react';
@@ -40,10 +41,10 @@ export default function Home() {
           <div className="container mx-auto px-4 text-center">
             <div className="max-w-4xl mx-auto">
               <h1 className="font-headline text-4xl md:text-6xl font-bold tracking-tight mb-4 text-foreground animate-fade-in-up">
-                Unleash your Team's Potential with AI
+                Unleash your Potential with AI and automations
               </h1>
               <p className="text-lg md:text-xl text-muted-foreground mb-8 max-w-2xl mx-auto">
-                CompanyAI is a central hub for discovering and integrating cutting-edge AI tools for your company's workflows.
+                The CompanyAI Portal is a central hub for discovering and integrating cutting-edge AI tools for your workflows.
               </p>
               <div className="flex justify-center gap-4">
                 <Button asChild size="lg">
@@ -75,7 +76,7 @@ export default function Home() {
                 A Marketplace for Innovation
               </h2>
               <p className="text-lg text-muted-foreground mt-2 max-w-2xl mx-auto">
-                Access a curated selection of powerful AI tools for your team.
+                Access a curated selection of powerful AI tools for you and your Team.
               </p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -100,14 +101,14 @@ export default function Home() {
           <div className="container mx-auto px-4">
             <div className="max-w-4xl mx-auto text-center">
               <h2 className="font-headline text-3xl md:text-4xl font-bold text-foreground">
-                Ready to Boost Productivity?
+                Ready to remove the dull, repetitive parts of your role?
               </h2>
               <p className="text-lg text-muted-foreground mt-4 mb-8">
-                Sign up and empower your team with the power of artificial intelligence.
+                Sign up and empower yourself with the power of automations and artificial intelligence.
               </p>
               <Button asChild size="lg">
                 <Link href="/signup">
-                  Sign Up for Free <ArrowRight className="ml-2 h-5 w-5" />
+                  Sign Up for Tool Access <ArrowRight className="ml-2 h-5 w-5" />
                 </Link>
               </Button>
             </div>
