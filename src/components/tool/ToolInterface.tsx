@@ -21,6 +21,7 @@ import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { logTransaction } from '@/services/transactions';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 import { doc } from 'firebase/firestore';
+import { Skeleton } from '../ui/skeleton';
 
 
 interface ToolInterfaceProps {
@@ -45,7 +46,20 @@ export default function ToolInterface({ tool }: ToolInterfaceProps) {
     return doc(firestore, 'users', user.uid);
   }, [firestore, user]);
   
-  const { data: userProfile } = useDoc<UserProfile>(userDocRef);
+  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
+
+  if (isProfileLoading) {
+    return (
+        <div className="grid gap-8 md:grid-cols-3">
+            <div className="md:col-span-1">
+                <Skeleton className="h-72 w-full" />
+            </div>
+            <div className="md:col-span-2">
+              <Skeleton className="h-96 w-full" />
+            </div>
+        </div>
+    );
+  }
 
   // Authorization Check
   if (userProfile && (!userProfile.operations_area || !userProfile.operations_area.includes(tool.operations_area))) {
