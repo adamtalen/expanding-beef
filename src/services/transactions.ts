@@ -7,9 +7,9 @@ import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
 /**
- * Logs a tool usage transaction and deducts coins from the user's balance.
+ * Logs a tool usage transaction and adds coins to the user's balance.
  * This is done in a transaction to ensure atomicity.
- * If a runId is provided, it updates an existing transaction record.
+ * If a runId is provided, it updates an existing transaction record with the output.
  * @param firestore - The Firestore instance.
  * @param user - The user profile object.
  * @param tool - The tool being used.
@@ -36,7 +36,7 @@ export async function logTransaction(
   const newRunId = runId || transactionRef.id;
 
   if (isUpdate) {
-     // This is an update to add the output. The coin deduction has already happened.
+     // This is an update to add the output. The coin calculation has already happened.
     const updateData = {
       output_data: JSON.stringify(output),
       updated_at: new Date().toISOString(),
@@ -56,7 +56,7 @@ export async function logTransaction(
 
   } else {
     // This is the first time we're logging this run.
-    // We perform a transaction to ensure the user has enough coins before proceeding.
+    // We perform a transaction to add coins and create the log.
     try {
       await runTransaction(firestore, async (transaction) => {
         const userDoc = await transaction.get(userRef);
@@ -65,12 +65,9 @@ export async function logTransaction(
         }
 
         const currentCoins = userDoc.data().coins || 0;
-        if (currentCoins < tool.coin_cost) {
-          throw new Error("You don't have enough coins to use this tool.");
-        }
 
-        // Deduct coins and create the transaction log in one atomic operation
-        const newCoinBalance = currentCoins - tool.coin_cost;
+        // Add coins for tool usage
+        const newCoinBalance = currentCoins + tool.coin_cost;
         transaction.update(userRef, { coins: newCoinBalance });
 
         const transactionData: Transaction = {
@@ -81,7 +78,7 @@ export async function logTransaction(
           output_data: JSON.stringify(output),
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
-          coins_charged: tool.coin_cost,
+          coins_earned: tool.coin_cost,
         };
         transaction.set(transactionRef, transactionData);
       });

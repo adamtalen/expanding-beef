@@ -53,22 +53,12 @@ export function SalesLeadQualifierInterface({ tool, userProfile }: ToolInterface
     },
   });
   
-  const hasEnoughCoins = (userProfile.coins || 0) >= tool.coin_cost;
-
   async function onSubmit(values: z.infer<typeof formSchema>) {
     if (!tool.webhookUrl || !firestore || !userProfile || !user) {
       toast({
         variant: 'destructive',
         title: 'Configuration Error',
         description: 'The tool is not configured correctly or user data is missing.',
-      });
-      return;
-    }
-    if (!hasEnoughCoins) {
-      toast({
-        variant: "destructive",
-        title: "Insufficient Coins",
-        description: "You don't have enough coins to use this tool.",
       });
       return;
     }
@@ -96,7 +86,7 @@ export function SalesLeadQualifierInterface({ tool, userProfile }: ToolInterface
 
       toast({
         title: 'Execution Successful',
-        description: `${tool.coin_cost} coins have been deducted.`,
+        description: `You earned ${tool.coin_cost} coins!`,
       });
     } catch (error: any) {
       console.error('An error occurred:', error);
@@ -128,7 +118,7 @@ export function SalesLeadQualifierInterface({ tool, userProfile }: ToolInterface
             <p className="text-muted-foreground">{tool.longDescription}</p>
             <div className="mt-4 pt-4 border-t">
                  <div className="flex items-center justify-between text-lg font-semibold">
-                    <span>Cost</span>
+                    <span>User Earns</span>
                     <div className="flex items-center gap-2">
                         <Coins className="h-5 w-5 text-amber-500" />
                         <span>{tool.coin_cost} Coins</span>
@@ -157,15 +147,6 @@ export function SalesLeadQualifierInterface({ tool, userProfile }: ToolInterface
             <CardContent>
               <Form {...form}>
                 <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                 {!hasEnoughCoins && (
-                    <Alert variant="destructive">
-                        <Coins className="h-4 w-4" />
-                        <AlertTitle>Insufficient Coins</AlertTitle>
-                        <AlertDescription>
-                            You do not have enough coins to use this tool.
-                        </AlertDescription>
-                    </Alert>
-                  )}
                   <FormField
                     control={form.control}
                     name="linkedinUrl"
@@ -196,7 +177,7 @@ export function SalesLeadQualifierInterface({ tool, userProfile }: ToolInterface
                       </FormItem>
                     )}
                   />
-                  <Button type="submit" size="lg" disabled={loadingState !== 'idle' || !hasEnoughCoins}>
+                  <Button type="submit" size="lg" disabled={loadingState !== 'idle'}>
                     {loadingState === 'executing' ? (
                       <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />

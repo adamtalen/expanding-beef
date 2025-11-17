@@ -15,7 +15,7 @@ export type Tool = {
   longDescription: string;
   category: ToolCategory;
   operations_area: OperationsArea;
-  coin_cost: number; // cost in coins
+  coin_cost: number; // For earning calculation
   rating: number; // 1-5
   iconName: string; // Name of the lucide-react icon
   apiDetails: string; // For the validation AI
@@ -51,5 +51,5 @@ export interface Transaction {
     output_data: string;
     created_at: string;
     updated_at: string;
-    coins_charged?: number;
+    coins_earned?: number;
 }

@@ -118,7 +118,7 @@ const usersToSeed: Omit<UserProfile, 'created_at' | 'updated_at'>[] = [
         displayName: 'Tony Danza (CEO)',
         email: 'tony.danza@example.com',
         photoURL: 'https://picsum.photos/seed/tony/200/200',
-        coins: 1500,
+        coins: 0,
         access_level: 'super-admin',
         operations_area: ['finance', 'sales', 'marketing', 'engineering', 'delivery']
     },
@@ -127,7 +127,7 @@ const usersToSeed: Omit<UserProfile, 'created_at' | 'updated_at'>[] = [
         displayName: 'Kurt Cobain (Pre-Sales Engineer)',
         email: 'kurt.cobain@example.com',
         photoURL: 'https://picsum.photos/seed/kurt/200/200',
-        coins: 500,
+        coins: 0,
         access_level: 'data-user',
         operations_area: ['sales', 'marketing', 'engineering']
     },
@@ -136,7 +136,7 @@ const usersToSeed: Omit<UserProfile, 'created_at' | 'updated_at'>[] = [
         displayName: 'Audrey Hepburn (Developer)',
         email: 'audrey.hepburn@example.com',
         photoURL: 'https://picsum.photos/seed/audrey/200/200',
-        coins: 10000,
+        coins: 0,
         access_level: 'super-admin',
         operations_area: ['engineering']
     },
@@ -145,18 +145,18 @@ const usersToSeed: Omit<UserProfile, 'created_at' | 'updated_at'>[] = [
         displayName: 'InternalAI User',
         email: 'adam_os@hotmail.com',
         photoURL: 'https://picsum.photos/seed/A8MS9C31wPV7ZONh7ilqdvCL5cb2/200/200',
-        coins: 2000,
+        coins: 0,
         access_level: 'super-admin',
         operations_area: ['finance', 'sales', 'marketing', 'engineering', 'delivery']
     }
 ];
 
 const transactionsToSeed: (Omit<Transaction, 'tool_run_id' | 'created_at' | 'updated_at' | 'tool_id'> & { tool_name: string })[] = [
-  { user_id: 'user-tony-danza', tool_name: 'AI Content Generator', input_data: 'A blog post about Italian food', output_data: 'Mock output for Italian food blog post.', coins_charged: 3 },
-  { user_id: 'user-tony-danza', tool_name: 'Text Summarizer', input_data: 'A long article about acting.', output_data: 'Mock summary about acting.', coins_charged: 2},
-  { user_id: 'user-kurt-cobain', tool_name: 'Vision API', input_data: 'image_url_of_guitar.jpg', output_data: '{ "labels": ["guitar", "music"] }', coins_charged: 5 },
-  { user_id: 'user-audrey-hepburn', tool_name: 'Code Assistant', input_data: 'print("hello world")', output_data: 'print("Hello, World!")', coins_charged: 4 },
-  { user_id: 'user-audrey-hepburn', tool_name: 'AI Content Generator', input_data: 'A script for a classic film', output_data: 'Mock script output.', coins_charged: 3 },
+  { user_id: 'user-tony-danza', tool_name: 'AI Content Generator', input_data: 'A blog post about Italian food', output_data: 'Mock output for Italian food blog post.', coins_earned: 3 },
+  { user_id: 'user-tony-danza', tool_name: 'Text Summarizer', input_data: 'A long article about acting.', output_data: 'Mock summary about acting.', coins_earned: 2},
+  { user_id: 'user-kurt-cobain', tool_name: 'Vision API', input_data: 'image_url_of_guitar.jpg', output_data: '{ "labels": ["guitar", "music"] }', coins_earned: 5 },
+  { user_id: 'user-audrey-hepburn', tool_name: 'Code Assistant', input_data: 'print("hello world")', output_data: 'print("Hello, World!")', coins_earned: 4 },
+  { user_id: 'user-audrey-hepburn', tool_name: 'AI Content Generator', input_data: 'A script for a classic film', output_data: 'Mock script output.', coins_earned: 3 },
 ];
 
 
@@ -393,5 +393,3 @@ const SuccessButtonContent = ({ text }: { text: string }) => (
         {text}
     </>
 );
-
-    

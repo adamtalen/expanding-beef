@@ -61,9 +61,19 @@ export default function ToolInterface({ tool }: ToolInterfaceProps) {
     );
   }
 
-  // After loading, check for userProfile and then perform authorization.
-  // This is the critical fix. We must not try to access userProfile properties until we know it exists.
-  if (!userProfile || !userProfile.operations_area || !userProfile.operations_area.includes(tool.operations_area)) {
+  if (!userProfile) {
+      return (
+        <Alert variant="destructive">
+            <ShieldAlert className="h-4 w-4" />
+            <AlertTitle>User Not Found</AlertTitle>
+            <AlertDescription>
+                We couldn't load your user profile. Please try logging in again.
+            </AlertDescription>
+        </Alert>
+      );
+  }
+  
+  if (!userProfile.operations_area?.includes(tool.operations_area)) {
     return (
         <Alert variant="destructive">
             <ShieldAlert className="h-4 w-4" />
@@ -106,8 +116,6 @@ function DefaultToolInterface({ tool, userProfile }: { tool: Tool, userProfile: 
     },
   });
 
-  const hasEnoughCoins = (userProfile.coins || 0) >= tool.coin_cost;
-
   async function onSubmit(values: z.infer<typeof formSchema>) {
     if (!firestore || !userProfile) {
         toast({
@@ -117,15 +125,6 @@ function DefaultToolInterface({ tool, userProfile }: { tool: Tool, userProfile: 
         });
         return;
     }
-    if (!hasEnoughCoins) {
-        toast({
-            variant: "destructive",
-            title: "Insufficient Coins",
-            description: "You do not have enough coins to use this tool.",
-        });
-        return;
-    }
-
 
     setLoadingState('validating');
     setOutput('');
@@ -149,7 +148,7 @@ function DefaultToolInterface({ tool, userProfile }: { tool: Tool, userProfile: 
 
       setLoadingState('executing');
 
-      // Log transaction before executing and deduct coins
+      // Log transaction before executing and add coins
       runId = await logTransaction(firestore, userProfile, tool, values, {});
 
 
@@ -168,7 +167,7 @@ function DefaultToolInterface({ tool, userProfile }: { tool: Tool, userProfile: 
 
       toast({
         title: 'Execution Successful',
-        description: `${tool.coin_cost} coins have been deducted.`,
+        description: `You earned ${tool.coin_cost} coins!`,
       });
     } catch (error: any) {
       console.error('An error occurred:', error);
@@ -201,7 +200,7 @@ function DefaultToolInterface({ tool, userProfile }: { tool: Tool, userProfile: 
             <p className="text-muted-foreground">{tool.longDescription}</p>
             <div className="mt-4 pt-4 border-t">
                  <div className="flex items-center justify-between text-lg font-semibold">
-                    <span>Cost</span>
+                    <span>User Earns</span>
                     <div className="flex items-center gap-2">
                         <Coins className="h-5 w-5 text-amber-500" />
                         <span>{tool.coin_cost} Coins</span>
@@ -221,15 +220,6 @@ function DefaultToolInterface({ tool, userProfile }: { tool: Tool, userProfile: 
           <CardContent>
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                {!hasEnoughCoins && (
-                    <Alert variant="destructive">
-                        <Coins className="h-4 w-4" />
-                        <AlertTitle>Insufficient Coins</AlertTitle>
-                        <AlertDescription>
-                            You do not have enough coins to use this tool. Please contact your administrator.
-                        </AlertDescription>
-                    </Alert>
-                )}
                 <FormField
                   control={form.control}
                   name="userInput"
@@ -247,7 +237,7 @@ function DefaultToolInterface({ tool, userProfile }: { tool: Tool, userProfile: 
                     </FormItem>
                   )}
                 />
-                <Button type="submit" size="lg" disabled={loadingState !== 'idle' || !hasEnoughCoins}>
+                <Button type="submit" size="lg" disabled={loadingState !== 'idle'}>
                   {loadingState === 'validating' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                   {loadingState === 'validating' && 'Validating Input...'}
                   {loadingState === 'executing' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

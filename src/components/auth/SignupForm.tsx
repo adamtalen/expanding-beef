@@ -47,16 +47,6 @@ export function SignupForm() {
   const [isLoading, setIsLoading] = useState(false);
   const [open, setOpen] = useState(false)
 
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
-    defaultValues: {
-      email: '',
-      password: '',
-      name: '',
-      operations_area: [],
-    },
-  });
-
   const createUserProfileDocument = (user: { uid: string; email: string | null; displayName: string | null; photoURL: string | null; }, data: { operations_area: OperationsArea[] }) => {
     if (!firestore) return;
     const userRef = doc(firestore, 'users', user.uid);
@@ -67,7 +57,7 @@ export function SignupForm() {
       email: user.email,
       displayName: user.displayName,
       photoURL: user.photoURL,
-      coins: 2000, 
+      coins: 0, 
       access_level: 'data-user',
       operations_area: data.operations_area,
       created_at: now,

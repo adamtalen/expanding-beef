@@ -40,8 +40,6 @@ export function ExtractFromPdfInterface({ tool, userProfile }: ToolInterfaceProp
   const Icon = getIcon(tool.iconName);
   const { handleSubmit, setValue, formState: { errors } } = useForm();
   
-  const hasEnoughCoins = (userProfile.coins || 0) >= tool.coin_cost;
-
   useEffect(() => {
     if (user?.email) {
         setNotificationEmail(user.email);
@@ -118,14 +116,6 @@ export function ExtractFromPdfInterface({ tool, userProfile }: ToolInterfaceProp
         });
         return;
     }
-     if (!hasEnoughCoins) {
-      toast({
-        variant: "destructive",
-        title: "Insufficient Coins",
-        description: "You don't have enough coins to use this tool.",
-      });
-      return;
-    }
 
     setLoadingState('executing');
     setOutput('');
@@ -141,7 +131,7 @@ export function ExtractFromPdfInterface({ tool, userProfile }: ToolInterfaceProp
           notificationEmail: emailToSend,
       };
 
-      // Log the transaction, get the runId, and deduct coins
+      // Log the transaction, get the runId, and add coins
       runId = await logTransaction(firestore, userProfile, tool, inputs, {});
       
       const result = await extractFromPdf({
@@ -161,7 +151,7 @@ export function ExtractFromPdfInterface({ tool, userProfile }: ToolInterfaceProp
 
       toast({
         title: 'Extraction Successful',
-        description: `${tool.coin_cost} coins were deducted. The result will also be sent to your email.`,
+        description: `You earned ${tool.coin_cost} coins! The result will also be sent to your email.`,
       });
     } catch (error: any) {
       console.error('An error occurred:', error);
@@ -192,7 +182,7 @@ export function ExtractFromPdfInterface({ tool, userProfile }: ToolInterfaceProp
             <p className="text-muted-foreground">{tool.longDescription}</p>
             <div className="mt-4 pt-4 border-t">
                  <div className="flex items-center justify-between text-lg font-semibold">
-                    <span>Cost</span>
+                    <span>User Earns</span>
                     <div className="flex items-center gap-2">
                         <Coins className="h-5 w-5 text-amber-500" />
                         <span>{tool.coin_cost} Coins</span>
@@ -220,15 +210,6 @@ export function ExtractFromPdfInterface({ tool, userProfile }: ToolInterfaceProp
             </CardHeader>
             <CardContent>
               <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-                {!hasEnoughCoins && (
-                    <Alert variant="destructive">
-                        <Coins className="h-4 w-4" />
-                        <AlertTitle>Insufficient Coins</AlertTitle>
-                        <AlertDescription>
-                            You do not have enough coins to use this tool.
-                        </AlertDescription>
-                    </Alert>
-                )}
                 <div className="space-y-2">
                     <Label htmlFor="pdf-upload" className="font-medium">
                         PDF File
@@ -285,7 +266,7 @@ export function ExtractFromPdfInterface({ tool, userProfile }: ToolInterfaceProp
                 </div>
 
 
-                <Button type="submit" size="lg" disabled={loadingState !== 'idle' || !selectedFile || !hasEnoughCoins}>
+                <Button type="submit" size="lg" disabled={loadingState !== 'idle' || !selectedFile}>
                     {loadingState === 'executing' ? (
                       <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
