@@ -2,6 +2,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
@@ -16,7 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
-import { Loader2, PlusCircle, Server, Trash2, CheckCircle, AlertCircle } from 'lucide-react';
+import { Loader2, PlusCircle, Server, CheckCircle, AlertCircle, ChevronRight } from 'lucide-react';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 
 import type { UserProfile, OperationsArea, CompanyIntelligenceStore } from "@/lib/types";
@@ -69,21 +70,20 @@ function FilestoreList() {
     return (
         <div className="space-y-4">
             {filestores.map((store) => (
-                <Card key={store.id}>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-lg font-medium">{store.name}</CardTitle>
-                        <Button variant="ghost" size="icon" disabled>
-                            <Trash2 className="h-4 w-4" />
-                        </Button>
-                    </CardHeader>
-                    <CardContent>
-                        <p className="text-sm text-muted-foreground">{store.description}</p>
-                        <div className="text-xs text-muted-foreground mt-4">
-                            <p><strong>Filestore ID:</strong> {store.fileSearchStoreId}</p>
-                            <p><strong>Operational Area:</strong> <span className="capitalize">{store.operations_area}</span></p>
-                        </div>
-                    </CardContent>
-                </Card>
+                <Link key={store.id} href={`/company-intelligence/${store.id}`} className="block group">
+                    <Card className="transition-all hover:border-primary/50 hover:shadow-md">
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                            <CardTitle className="text-lg font-medium">{store.name}</CardTitle>
+                            <ChevronRight className="h-5 w-5 text-muted-foreground transition-transform group-hover:translate-x-1" />
+                        </CardHeader>
+                        <CardContent>
+                            <p className="text-sm text-muted-foreground line-clamp-2">{store.description}</p>
+                            <div className="text-xs text-muted-foreground mt-4">
+                                <p><strong>Operational Area:</strong> <span className="capitalize">{store.operations_area}</span></p>
+                            </div>
+                        </CardContent>
+                    </Card>
+                </Link>
             ))}
         </div>
     );
@@ -286,7 +286,7 @@ export default function SuperAdminView({ userProfile }: SuperAdminViewProps) {
             <CardHeader>
                 <CardTitle className="font-headline">Existing Filestores</CardTitle>
                 <CardDescription>
-                    Manage all filestores across the organization.
+                    Manage filestores across the organization. Click a filestore to manage it.
                 </CardDescription>
             </CardHeader>
             <CardContent>
