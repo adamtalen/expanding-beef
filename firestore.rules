@@ -2,15 +2,15 @@
  * @fileoverview DEVELOPMENT ONLY - Permissive Firestore Security Rules.
  *
  * WARNING: These rules are for development purposes only and are insecure.
- * They allow any authenticated user to read and write to the entire database.
+ * They allow any user (authenticated or not) to read and write to the entire database.
  * These should be replaced with more restrictive rules before moving to production.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Allow read and write access to all documents for any authenticated user.
+    // Allow read and write access to all documents for any user.
     match /{document=**} {
-      allow read, write: if request.auth != null;
+      allow read, write: if true;
     }
   }
 }
