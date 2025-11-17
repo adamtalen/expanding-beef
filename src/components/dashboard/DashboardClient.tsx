@@ -14,6 +14,7 @@ import { Separator } from '../ui/separator';
 
 // Helper function to format category names for display
 const formatCategoryName = (category: ToolCategory): string => {
+  if (!category) return '';
   return category.replace(/([A-Z])/g, ' $1').trim();
 };
 
@@ -40,7 +41,14 @@ export default function DashboardClient() {
 
   const featuredTools = useMemo(() => {
     if (!tools) return [];
-    return tools.filter((tool) => tool.is_featured);
+    // Sort to ensure 'company-intelligence' is always first if it's featured
+    return tools
+      .filter((tool) => tool.is_featured)
+      .sort((a, b) => {
+        if (a.id === 'company-intelligence') return -1;
+        if (b.id === 'company-intelligence') return 1;
+        return 0;
+      });
   }, [tools]);
 
   const filteredTools = useMemo(() => {

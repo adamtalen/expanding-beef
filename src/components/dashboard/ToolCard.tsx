@@ -13,8 +13,12 @@ interface ToolCardProps {
 
 export function ToolCard({ tool }: ToolCardProps) {
   const Icon = getIcon(tool.iconName);
+  
+  // Special case for the Company Intelligence tool
+  const href = tool.id === 'company-intelligence' ? '/company-intelligence' : `/tool/${tool.id}`;
+
   return (
-    <Link href={`/tool/${tool.id}`} className="group block">
+    <Link href={href} className="group block">
       <Card className="h-full flex flex-col transition-all duration-300 ease-in-out group-hover:shadow-xl group-hover:border-primary/50 group-hover:-translate-y-1">
         <CardHeader className="flex-row items-start gap-4 space-y-0">
           <div className="bg-primary/10 p-3 rounded-lg">
@@ -44,7 +48,7 @@ export function ToolCard({ tool }: ToolCardProps) {
         <CardFooter className="flex-col items-start gap-4">
             <div className="flex items-center gap-2">
                 <span className="text-xs font-semibold text-muted-foreground">Category:</span>
-                <Badge variant="secondary">{tool.category}</Badge>
+                <Badge variant="secondary">{tool.category.replace(/([A-Z])/g, ' $1').trim()}</Badge>
             </div>
              <div className="flex flex-col items-start gap-2 w-full">
                 <span className="text-xs font-semibold text-muted-foreground">Operational Areas:</span>
