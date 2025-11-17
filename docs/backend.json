@@ -1,165 +1,300 @@
-
 {
   "entities": {
-    "UserProfile": {
-      "title": "User Profile",
-      "description": "Represents a user's public profile information.",
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
       "type": "object",
-      "properties": {
-        "uid": {
-          "type": "string",
-          "description": "The user's unique ID."
-        },
-        "email": {
-          "type": "string",
-          "format": "email",
-          "description": "The user's email address."
-        },
-        "displayName": {
-          "type": "string",
-          "description": "The user's display name."
-        },
-        "photoURL": {
-          "type": "string",
-          "format": "uri",
-          "description": "URL of the user's profile picture."
-        },
-        "coins": {
-          "type": "number",
-          "description": "The number of coins the user has."
-        },
-        "created_at": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Timestamp of when the user profile was created."
-        },
-        "updated_at": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Timestamp of when the user profile was last updated."
-        },
-        "access_level": {
-          "type": "string",
-          "description": "Defines the user's permission level within the application.",
-          "enum": ["super-admin", "data-admin", "data-manager", "data-user"]
-        },
-        "operations_area": {
-          "type": "array",
-          "description": "The operational areas the user has access to.",
-          "items": {
-            "type": "string",
-            "enum": ["finance", "sales", "marketing", "engineering", "delivery"]
-          }
-        }
-      },
-      "required": ["uid", "email", "access_level", "operations_area"]
-    },
-    "Tool": {
-      "title": "Tool",
-      "description": "Represents an AI tool available in the marketplace.",
-      "type": "object",
+      "description": "Represents a user of the AI ToolForge platform.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "The unique identifier for the tool."
+          "description": "Unique identifier for the user."
+        },
+        "email": {
+          "type": "string",
+          "description": "User's email address.",
+          "format": "email"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User's display name."
+        },
+        "creditBalance": {
+          "type": "number",
+          "description": "The user's current credit balance."
+        },
+        "subscriptionId": {
+          "type": "string",
+          "description": "Reference to Subscription. (Relationship: User 1:1 Subscription)"
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "displayName",
+        "creditBalance"
+      ]
+    },
+    "AiTool": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "AiTool",
+      "type": "object",
+      "description": "Represents an AI tool available on the marketplace.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the AI tool."
         },
         "name": {
           "type": "string",
-          "description": "The name of the tool."
+          "description": "Name of the AI tool."
         },
         "description": {
           "type": "string",
-          "description": "A description of the tool."
-        },
-        "coin_cost": {
-          "type": "number",
-          "description": "The cost in coins to use the tool."
-        },
-        "webhookUrl": {
-          "type": "string",
-          "format": "uri",
-          "description": "The webhook URL for tools that require one."
-        },
-        "is_featured": {
-          "type": "boolean",
-          "description": "Whether the tool is featured in the marketplace."
+          "description": "Description of the AI tool."
         },
         "category": {
           "type": "string",
-          "description": "The category of the tool."
+          "description": "Category of the AI tool."
         },
-        "operations_area": {
-          "type": "string",
-          "description": "The operational area this tool belongs to.",
-          "enum": ["finance", "sales", "marketing", "engineering", "delivery"]
+        "pricePerCredit": {
+          "type": "number",
+          "description": "The cost to use this tool, in credits."
+        },
+        "rating": {
+          "type": "number",
+          "description": "Average rating of the AI tool."
         }
       },
-      "required": ["id", "name", "coin_cost", "operations_area"]
+      "required": [
+        "id",
+        "name",
+        "description",
+        "category",
+        "pricePerCredit"
+      ]
     },
     "Transaction": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Transaction",
-      "description": "Represents a record of a user using a tool.",
       "type": "object",
+      "description": "Represents a credit transaction made by a user.",
       "properties": {
-        "tool_run_id": {
+        "id": {
           "type": "string",
-          "description": "The unique identifier for this specific tool run."
+          "description": "Unique identifier for the transaction."
         },
-        "user_id": {
+        "userId": {
           "type": "string",
-          "description": "The ID of the user who performed the transaction."
+          "description": "Reference to User. (Relationship: User 1:N Transaction)"
         },
-        "tool_id": {
+        "aiToolId": {
           "type": "string",
-          "description": "The ID of the tool that was used."
+          "description": "Reference to AiTool. (Relationship: AiTool 1:N Transaction)"
         },
-        "input_data": {
+        "transactionDate": {
           "type": "string",
-          "description": "The input data provided to the tool (JSON stringified)."
+          "description": "Date and time of the transaction.",
+          "format": "date-time"
         },
-        "output_data": {
+        "creditChange": {
+          "type": "number",
+          "description": "The amount of credits added or deducted in the transaction."
+        },
+        "description": {
           "type": "string",
-          "description": "The output data received from the tool (JSON stringified)."
-        },
-        "created_at": {
-          "type": "string",
-          "format": "date-time",
-          "description": "When the transaction occurred."
-        },
-        "updated_at": {
-          "type": "string",
-          "format": "date-time",
-          "description": "When the transaction was last updated."
-        },
-        "coins_charged": {
-            "type": "number",
-            "description": "The number of coins charged for the transaction."
+          "description": "Description of the transaction."
         }
       },
-      "required": ["tool_run_id", "user_id", "tool_id", "created_at"]
+      "required": [
+        "id",
+        "userId",
+        "transactionDate",
+        "creditChange"
+      ]
+    },
+    "Subscription": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Subscription",
+      "type": "object",
+      "description": "Represents a user's Stripe subscription.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the subscription."
+        },
+        "stripeSubscriptionId": {
+          "type": "string",
+          "description": "The Stripe subscription ID."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:1 Subscription)"
+        },
+        "startDate": {
+          "type": "string",
+          "description": "Date the subscription started",
+          "format": "date-time"
+        },
+        "endDate": {
+          "type": "string",
+          "description": "Date the subscription ends/ended",
+          "format": "date-time"
+        },
+        "subscriptionTier": {
+          "type": "string",
+          "description": "The subscription tier (e.g., Basic, Premium)."
+        }
+      },
+      "required": [
+        "id",
+        "stripeSubscriptionId",
+        "userId",
+        "startDate",
+        "endDate"
+      ]
+    },
+    "UsageLog": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UsageLog",
+      "type": "object",
+      "description": "Represents a log of AI tool usage by users.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the usage log entry."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N UsageLog)"
+        },
+        "aiToolId": {
+          "type": "string",
+          "description": "Reference to AiTool. (Relationship: AiTool 1:N UsageLog)"
+        },
+        "usageTimestamp": {
+          "type": "string",
+          "description": "Timestamp of the AI tool usage.",
+          "format": "date-time"
+        },
+        "inputData": {
+          "type": "string",
+          "description": "Input data provided to the AI tool."
+        },
+        "outputData": {
+          "type": "string",
+          "description": "Output data returned by the AI tool."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "aiToolId",
+        "usageTimestamp"
+      ]
     }
   },
   "auth": {
-    "providers": ["password", "google.com"]
+    "providers": [
+      "password",
+      "anonymous"
+    ]
   },
   "firestore": {
-    "/users/{userId}": {
-      "schema": {
-        "$ref": "#/entities/UserProfile"
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profiles.  Path-based ownership enables straightforward security rules based on request.auth.uid.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            }
+          ]
+        }
       },
-      "description": "Stores public user profile information, including coins and access levels."
-    },
-    "/tools/{toolId}": {
-      "schema": {
-        "$ref": "#/entities/Tool"
+      {
+        "path": "/aiTools/{aiToolId}",
+        "definition": {
+          "entityName": "AiTool",
+          "schema": {
+            "$ref": "#/backend/entities/AiTool"
+          },
+          "description": "Stores AI tool information. This collection can be queried and listed with rules governing access based on tool properties.",
+          "params": [
+            {
+              "name": "aiToolId",
+              "description": "The unique identifier of the AI tool."
+            }
+          ]
+        }
       },
-      "description": "Stores information about the available AI tools."
-    },
-    "/users/{userId}/transactions/{transactionId}": {
-      "schema": {
-        "$ref": "#/entities/Transaction"
+      {
+        "path": "/users/{userId}/transactions/{transactionId}",
+        "definition": {
+          "entityName": "Transaction",
+          "schema": {
+            "$ref": "#/backend/entities/Transaction"
+          },
+          "description": "Stores transaction history for each user. Path-based ownership simplifies security rules based on request.auth.uid.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "transactionId",
+              "description": "The unique identifier of the transaction."
+            }
+          ]
+        }
       },
-      "description": "Stores a log of all transactions for a specific user."
-    }
+      {
+        "path": "/users/{userId}/subscriptions/{subscriptionId}",
+        "definition": {
+          "entityName": "Subscription",
+          "schema": {
+            "$ref": "#/backend/entities/Subscription"
+          },
+          "description": "Stores subscription information for each user. Path-based ownership simplifies security rules based on request.auth.uid.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "subscriptionId",
+              "description": "The unique identifier of the subscription."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/usageLogs/{usageLogId}",
+        "definition": {
+          "entityName": "UsageLog",
+          "schema": {
+            "$ref": "#/backend/entities/UsageLog"
+          },
+          "description": "Stores usage logs for each user. Path-based ownership simplifies security rules based on request.auth.uid.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "usageLogId",
+              "description": "The unique identifier of the usage log entry."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to ensure authorization independence, clarity, and scalability. User data and associated entities (Subscriptions, Transactions, UsageLogs) are stored under the `/users/{userId}` path to establish clear ownership. AI Tools are stored in a separate `aiTools` collection. This design avoids hierarchical `get()` calls in security rules, enabling atomic operations. Authorization is based on `request.auth.uid` and explicit role/ownership checks.\n\n**Authorization Independence:** Ownership is enforced via path-based rules (e.g., `/users/{userId}/subscriptions/{subscriptionId}`).\n\n**QAPs Support:**\n*   The segregation of AI Tools into the `/aiTools` collection ensures that listing operations can be secured based on tool attributes without user-specific authorization concerns.\n*   User-specific data resides under the `/users/{userId}` path, allowing secure listing of subscriptions, transactions, and usage logs for a given user."
   }
 }
