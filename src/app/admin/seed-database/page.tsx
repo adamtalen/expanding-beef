@@ -11,6 +11,8 @@ import type { Tool, UserProfile, Transaction } from '@/lib/types';
 import { Loader2, Database, Check, AlertTriangle, Users, Receipt } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
     {
@@ -156,19 +158,35 @@ export default function SeedDatabasePage() {
     const handleSeedTools = async () => {
         setIsToolLoading(true);
         setIsToolSuccess(false);
-        try {
-            if (!firestore) throw new Error("Firestore is not initialized.");
-            const toolsWithIds = getToolsWithFeatures();
-            const promises = toolsWithIds.map((toolData) => {
-                const docRef = doc(firestore, 'tools', toolData.id);
-                return setDoc(docRef, toolData, { merge: true });
+        if (!firestore) {
+            toast({ variant: 'destructive', title: 'Error', description: "Firestore is not initialized." });
+            setIsToolLoading(false);
+            return;
+        }
+
+        const toolsWithIds = getToolsWithFeatures();
+        const promises = toolsWithIds.map((toolData) => {
+            const docRef = doc(firestore, 'tools', toolData.id);
+            return setDoc(docRef, toolData, { merge: true }).catch(serverError => {
+                 const permissionError = new FirestorePermissionError({
+                    path: docRef.path,
+                    operation: 'create',
+                    requestResourceData: toolData,
+                });
+                errorEmitter.emit('permission-error', permissionError);
+                // Throw to make Promise.all fail
+                throw permissionError;
             });
+        });
+
+        try {
             await Promise.all(promises);
             toast({ title: 'Database Seeded!', description: `${toolsWithIds.length} tools have been added.` });
             setIsToolSuccess(true);
         } catch (error: any) {
-            console.error("Error seeding tools:", error);
-            toast({ variant: 'destructive', title: 'Error Seeding Tools', description: error.message });
+            if (error.name !== 'FirebaseError') {
+                 toast({ variant: 'destructive', title: 'Error Seeding Tools', description: error.message });
+            }
         } finally {
             setIsToolLoading(false);
         }
@@ -177,20 +195,35 @@ export default function SeedDatabasePage() {
     const handleSeedUsers = async () => {
         setIsUserLoading(true);
         setIsUserSuccess(false);
-        try {
-            if (!firestore) throw new Error("Firestore is not initialized.");
-            const now = new Date().toISOString();
-            const promises = usersToSeed.map((userData) => {
-                const docRef = doc(firestore, 'users', userData.uid);
-                const userWithTimestamps: UserProfile = { ...userData, created_at: now, updated_at: now };
-                return setDoc(docRef, userWithTimestamps, { merge: true });
+        if (!firestore) {
+            toast({ variant: 'destructive', title: 'Error', description: "Firestore is not initialized." });
+            setIsUserLoading(false);
+            return;
+        }
+
+        const now = new Date().toISOString();
+        const promises = usersToSeed.map((userData) => {
+            const docRef = doc(firestore, 'users', userData.uid);
+            const userWithTimestamps: UserProfile = { ...userData, created_at: now, updated_at: now };
+            return setDoc(docRef, userWithTimestamps, { merge: true }).catch(serverError => {
+                const permissionError = new FirestorePermissionError({
+                    path: docRef.path,
+                    operation: 'create',
+                    requestResourceData: userWithTimestamps,
+                });
+                errorEmitter.emit('permission-error', permissionError);
+                throw permissionError;
             });
+        });
+
+        try {
             await Promise.all(promises);
             toast({ title: 'Users Seeded!', description: `${usersToSeed.length} users have been added.` });
             setIsUserSuccess(true);
         } catch (error: any) {
-            console.error("Error seeding users:", error);
-            toast({ variant: 'destructive', title: 'Error Seeding Users', description: error.message });
+            if (error.name !== 'FirebaseError') {
+                toast({ variant: 'destructive', title: 'Error Seeding Users', description: error.message });
+            }
         } finally {
             setIsUserLoading(false);
         }
@@ -199,35 +232,53 @@ export default function SeedDatabasePage() {
     const handleSeedTransactions = async () => {
         setIsTransactionLoading(true);
         setIsTransactionSuccess(false);
-        try {
-            if (!firestore) throw new Error("Firestore is not initialized.");
-            const toolIdMap = new Map(getToolsWithFeatures().map(t => [t.name, t.id]));
-            const promises = transactionsToSeed.map((transData, index) => {
-                const now = new Date();
-                const transactionTime = new Date(now.getTime() - index * 1000 * 60 * 60).toISOString(); 
-                const collectionRef = collection(firestore, `users/${transData.user_id}/transactions`);
-                const docRef = doc(collectionRef);
-                const toolId = toolIdMap.get(transData.tool_name);
-                if (!toolId) {
-                    console.warn(`Could not find tool ID for tool name: "${transData.tool_name}". Skipping transaction.`);
-                    return Promise.resolve();
-                }
-                const { tool_name, ...restOfTransData } = transData;
-                const transactionWithDetails: Transaction = {
-                    ...restOfTransData,
-                    tool_id: toolId,
-                    tool_run_id: docRef.id,
-                    created_at: transactionTime,
-                    updated_at: transactionTime,
-                };
-                return setDoc(docRef, transactionWithDetails);
+         if (!firestore) {
+            toast({ variant: 'destructive', title: 'Error', description: "Firestore is not initialized." });
+            setIsTransactionLoading(false);
+            return;
+        }
+
+        const toolIdMap = new Map(getToolsWithFeatures().map(t => [t.name, t.id]));
+        const promises = transactionsToSeed.map((transData, index) => {
+            const now = new Date();
+            const transactionTime = new Date(now.getTime() - index * 1000 * 60 * 60).toISOString(); 
+            const collectionRef = collection(firestore, `users/${transData.user_id}/transactions`);
+            const docRef = doc(collectionRef);
+            const toolId = toolIdMap.get(transData.tool_name);
+
+            if (!toolId) {
+                console.warn(`Could not find tool ID for tool name: "${transData.tool_name}". Skipping transaction.`);
+                return Promise.resolve();
+            }
+
+            const { tool_name, ...restOfTransData } = transData;
+            const transactionWithDetails: Transaction = {
+                ...restOfTransData,
+                tool_id: toolId,
+                tool_run_id: docRef.id,
+                created_at: transactionTime,
+                updated_at: transactionTime,
+            };
+
+            return setDoc(docRef, transactionWithDetails).catch(serverError => {
+                const permissionError = new FirestorePermissionError({
+                    path: docRef.path,
+                    operation: 'create',
+                    requestResourceData: transactionWithDetails,
+                });
+                errorEmitter.emit('permission-error', permissionError);
+                throw permissionError;
             });
+        });
+
+        try {
             await Promise.all(promises);
             toast({ title: 'Transactions Seeded!', description: `${transactionsToSeed.length} transactions have been added.` });
             setIsTransactionSuccess(true);
         } catch (error: any) {
-            console.error("Error seeding transactions:", error);
-            toast({ variant: 'destructive', title: 'Error Seeding Transactions', description: error.message });
+             if (error.name !== 'FirebaseError') {
+                toast({ variant: 'destructive', title: 'Error Seeding Transactions', description: error.message });
+            }
         } finally {
             setIsTransactionLoading(false);
         }
@@ -321,3 +372,5 @@ const SuccessButtonContent = ({ text }: { text: string }) => (
         {text}
     </>
 );
+
+    
