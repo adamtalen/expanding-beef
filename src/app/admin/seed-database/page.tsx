@@ -7,7 +7,8 @@ import { useFirestore } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import type { Tool, UserProfile, Transaction, CompanyIntelligenceStore } from '@/lib/types';
+import type { Tool, UserProfile, Transaction, CompanyIntelligenceStore, OperationsArea } from '@/lib/types';
+import { ALL_OPERATIONS_AREAS } from '@/lib/types';
 import { Loader2, Database, Check, AlertTriangle, Users, Receipt, Server } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
@@ -15,6 +16,19 @@ import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
 const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
+    {
+        name: 'Company Intelligence',
+        description: 'Ask questions and get insights from your company data.',
+        longDescription: 'Connect to your internal knowledge bases and get answers from an AI agent that understands your business. Query across filestores for sales, marketing, finance, and more to make data-driven decisions.',
+        category: 'DataQuery',
+        operations_area: [...ALL_OPERATIONS_AREAS],
+        coin_cost: 10,
+        rating: 5.0,
+        iconName: 'BrainCircuit',
+        apiDetails: 'This tool uses a special interface and does not take simple text input.',
+        placeholder: 'Navigate to the Intelligence Hub to use this tool.',
+        creator: 'CompanyAI',
+    },
     {
         name: 'AI Content Generator',
         description: 'Create high-quality articles and marketing copy in seconds.',
@@ -99,12 +113,26 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
 const getToolsWithFeatures = (): (Omit<Tool, 'id'> & { id: string })[] => {
     const tools = [...toolsToSeed];
     const featuredIndices = new Set<number>();
-    const numFeatured = 3; 
+    
+    // Always feature the 'Company Intelligence' tool, which we assume is the first one.
+    const companyIntelIndex = tools.findIndex(t => t.name === 'Company Intelligence');
+    if (companyIntelIndex !== -1) {
+        featuredIndices.add(companyIntelIndex);
+    }
+    
+    const numAdditionalFeatured = 2; // We want 2 more random tools
 
-    // Ensure we don't try to feature more tools than available
-    while (featuredIndices.size < numFeatured && featuredIndices.size < tools.length) {
-        const randomIndex = Math.floor(Math.random() * tools.length);
-        featuredIndices.add(randomIndex);
+    // Create a list of indices that are not the company intelligence tool
+    const otherToolIndices = tools
+        .map((_, index) => index)
+        .filter(index => index !== companyIntelIndex);
+
+    while (featuredIndices.size < numAdditionalFeatured + 1 && otherToolIndices.length > 0) {
+        const randomIndexInOthers = Math.floor(Math.random() * otherToolIndices.length);
+        const originalIndex = otherToolIndices[randomIndexInOthers];
+        featuredIndices.add(originalIndex);
+        // Remove the selected index from the pool to avoid re-selection
+        otherToolIndices.splice(randomIndexInOthers, 1);
     }
     
     return tools.map((tool, index) => ({
@@ -122,7 +150,7 @@ const usersToSeed: Omit<UserProfile, 'created_at' | 'updated_at'>[] = [
         photoURL: 'https://picsum.photos/seed/tony/200/200',
         coins: 0,
         access_level: 'super-admin',
-        operations_area: ['finance', 'sales', 'marketing', 'engineering', 'delivery']
+        operations_area: ['finance', 'sales', 'marketing', 'engineering', 'delivery', 'human-resources']
     },
     {
         uid: 'user-kurt-cobain',
@@ -140,7 +168,7 @@ const usersToSeed: Omit<UserProfile, 'created_at' | 'updated_at'>[] = [
         photoURL: 'https://picsum.photos/seed/audrey/200/200',
         coins: 0,
         access_level: 'super-admin',
-        operations_area: ['engineering']
+        operations_area: ['engineering', 'human-resources']
     },
     {
         uid: 'A8MS9C31wPV7ZONh7ilqdvCL5cb2',
@@ -149,7 +177,7 @@ const usersToSeed: Omit<UserProfile, 'created_at' | 'updated_at'>[] = [
         photoURL: null,
         coins: 2000,
         access_level: 'super-admin',
-        operations_area: ['finance', 'sales', 'marketing', 'engineering', 'delivery']
+        operations_area: [...ALL_OPERATIONS_AREAS]
     }
 ];
 

@@ -1,7 +1,7 @@
 
 'use client';
 
-import { Landmark, TrendingUp, Megaphone, Cog, Truck, LucideProps } from 'lucide-react';
+import { Landmark, TrendingUp, Megaphone, Cog, Truck, Users, LucideProps } from 'lucide-react';
 import type { ForwardRefExoticComponent, RefAttributes } from 'react';
 import type { OperationsArea } from './types';
 
@@ -11,6 +11,7 @@ const operationIcons: Record<OperationsArea, ForwardRefExoticComponent<Omit<Luci
   marketing: Megaphone,
   engineering: Cog,
   delivery: Truck,
+  'human-resources': Users,
 };
 
 export function getOperationIcon(area: OperationsArea) {

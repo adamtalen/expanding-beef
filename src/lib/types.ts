@@ -3,9 +3,9 @@ import type { LucideProps } from 'lucide-react';
 import type { ForwardRefExoticComponent, RefAttributes } from 'react';
 import type { User as FirebaseUser } from 'firebase/auth';
 
-export type ToolCategory = 'TextGeneration' | 'ImageAnalysis' | 'CodeHelper' | 'ContentSummarization' | 'LeadGeneration' | 'DocumentProcessing';
+export type ToolCategory = 'TextGeneration' | 'ImageAnalysis' | 'CodeHelper' | 'ContentSummarization' | 'LeadGeneration' | 'DocumentProcessing' | 'DataQuery';
 export type AccessLevel = 'super-admin' | 'data-admin' | 'data-manager' | 'data-user';
-export const ALL_OPERATIONS_AREAS = ['finance', 'sales', 'marketing', 'engineering', 'delivery'] as const;
+export const ALL_OPERATIONS_AREAS = ['finance', 'sales', 'marketing', 'engineering', 'delivery', 'human-resources'] as const;
 export type OperationsArea = typeof ALL_OPERATIONS_AREAS[number];
 
 export type Tool = {
