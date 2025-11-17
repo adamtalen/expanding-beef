@@ -1,10 +1,9 @@
-
 'use client';
 
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { LogOut, PanelLeft, User, Database, LayoutDashboard, Coins } from 'lucide-react';
+import { LogOut, PanelLeft, User, Database, LayoutDashboard, Coins, BrainCircuit } from 'lucide-react';
 import { signOut } from 'firebase/auth';
 import { doc } from 'firebase/firestore';
 
@@ -27,6 +26,7 @@ import type { UserProfile } from '@/lib/types';
 
 const navLinks = [
   { href: '/dashboard', label: 'Marketplace' },
+  { href: '/company-intelligence', label: 'Intelligence Hub', icon: BrainCircuit },
 ];
 
 export default function Header() {
@@ -107,8 +107,9 @@ export default function Header() {
             <Link
               key={link.href}
               href={link.href}
-              className="text-foreground/60 transition-colors hover:text-foreground/80"
+              className="text-foreground/60 transition-colors hover:text-foreground/80 flex items-center gap-2"
             >
+              {link.icon ? <link.icon className="h-4 w-4" /> : null}
               {link.label}
             </Link>
           ))}
