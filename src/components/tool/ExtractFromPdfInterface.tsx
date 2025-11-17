@@ -14,10 +14,11 @@ import { extractFromPdf } from '@/ai/flows/extract-from-pdf-flow';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 import { Input } from '../ui/input';
 import { cn } from '@/lib/utils';
-import { useUser, useFirestore, useDoc } from '@/firebase';
+import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { Label } from '../ui/label';
 import { logTransaction } from '@/services/transactions';
 import { AlertTriangle } from 'lucide-react';
+import { doc } from 'firebase/firestore';
 
 interface ToolInterfaceProps {
   tool: Tool;
@@ -28,7 +29,13 @@ type LoadingState = 'idle' | 'executing';
 export function ExtractFromPdfInterface({ tool }: ToolInterfaceProps) {
   const { user } = useUser();
   const firestore = useFirestore();
-  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(user ? `users/${user.uid}` : null);
+
+  const userDocRef = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return doc(firestore, 'users', user.uid);
+  }, [firestore, user]);
+
+  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
   const [loadingState, setLoadingState] = useState<LoadingState>('idle');
   const [output, setOutput] = useState<string>('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);

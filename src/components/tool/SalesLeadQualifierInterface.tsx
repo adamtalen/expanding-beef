@@ -18,8 +18,9 @@ import { getIcon } from '@/lib/get-icon';
 import { qualifyLead } from '@/ai/flows/qualify-lead-flow';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 import { AlertTriangle } from 'lucide-react';
-import { useUser, useFirestore, useDoc } from '@/firebase';
+import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { logTransaction } from '@/services/transactions';
+import { doc } from 'firebase/firestore';
 
 
 interface ToolInterfaceProps {
@@ -38,7 +39,13 @@ type LoadingState = 'idle' | 'executing';
 export function SalesLeadQualifierInterface({ tool }: ToolInterfaceProps) {
   const { user } = useUser();
   const firestore = useFirestore();
-  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(user ? `users/${user.uid}` : null);
+
+  const userDocRef = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return doc(firestore, 'users', user.uid);
+  }, [firestore, user]);
+
+  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
   const [loadingState, setLoadingState] = useState<LoadingState>('idle');
   const [output, setOutput] = useState<string>('');
   const { toast } = useToast();
