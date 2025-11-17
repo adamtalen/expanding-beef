@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -15,7 +16,7 @@ import { useToast } from '@/hooks/use-toast';
 import { doc, updateDoc } from 'firebase/firestore';
 import { updateProfile } from 'firebase/auth';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Coins } from 'lucide-react';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
@@ -51,7 +52,7 @@ export default function ProfilePage() {
   };
   
   const handleSave = async () => {
-    if (!user || !displayName) return;
+    if (!user || !displayName || !firestore) return;
     
     setIsSaving(true);
     try {
@@ -125,8 +126,8 @@ export default function ProfilePage() {
     <div className="flex flex-col min-h-screen">
       <Header />
       <main className="flex-grow container mx-auto px-4 py-8 md:py-12">
-        <div className="max-w-2xl mx-auto">
-          <div className="flex flex-col sm:flex-row sm:items-center space-y-4 sm:space-y-0 sm:space-x-6 mb-8">
+        <div className="max-w-2xl mx-auto space-y-8">
+          <div className="flex flex-col sm:flex-row sm:items-center space-y-4 sm:space-y-0 sm:space-x-6">
             <Avatar className="h-24 w-24">
               <AvatarImage src={userProfile.photoURL || ''} alt={userProfile.displayName || 'User'} />
               <AvatarFallback className="text-3xl">{getInitials(userProfile.displayName)}</AvatarFallback>
@@ -136,6 +137,19 @@ export default function ProfilePage() {
               <p className="text-muted-foreground">{userProfile.email}</p>
             </div>
           </div>
+            <Card>
+                <CardHeader>
+                    <CardTitle>Your Balance</CardTitle>
+                    <CardDescription>Your current coin balance for using tools.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <div className="flex items-center text-4xl font-bold">
+                        <Coins className="mr-4 h-10 w-10 text-amber-500" />
+                        <span>{userProfile.coins?.toLocaleString() || 0}</span>
+                        <span className="ml-2 text-2xl text-muted-foreground">Coins</span>
+                    </div>
+                </CardContent>
+            </Card>
 
           <Card>
             <CardHeader>

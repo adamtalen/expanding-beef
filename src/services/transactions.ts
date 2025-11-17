@@ -1,12 +1,14 @@
+
 'use client';
 
-import { doc, setDoc, collection, updateDoc, writeBatch, increment, Firestore } from 'firebase/firestore';
+import { doc, setDoc, collection, updateDoc, writeBatch, increment, Firestore, runTransaction } from 'firebase/firestore';
 import type { Tool, Transaction, UserProfile } from '@/lib/types';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
 /**
- * Logs a tool usage transaction. For internal portals, we no longer deduct credits.
+ * Logs a tool usage transaction and deducts coins from the user's balance.
+ * This is done in a transaction to ensure atomicity.
  * @param firestore - The Firestore instance.
  * @param user - The user profile object.
  * @param tool - The tool being used.
@@ -21,60 +23,69 @@ export async function logTransaction(
   input: any,
   output: any
 ): Promise<string> {
-    if (!user || !user.uid) {
-        throw new Error("User is not authenticated.");
-    }
-    
-    // Determine if this is the initial log (output is empty) or the final update.
-    const isInitialLog = Object.keys(output).length === 0;
+  if (!user || !user.uid) {
+    throw new Error("User is not authenticated.");
+  }
 
-    const transactionRef = doc(collection(firestore, `users/${user.uid}/transactions`));
-    const runId = transactionRef.id;
+  const isInitialLog = Object.keys(output).length === 0;
+  const userRef = doc(firestore, 'users', user.uid);
+  const transactionRef = doc(collection(firestore, `users/${user.uid}/transactions`));
+  const runId = transactionRef.id;
 
-    if (isInitialLog) {
-        // This is the first time we're logging this run. Create the document.
+  if (isInitialLog) {
+    // This is the first time we're logging this run.
+    // We perform a transaction to ensure the user has enough coins before proceeding.
+    try {
+      await runTransaction(firestore, async (transaction) => {
+        const userDoc = await transaction.get(userRef);
+        if (!userDoc.exists()) {
+          throw "User document does not exist!";
+        }
+
+        const currentCoins = userDoc.data().coins || 0;
+        if (currentCoins < tool.coin_cost) {
+          throw new Error("You don't have enough coins to use this tool.");
+        }
+
+        // Deduct coins and create the transaction log in one atomic operation
+        const newCoinBalance = currentCoins - tool.coin_cost;
+        transaction.update(userRef, { coins: newCoinBalance });
+
         const transactionData: Omit<Transaction, 'updated_at'> = {
-            tool_run_id: runId,
-            user_id: user.uid,
-            tool_id: tool.id,
-            input_data: JSON.stringify(input),
-            output_data: JSON.stringify(output),
-            created_at: new Date().toISOString(),
-            credits_charged: 0, // No credits charged in internal portal
+          tool_run_id: runId,
+          user_id: user.uid,
+          tool_id: tool.id,
+          input_data: JSON.stringify(input),
+          output_data: JSON.stringify(output),
+          created_at: new Date().toISOString(),
+          coins_charged: tool.coin_cost,
         };
-
-        setDoc(transactionRef, transactionData, { merge: true }).catch(serverError => {
-            if (serverError.code === 'permission-denied') {
-                const permissionError = new FirestorePermissionError({
-                    path: transactionRef.path,
-                    operation: 'create',
-                    requestResourceData: transactionData,
-                });
-                errorEmitter.emit('permission-error', permissionError);
-            }
-            throw serverError;
-        });
-
-    } else {
-        // This is an update to add the output.
-        const updateData = {
-            output_data: JSON.stringify(output),
-            updated_at: new Date().toISOString(),
-        };
-        
-        updateDoc(transactionRef, updateData).catch(serverError => {
-             if (serverError.code === 'permission-denied') {
-                const permissionError = new FirestorePermissionError({
-                    path: transactionRef.path,
-                    operation: 'update',
-                    requestResourceData: updateData,
-                });
-                errorEmitter.emit('permission-error', permissionError);
-            }
-            throw serverError;
-        });
+        transaction.set(transactionRef, transactionData);
+      });
+    } catch (e: any) {
+      console.error("Transaction failed: ", e);
+      // Re-throw the error to be caught by the UI
+      throw e;
     }
+  } else {
+    // This is an update to add the output. The coin deduction has already happened.
+    const updateData = {
+      output_data: JSON.stringify(output),
+      updated_at: new Date().toISOString(),
+    };
+    
+    updateDoc(transactionRef, updateData).catch(serverError => {
+      if (serverError.code === 'permission-denied') {
+        const permissionError = new FirestorePermissionError({
+          path: transactionRef.path,
+          operation: 'update',
+          requestResourceData: updateData,
+        });
+        errorEmitter.emit('permission-error', permissionError);
+      }
+      throw serverError;
+    });
+  }
 
-
-    return runId;
+  return runId;
 }

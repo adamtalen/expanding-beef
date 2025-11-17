@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -6,8 +7,8 @@ import { useFirestore } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import type { Tool, UserProfile, Transaction, Payment } from '@/lib/types';
-import { Loader2, Database, Check, AlertTriangle, Users, Receipt, CreditCard } from 'lucide-react';
+import type { Tool, UserProfile, Transaction } from '@/lib/types';
+import { Loader2, Database, Check, AlertTriangle, Users, Receipt } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 
@@ -17,7 +18,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         description: 'Create high-quality articles and marketing copy in seconds.',
         longDescription: 'Leverage advanced AI to produce engaging, relevant, and SEO-friendly content for your blog, website, or social media. Overcome writer\'s block and scale your content strategy effortlessly.',
         category: 'TextGeneration',
-        price: 3,
+        coin_cost: 3,
         rating: 4.8,
         iconName: 'FileText',
         apiDetails: 'API requires a topic (string) and desired length (short, medium, long). Returns a JSON object with the generated text.',
@@ -28,7 +29,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         description: 'Analyze images to detect objects, faces, and text.',
         longDescription: 'Unlock powerful insights from your images. Our Vision API can identify objects, read printed and handwritten text, and even understand emotional sentiment from facial expressions. Perfect for content moderation, digital asset management, and more.',
         category: 'ImageAnalysis',
-        price: 5,
+        coin_cost: 5,
         rating: 4.6,
         iconName: 'ScanEye',
         apiDetails: 'API requires an image URL. Returns a JSON object with detected labels, text, and object coordinates.',
@@ -39,7 +40,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         description: 'Get AI-powered code suggestions and bug fixes.',
         longDescription: 'Supercharge your development workflow. The Code Assistant provides intelligent code completion, helps you debug complex issues, and can even translate code between different programming languages. Supports Python, JavaScript, Java, and more.',
         category: 'CodeHelper',
-        price: 4,
+        coin_cost: 4,
         rating: 4.9,
         iconName: 'Code',
         apiDetails: 'API requires a code snippet (string) and the programming language. Specify the action (complete, debug, translate). Returns the modified code snippet.',
@@ -50,7 +51,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         description: 'Condense long articles and documents into key points.',
         longDescription: 'Save time and get the gist of any text in an instant. Our Text Summarizer uses natural language processing to extract the most important sentences and concepts, providing you with a concise and accurate summary.',
         category: 'ContentSummarization',
-        price: 2,
+        coin_cost: 2,
         rating: 4.5,
         iconName: 'Bot',
         apiDetails: 'API requires a block of text (string). Returns a JSON object containing the summarized text.',
@@ -61,7 +62,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         description: 'Automatically qualify leads from a LinkedIn profile.',
         longDescription: 'Provide a LinkedIn profile URL and your qualification criteria to get an AI-powered analysis of whether the lead is a good fit. Saves you time on manual research and helps you focus on the most promising prospects.',
         category: 'LeadGeneration',
-        price: 5,
+        coin_cost: 5,
         rating: 4.7,
         iconName: 'UserSearch',
         apiDetails: 'API requires a LinkedIn profile URL (string) and qualification criteria (string).',
@@ -73,7 +74,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         description: 'Upload a PDF to extract its text content.',
         longDescription: 'Effortlessly pull text from any PDF document. This tool is perfect for digitizing scanned documents, extracting information from reports, or making content searchable.',
         category: 'DocumentProcessing',
-        price: 5,
+        coin_cost: 5,
         rating: 4.5,
         iconName: 'FileScan',
         apiDetails: 'API requires a PDF file upload. Returns the extracted text.',
@@ -103,39 +104,30 @@ const usersToSeed: Omit<UserProfile, 'created_at' | 'updated_at'>[] = [
         displayName: 'Tony Danza',
         email: 'tony.danza@example.com',
         photoURL: 'https://picsum.photos/seed/tony/200/200',
-        credits: 1500,
-        stripe_customer_id: 'cus_sample_tony'
+        coins: 1500,
     },
     {
         uid: 'user-kurt-cobain',
         displayName: 'Kurt Cobain',
         email: 'kurt.cobain@example.com',
         photoURL: 'https://picsum.photos/seed/kurt/200/200',
-        credits: 500,
-        stripe_customer_id: 'cus_sample_kurt'
+        coins: 500,
     },
     {
         uid: 'user-audrey-hepburn',
         displayName: 'Audrey Hepburn',
         email: 'audrey.hepburn@example.com',
         photoURL: 'https://picsum.photos/seed/audrey/200/200',
-        credits: 10000,
-        stripe_customer_id: 'cus_sample_audrey'
+        coins: 10000,
     }
 ];
 
 const transactionsToSeed: (Omit<Transaction, 'tool_run_id' | 'created_at' | 'updated_at' | 'tool_id'> & { tool_name: string })[] = [
-  { user_id: 'user-tony-danza', tool_name: 'AI Content Generator', input_data: 'A blog post about Italian food', output_data: 'Mock output for Italian food blog post.', credits_charged: 3 },
-  { user_id: 'user-tony-danza', tool_name: 'Text Summarizer', input_data: 'A long article about acting.', output_data: 'Mock summary about acting.', credits_charged: 2},
-  { user_id: 'user-kurt-cobain', tool_name: 'Vision API', input_data: 'image_url_of_guitar.jpg', output_data: '{ "labels": ["guitar", "music"] }', credits_charged: 5 },
-  { user_id: 'user-audrey-hepburn', tool_name: 'Code Assistant', input_data: 'print("hello world")', output_data: 'print("Hello, World!")', credits_charged: 4 },
-  { user_id: 'user-audrey-hepburn', tool_name: 'AI Content Generator', input_data: 'A script for a classic film', output_data: 'Mock script output.', credits_charged: 3 },
-];
-
-const paymentsToSeed: Omit<Payment, 'payment_id' | 'created_at'>[] = [
-    { user_id: 'user-tony-danza', stripe_charge_id: 'ch_3L4yq52eZvKYlo2C0Q1a2b3c', amount: 2000, currency: 'usd', credits_purchased: 2000, status: 'succeeded' },
-    { user_id: 'user-kurt-cobain', stripe_charge_id: 'ch_3L4zR82eZvKYlo2C0d4e5f6g', amount: 500, currency: 'usd', credits_purchased: 500, status: 'succeeded' },
-    { user_id: 'user-audrey-hepburn', stripe_charge_id: 'ch_3L50X32eZvKYlo2C0h7i8j9k', amount: 10000, currency: 'usd', credits_purchased: 10000, status: 'succeeded' },
+  { user_id: 'user-tony-danza', tool_name: 'AI Content Generator', input_data: 'A blog post about Italian food', output_data: 'Mock output for Italian food blog post.', coins_charged: 3 },
+  { user_id: 'user-tony-danza', tool_name: 'Text Summarizer', input_data: 'A long article about acting.', output_data: 'Mock summary about acting.', coins_charged: 2},
+  { user_id: 'user-kurt-cobain', tool_name: 'Vision API', input_data: 'image_url_of_guitar.jpg', output_data: '{ "labels": ["guitar", "music"] }', coins_charged: 5 },
+  { user_id: 'user-audrey-hepburn', tool_name: 'Code Assistant', input_data: 'print("hello world")', output_data: 'print("Hello, World!")', coins_charged: 4 },
+  { user_id: 'user-audrey-hepburn', tool_name: 'AI Content Generator', input_data: 'A script for a classic film', output_data: 'Mock script output.', coins_charged: 3 },
 ];
 
 
@@ -148,9 +140,7 @@ export default function SeedDatabasePage() {
     const [isUserSuccess, setIsUserSuccess] = useState(false);
     const [isTransactionLoading, setIsTransactionLoading] = useState(false);
     const [isTransactionSuccess, setIsTransactionSuccess] = useState(false);
-    const [isPaymentLoading, setIsPaymentLoading] = useState(false);
-    const [isPaymentSuccess, setIsPaymentSuccess] = useState(false);
-
+    
     const handleSeedTools = async () => {
         setIsToolLoading(true);
         setIsToolSuccess(false);
@@ -231,40 +221,12 @@ export default function SeedDatabasePage() {
         }
     };
 
-    const handleSeedPayments = async () => {
-        setIsPaymentLoading(true);
-        setIsPaymentSuccess(false);
-        try {
-            if (!firestore) throw new Error("Firestore is not initialized.");
-            const promises = paymentsToSeed.map((paymentData, index) => {
-                const now = new Date();
-                const paymentTime = new Date(now.getTime() - index * 1000 * 60 * 60 * 24).toISOString();
-                const collectionRef = collection(firestore, `users/${paymentData.user_id}/payments`);
-                const docRef = doc(collectionRef);
-                const paymentWithDetails: Payment = {
-                    ...paymentData,
-                    payment_id: docRef.id,
-                    created_at: paymentTime,
-                };
-                return setDoc(docRef, paymentWithDetails);
-            });
-            await Promise.all(promises);
-            toast({ title: 'Payments Seeded!', description: `${paymentsToSeed.length} payment records have been added.` });
-            setIsPaymentSuccess(true);
-        } catch (error: any) {
-            console.error("Error seeding payments:", error);
-            toast({ variant: 'destructive', title: 'Error Seeding Payments', description: error.message });
-        } finally {
-            setIsPaymentLoading(false);
-        }
-    };
-    
     return (
         <div className="flex flex-col min-h-screen">
             <Header />
             <main className="flex-grow container mx-auto px-4 py-8 md:py-12 flex flex-col items-center justify-start">
                 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 w-full max-w-7xl">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 w-full max-w-5xl">
                     {/* Seed Tools */}
                     <Card>
                         <CardHeader>
@@ -309,22 +271,6 @@ export default function SeedDatabasePage() {
                         <CardFooter>
                              <Button onClick={handleSeedTransactions} disabled={isTransactionLoading || isTransactionSuccess} size="lg" className="w-full">
                                 {isTransactionLoading ? <LoadingSpinner text="Seeding..." /> : isTransactionSuccess ? <SuccessButtonContent text="Transactions Seeded" /> : 'Seed Transactions'}
-                            </Button>
-                        </CardFooter>
-                    </Card>
-
-                    {/* Seed Payments */}
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2 font-headline"><CreditCard className="h-6 w-6" />Seed Payments</CardTitle>
-                            <CardDescription>Populate payment histories.</CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                             {isPaymentSuccess ? <SeedingSuccessMessage /> : <SeedingWarningMessage message="This will add new payment records for seeded users." />}
-                        </CardContent>
-                        <CardFooter>
-                             <Button onClick={handleSeedPayments} disabled={isPaymentLoading || isPaymentSuccess} size="lg" className="w-full">
-                                {isPaymentLoading ? <LoadingSpinner text="Seeding..." /> : isPaymentSuccess ? <SuccessButtonContent text="Payments Seeded" /> : 'Seed Payments'}
                             </Button>
                         </CardFooter>
                     </Card>

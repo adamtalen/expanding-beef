@@ -1,9 +1,10 @@
+
 'use client';
 
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { LogOut, PanelLeft, User, Database, LayoutDashboard } from 'lucide-react';
+import { LogOut, PanelLeft, User, Database, LayoutDashboard, Coins } from 'lucide-react';
 import { signOut } from 'firebase/auth';
 
 import { Button } from '@/components/ui/button';
@@ -118,6 +119,10 @@ export default function Header() {
             </div>
           ) : user && userProfile ? (
             <>
+            <div className="hidden sm:flex items-center gap-2 bg-secondary text-secondary-foreground rounded-full px-3 py-1 text-sm font-medium">
+                <Coins className="h-4 w-4 text-amber-500" />
+                <span>{userProfile.coins?.toLocaleString() || 0}</span>
+            </div>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" className="relative h-8 w-8 rounded-full">

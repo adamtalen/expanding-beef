@@ -1,10 +1,11 @@
+
 'use client';
 
 import { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
-import { Coins, Sparkles, Loader2, UserSearch } from 'lucide-react';
+import { Coins, Sparkles, Loader2 } from 'lucide-react';
 import type { Tool, UserProfile } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -37,7 +38,7 @@ type LoadingState = 'idle' | 'executing';
 export function SalesLeadQualifierInterface({ tool }: ToolInterfaceProps) {
   const { user } = useUser();
   const firestore = useFirestore();
-  const { data: userProfile } = useDoc<UserProfile>(user ? `users/${user.uid}` : null);
+  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(user ? `users/${user.uid}` : null);
   const [loadingState, setLoadingState] = useState<LoadingState>('idle');
   const [output, setOutput] = useState<string>('');
   const { toast } = useToast();
@@ -50,6 +51,8 @@ export function SalesLeadQualifierInterface({ tool }: ToolInterfaceProps) {
       criteria: '',
     },
   });
+  
+  const hasEnoughCoins = userProfile && (userProfile.coins || 0) >= tool.coin_cost;
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     if (!tool.webhookUrl || !firestore || !userProfile || !user) {
@@ -60,13 +63,22 @@ export function SalesLeadQualifierInterface({ tool }: ToolInterfaceProps) {
       });
       return;
     }
+    if (!hasEnoughCoins) {
+      toast({
+        variant: "destructive",
+        title: "Insufficient Coins",
+        description: "You don't have enough coins to use this tool.",
+      });
+      return;
+    }
 
     setLoadingState('executing');
     setOutput('');
 
+    let runId;
     try {
       const timestamp = new Date().toISOString();
-      const runId = await logTransaction(firestore, userProfile, tool, values, {});
+      runId = await logTransaction(firestore, userProfile, tool, values, {});
       
       const result = await qualifyLead({
         ...values,
@@ -81,7 +93,7 @@ export function SalesLeadQualifierInterface({ tool }: ToolInterfaceProps) {
 
       toast({
         title: 'Execution Successful',
-        description: `Tool usage has been logged.`,
+        description: `${tool.coin_cost} coins have been deducted.`,
       });
     } catch (error: any) {
       console.error('An error occurred:', error);
@@ -111,6 +123,15 @@ export function SalesLeadQualifierInterface({ tool }: ToolInterfaceProps) {
           </CardHeader>
           <CardContent>
             <p className="text-muted-foreground">{tool.longDescription}</p>
+            <div className="mt-4 pt-4 border-t">
+                 <div className="flex items-center justify-between text-lg font-semibold">
+                    <span>Cost</span>
+                    <div className="flex items-center gap-2">
+                        <Coins className="h-5 w-5 text-amber-500" />
+                        <span>{tool.coin_cost} Coins</span>
+                    </div>
+                 </div>
+            </div>
           </CardContent>
         </Card>
       </div>
@@ -133,6 +154,15 @@ export function SalesLeadQualifierInterface({ tool }: ToolInterfaceProps) {
             <CardContent>
               <Form {...form}>
                 <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                 {!hasEnoughCoins && !isProfileLoading && (
+                    <Alert variant="destructive">
+                        <Coins className="h-4 w-4" />
+                        <AlertTitle>Insufficient Coins</AlertTitle>
+                        <AlertDescription>
+                            You do not have enough coins to use this tool.
+                        </AlertDescription>
+                    </Alert>
+                  )}
                   <FormField
                     control={form.control}
                     name="linkedinUrl"
@@ -163,7 +193,7 @@ export function SalesLeadQualifierInterface({ tool }: ToolInterfaceProps) {
                       </FormItem>
                     )}
                   />
-                  <Button type="submit" size="lg" disabled={loadingState !== 'idle' || !userProfile}>
+                  <Button type="submit" size="lg" disabled={loadingState !== 'idle' || isProfileLoading || !hasEnoughCoins}>
                     {loadingState === 'executing' ? (
                       <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />

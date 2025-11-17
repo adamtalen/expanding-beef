@@ -11,7 +11,7 @@ export type Tool = {
   description: string;
   longDescription: string;
   category: ToolCategory;
-  price: number; // in credits
+  coin_cost: number; // cost in coins
   rating: number; // 1-5
   iconName: string; // Name of the lucide-react icon
   apiDetails: string; // For the validation AI
@@ -26,8 +26,7 @@ export interface UserProfile {
   email: string | null;
   displayName: string | null;
   photoURL: string | null;
-  credits?: number;
-  stripe_customer_id?: string;
+  coins?: number;
   created_at?: string;
   updated_at?: string;
 }
@@ -45,16 +44,5 @@ export interface Transaction {
     output_data: string;
     created_at: string;
     updated_at: string;
-    credits_charged?: number;
-}
-
-export interface Payment {
-    payment_id: string;
-    user_id: string;
-    stripe_charge_id: string;
-    amount: number; // in cents
-    currency: string;
-    credits_purchased: number;
-    status: 'succeeded' | 'pending' | 'failed';
-    created_at: string;
+    coins_charged?: number;
 }

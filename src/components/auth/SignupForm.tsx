@@ -1,3 +1,4 @@
+
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -47,7 +48,7 @@ export function SignupForm() {
       email: user.email,
       displayName: user.displayName,
       photoURL: user.photoURL,
-      credits: 100, // Initial credits
+      coins: 2000, // Initial coins for internal portal
     };
 
     setDoc(userRef, userDoc, { merge: true }).catch(async (serverError) => {
