@@ -19,6 +19,8 @@ import { Label } from '../ui/label';
 import { logTransaction } from '@/services/transactions';
 import { doc } from 'firebase/firestore';
 import { Skeleton } from '../ui/skeleton';
+import { getOperationIcon } from '@/lib/get-operation-icon';
+import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from '../ui/tooltip';
 
 interface ToolInterfaceProps {
   tool: Tool;
@@ -174,7 +176,26 @@ export function ExtractFromPdfInterface({ tool, userProfile }: ToolInterfaceProp
             </div>
             <div className="flex-1">
               <CardTitle className="text-2xl font-headline">{tool.name}</CardTitle>
-              <Badge variant="secondary" className="mt-1">{tool.category}</Badge>
+                <div className="flex flex-wrap items-center gap-2 mt-2">
+                    <TooltipProvider>
+                    {tool.operations_area.map(area => {
+                        const OpIcon = getOperationIcon(area);
+                        return (
+                        <Tooltip key={area}>
+                            <TooltipTrigger>
+                                <Badge variant="outline" className="flex items-center gap-1.5 capitalize">
+                                    <OpIcon className="h-3.5 w-3.5" />
+                                    <span>{area}</span>
+                                </Badge>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                                <p className="capitalize">{area}</p>
+                            </TooltipContent>
+                        </Tooltip>
+                        );
+                    })}
+                    </TooltipProvider>
+              </div>
             </div>
           </CardHeader>
           <CardContent>
@@ -300,5 +321,3 @@ export function ExtractFromPdfInterface({ tool, userProfile }: ToolInterfaceProp
     </div>
   );
 }
-
-    

@@ -4,6 +4,8 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Badge } from '@/components/ui/badge';
 import type { Tool } from '@/lib/types';
 import { getIcon } from '@/lib/get-icon';
+import { getOperationIcon } from '@/lib/get-operation-icon';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
 
 interface ToolCardProps {
   tool: Tool;
@@ -39,8 +41,33 @@ export function ToolCard({ tool }: ToolCardProps) {
         <CardContent className="flex-grow">
           <CardDescription>{tool.description}</CardDescription>
         </CardContent>
-        <CardFooter className="flex justify-between items-center">
-          <Badge variant="secondary">{tool.category}</Badge>
+        <CardFooter className="flex-col items-start gap-4">
+            <div className="flex items-center gap-2">
+                <span className="text-xs font-semibold text-muted-foreground">Category:</span>
+                <Badge variant="secondary">{tool.category}</Badge>
+            </div>
+             <div className="flex flex-col items-start gap-2 w-full">
+                <span className="text-xs font-semibold text-muted-foreground">Operational Areas:</span>
+                <div className="flex flex-wrap items-center gap-2">
+                    <TooltipProvider>
+                    {tool.operations_area.map(area => {
+                        const OpIcon = getOperationIcon(area);
+                        return (
+                        <Tooltip key={area}>
+                            <TooltipTrigger>
+                                <Badge variant="outline" className="flex items-center gap-1.5 capitalize">
+                                    <OpIcon className="h-3.5 w-3.5" />
+                                </Badge>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                                <p className="capitalize">{area}</p>
+                            </TooltipContent>
+                        </Tooltip>
+                        );
+                    })}
+                    </TooltipProvider>
+                </div>
+            </div>
         </CardFooter>
       </Card>
     </Link>
