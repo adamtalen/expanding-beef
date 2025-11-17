@@ -6,6 +6,7 @@ import { useCollection, useDoc, useFirestore, useMemoFirebase } from '@/firebase
 import { collection, query, where, doc } from 'firebase/firestore';
 import type { UserProfile, OperationsArea, CompanyIntelligenceStore } from "@/lib/types";
 import { ALL_OPERATIONS_AREAS } from '@/lib/types';
+import { cn } from "@/lib/utils";
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from '@/components/ui/button';
@@ -302,5 +303,3 @@ export default function SetMetadataTab({ userProfile }: TabProps) {
     </div>
   );
 }
-
-    
