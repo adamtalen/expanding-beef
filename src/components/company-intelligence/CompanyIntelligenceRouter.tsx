@@ -1,14 +1,46 @@
+
 'use client';
 
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
-import type { UserProfile } from '@/lib/types';
+import type { UserProfile, AccessLevel } from '@/lib/types';
 import { doc } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+
 import SuperAdminView from './views/SuperAdminView';
-import DataAdminView from './views/DataAdminView';
-import DataManagerView from './views/DataManagerView';
-import DataUserView from './views/DataUserView';
 import AccessDeniedView from './views/AccessDeniedView';
+import SetMetadataTab from './tabs/SetMetadataTab';
+import ManageMetadataTab from './tabs/ManageMetadataTab';
+import QueryDatastoresTab from './tabs/QueryDatastoresTab';
+
+
+const TABS_CONFIG = [
+  {
+    value: 'query',
+    label: 'Query Datastores',
+    component: QueryDatastoresTab,
+    allowedRoles: ['super-admin', 'data-admin', 'data-manager', 'data-user'],
+  },
+  {
+    value: 'manage-metadata',
+    label: 'Manage Metadata',
+    component: ManageMetadataTab,
+    allowedRoles: ['super-admin', 'data-admin', 'data-manager'],
+  },
+  {
+    value: 'set-metadata',
+    label: 'Set Metadata Types',
+    component: SetMetadataTab,
+    allowedRoles: ['super-admin', 'data-admin'],
+  },
+  {
+    value: 'filestore-management',
+    label: 'Filestore Management',
+    component: SuperAdminView,
+    allowedRoles: ['super-admin'],
+  },
+];
+
 
 export default function CompanyIntelligenceRouter() {
   const { user, isLoading: isUserLoading } = useUser();
@@ -26,7 +58,7 @@ export default function CompanyIntelligenceRouter() {
   if (isLoading) {
     return (
       <div>
-        <Skeleton className="h-12 w-1/4 mb-4" />
+        <Skeleton className="h-12 w-full mb-4" />
         <Skeleton className="h-64 w-full" />
       </div>
     );
@@ -36,16 +68,32 @@ export default function CompanyIntelligenceRouter() {
     return <AccessDeniedView reason="User profile not found." />;
   }
 
-  switch (userProfile.access_level) {
-    case 'super-admin':
-      return <SuperAdminView userProfile={userProfile} />;
-    case 'data-admin':
-      return <DataAdminView userProfile={userProfile} />;
-    case 'data-manager':
-      return <DataManagerView userProfile={userProfile} />;
-    case 'data-user':
-      return <DataUserView userProfile={userProfile} />;
-    default:
+  const accessibleTabs = TABS_CONFIG.filter(tab => 
+    (tab.allowedRoles as AccessLevel[]).includes(userProfile.access_level)
+  );
+
+  if (accessibleTabs.length === 0) {
       return <AccessDeniedView reason="You do not have a valid access level to view this content." />;
   }
+
+  return (
+    <Tabs defaultValue={accessibleTabs[0].value} className="w-full">
+      <TabsList className="grid w-full grid-cols-1 md:grid-cols-4">
+        {accessibleTabs.map(tab => (
+            <TabsTrigger key={tab.value} value={tab.value}>
+                {tab.label}
+            </TabsTrigger>
+        ))}
+      </TabsList>
+
+      {accessibleTabs.map(tab => {
+        const TabComponent = tab.component;
+        return (
+            <TabsContent key={tab.value} value={tab.value} className="mt-6">
+                <TabComponent userProfile={userProfile} />
+            </TabsContent>
+        )
+      })}
+    </Tabs>
+  );
 }
