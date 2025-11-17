@@ -68,6 +68,10 @@
         "operations_area": {
           "type": "string",
           "description": "The operational area the tool belongs to."
+        },
+        "creator": {
+          "type": "string",
+          "description": "The creator of the AI tool."
         }
       },
       "required": [
@@ -76,7 +80,8 @@
         "description",
         "category",
         "pricePerCredit",
-        "operations_area"
+        "operations_area",
+        "creator"
       ]
     },
     "Transaction": {

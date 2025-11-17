@@ -26,6 +26,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         iconName: 'FileText',
         apiDetails: 'API requires a topic (string) and desired length (short, medium, long). Returns a JSON object with the generated text.',
         placeholder: 'e.g., "Write a short blog post about the benefits of AI in marketing."',
+        creator: 'CompanyAI',
     },
     {
         name: 'Vision API',
@@ -38,6 +39,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         iconName: 'ScanEye',
         apiDetails: 'API requires an image URL. Returns a JSON object with detected labels, text, and object coordinates.',
         placeholder: 'Provide an image URL to analyze...',
+        creator: 'CompanyAI',
     },
     {
         name: 'Code Assistant',
@@ -50,6 +52,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         iconName: 'Code',
         apiDetails: 'API requires a code snippet (string) and the programming language. Specify the action (complete, debug, translate). Returns the modified code snippet.',
         placeholder: 'Enter your code snippet here and describe what you need help with...',
+        creator: 'CompanyAI',
     },
     {
         name: 'Text Summarizer',
@@ -62,6 +65,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         iconName: 'Bot',
         apiDetails: 'API requires a block of text (string). Returns a JSON object containing the summarized text.',
         placeholder: 'Paste your article, report, or any long text here to summarize it...',
+        creator: 'CompanyAI',
     },
     {
         name: 'Sales Lead Qualifier',
@@ -75,6 +79,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         apiDetails: 'API requires a LinkedIn profile URL (string) and qualification criteria (string).',
         placeholder: 'e.g., "Must be a decision-maker in a tech company with over 50 employees."',
         webhookUrl: 'https://n8nserver.wbcpartners.com/webhook-test/2541f12e-f167-4334-a718-065cf18ab461',
+        creator: 'CompanyAI',
     },
     {
         name: 'Extract from PDF',
@@ -88,6 +93,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         apiDetails: 'API requires a PDF file upload. Returns the extracted text.',
         placeholder: 'Upload your PDF file.',
         webhookUrl: 'https://n8nserver.wbcpartners.com/webhook-test/296e93e8-111a-41aa-b685-6a7406206147',
+        creator: 'CompanyAI',
     }
 ];
 

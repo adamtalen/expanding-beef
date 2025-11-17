@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
 
 export const metadata: Metadata = {
-  title: 'Talent AI',
+  title: 'CompanyAI',
   description: 'A marketplace for cutting-edge AI tools to enhance your talent.',
 };
 

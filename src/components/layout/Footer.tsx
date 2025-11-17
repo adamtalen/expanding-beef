@@ -21,7 +21,7 @@ export default function Footer() {
             </Link>
           </nav>
           <div className="text-sm text-muted-foreground">
-            &copy; {new Date().getFullYear()} Talent AI. All rights reserved.
+            &copy; {new Date().getFullYear()} CompanyAI. All rights reserved.
           </div>
         </div>
       </div>

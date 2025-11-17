@@ -40,10 +40,10 @@ export default function Home() {
           <div className="container mx-auto px-4 text-center">
             <div className="max-w-4xl mx-auto">
               <h1 className="font-headline text-4xl md:text-6xl font-bold tracking-tight mb-4 text-foreground animate-fade-in-up">
-                Unleash your Talent with AI
+                Unleash your Team's Potential with AI
               </h1>
               <p className="text-lg md:text-xl text-muted-foreground mb-8 max-w-2xl mx-auto">
-                Talent AI is a central hub for discovering and integrating cutting-edge AI tools for your company's workflows.
+                CompanyAI is a central hub for discovering and integrating cutting-edge AI tools for your company's workflows.
               </p>
               <div className="flex justify-center gap-4">
                 <Button asChild size="lg">
@@ -68,7 +68,7 @@ export default function Home() {
           )}
         </section>
 
-        <section className="py-20 md:py-24 bg-secondary/50">
+        <section className="py-20 md:py-24 bg-card">
           <div className="container mx-auto px-4">
             <div className="text-center mb-12">
               <h2 className="font-headline text-3xl md:text-4xl font-bold text-foreground">
@@ -80,9 +80,11 @@ export default function Home() {
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               {features.map((feature, index) => (
-                <Card key={index} className="bg-card/50 backdrop-blur-sm border-border/50 hover:border-primary/50 hover:shadow-lg transition-all duration-300 transform hover:-translate-y-1">
+                <Card key={index} className="bg-background border-border/50 hover:border-primary/50 hover:shadow-lg transition-all duration-300 transform hover:-translate-y-1">
                   <CardHeader className="flex flex-row items-center gap-4">
-                    {feature.icon}
+                    <div className="p-3 bg-primary/10 rounded-lg">
+                      {feature.icon}
+                    </div>
                     <CardTitle className="font-headline text-xl">{feature.title}</CardTitle>
                   </CardHeader>
                   <CardContent>

@@ -22,6 +22,7 @@ export type Tool = {
   placeholder: string; // Placeholder for input
   webhookUrl?: string; // Optional webhook URL for tools that need it
   is_featured?: boolean;
+  creator: string;
 };
 
 export interface UserProfile {

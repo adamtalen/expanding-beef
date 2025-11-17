@@ -17,7 +17,7 @@ export default function SignupPage() {
           <CardHeader className="text-center">
             <CardTitle className="text-2xl font-headline">Create an Account</CardTitle>
             <CardDescription>
-              Join AI ToolForge to start exploring the marketplace.
+              Join CompanyAI to start exploring the marketplace.
             </CardDescription>
           </CardHeader>
           <CardContent>
