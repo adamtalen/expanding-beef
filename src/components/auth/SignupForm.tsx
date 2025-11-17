@@ -17,12 +17,26 @@ import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
-import type { UserProfile } from '@/lib/types';
+import type { UserProfile, OperationsArea } from '@/lib/types';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { Check, ChevronsUpDown } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '../ui/command';
+import { cn } from '@/lib/utils';
+import { Badge } from '../ui/badge';
+import { ALL_OPERATIONS_AREAS } from '@/lib/types';
 
 const formSchema = z.object({
   email: z.string().email({ message: 'Please enter a valid email.' }),
   password: z.string().min(8, { message: 'Password must be at least 8 characters.' }),
   name: z.string().min(1, { message: 'Name is required.' }),
+  operations_area: z.array(z.string()).min(1, { message: 'Please select at least one operational area.' }),
 });
 
 export function SignupForm() {
@@ -31,6 +45,7 @@ export function SignupForm() {
   const firestore = useFirestore();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
+  const [open, setOpen] = useState(false)
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -38,23 +53,23 @@ export function SignupForm() {
       email: '',
       password: '',
       name: '',
+      operations_area: [],
     },
   });
 
-  const createUserProfileDocument = (user: { uid: string; email: string | null; displayName: string | null; photoURL: string | null; }) => {
+  const createUserProfileDocument = (user: { uid: string; email: string | null; displayName: string | null; photoURL: string | null; }, data: { operations_area: OperationsArea[] }) => {
     if (!firestore) return;
     const userRef = doc(firestore, 'users', user.uid);
     
-    // Set default values for new users
     const now = new Date().toISOString();
     const userDoc: UserProfile = {
       uid: user.uid,
       email: user.email,
       displayName: user.displayName,
       photoURL: user.photoURL,
-      coins: 2000, // Initial coins for internal portal
-      access_level: 'data-user', // Default access level
-      operations_area: ['sales', 'marketing'], // Default operational areas
+      coins: 2000, 
+      access_level: 'data-user',
+      operations_area: data.operations_area,
       created_at: now,
       updated_at: now,
     };
@@ -82,7 +97,7 @@ export function SignupForm() {
         photoURL: userCredential.user.photoURL
       };
 
-      createUserProfileDocument(userForProfile);
+      createUserProfileDocument(userForProfile, { operations_area: values.operations_area as OperationsArea[] });
       
       router.push('/dashboard');
     } catch (error: any) {
@@ -101,7 +116,9 @@ export function SignupForm() {
     const provider = new GoogleAuthProvider();
     try {
       const result = await signInWithPopup(auth, provider);
-      createUserProfileDocument(result.user);
+      // For Google Sign in, we can't ask for operational areas upfront,
+      // so we assign all as a default. They can change it in their profile later.
+      createUserProfileDocument(result.user, { operations_area: ALL_OPERATIONS_AREAS });
       router.push('/dashboard');
     } catch (error: any) {
       toast({
@@ -113,6 +130,8 @@ export function SignupForm() {
       setIsLoading(false);
     }
   }
+
+  const selectedAreas = form.watch('operations_area');
 
   return (
     <Form {...form}>
@@ -156,6 +175,70 @@ export function SignupForm() {
             </FormItem>
           )}
         />
+        <FormField
+          control={form.control}
+          name="operations_area"
+          render={({ field }) => (
+            <FormItem className="flex flex-col">
+              <FormLabel>Operational Areas</FormLabel>
+                 <Popover open={open} onOpenChange={setOpen}>
+                    <PopoverTrigger asChild>
+                        <Button
+                        variant="outline"
+                        role="combobox"
+                        aria-expanded={open}
+                        className="w-full justify-between h-auto"
+                        >
+                        <div className="flex gap-1 flex-wrap">
+                            {selectedAreas.length > 0 ? selectedAreas.map(area => (
+                                <Badge variant="secondary" key={area}>{area}</Badge>
+                            )) : "Select areas..."}
+                        </div>
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                        <Command>
+                            <CommandInput placeholder="Search areas..." />
+                            <CommandList>
+                                <CommandEmpty>No area found.</CommandEmpty>
+                                <CommandGroup>
+                                    {['All', ...ALL_OPERATIONS_AREAS].map((area) => (
+                                        <CommandItem
+                                            key={area}
+                                            onSelect={() => {
+                                                if (area === 'All') {
+                                                    const allSelected = selectedAreas.length === ALL_OPERATIONS_AREAS.length;
+                                                    form.setValue('operations_area', allSelected ? [] : ALL_OPERATIONS_AREAS);
+                                                } else {
+                                                    const currentAreas = form.getValues('operations_area');
+                                                    const newAreas = currentAreas.includes(area)
+                                                        ? currentAreas.filter(a => a !== area)
+                                                        : [...currentAreas, area];
+                                                    form.setValue('operations_area', newAreas);
+                                                }
+                                            }}
+                                        >
+                                            <Check
+                                                className={cn(
+                                                "mr-2 h-4 w-4",
+                                                (area === 'All' && selectedAreas.length === ALL_OPERATIONS_AREAS.length) || selectedAreas.includes(area)
+                                                    ? "opacity-100"
+                                                    : "opacity-0"
+                                                )}
+                                            />
+                                            {area}
+                                        </CommandItem>
+                                    ))}
+                                </CommandGroup>
+                            </CommandList>
+                        </Command>
+                    </PopoverContent>
+                </Popover>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
         <Button type="submit" className="w-full" disabled={isLoading}>
           {isLoading ? 'Creating Account...' : 'Create Account'}
         </Button>
@@ -177,5 +260,3 @@ export function SignupForm() {
     </Form>
   );
 }
-
-    

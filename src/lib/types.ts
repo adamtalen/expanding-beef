@@ -5,7 +5,8 @@ import type { User as FirebaseUser } from 'firebase/auth';
 
 export type ToolCategory = 'TextGeneration' | 'ImageAnalysis' | 'CodeHelper' | 'ContentSummarization' | 'LeadGeneration' | 'DocumentProcessing';
 export type AccessLevel = 'super-admin' | 'data-admin' | 'data-manager' | 'data-user';
-export type OperationsArea = 'finance' | 'sales' | 'marketing' | 'engineering' | 'delivery';
+export const ALL_OPERATIONS_AREAS = ['finance', 'sales', 'marketing', 'engineering', 'delivery'] as const;
+export type OperationsArea = typeof ALL_OPERATIONS_AREAS[number];
 
 export type Tool = {
   id: string;
