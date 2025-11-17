@@ -3,7 +3,8 @@
 
 import { useState, useMemo } from 'react';
 import { Input } from '@/components/ui/input';
-import { useCollection } from '@/firebase';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection } from 'firebase/firestore';
 import type { Tool, ToolCategory } from '@/lib/types';
 import { ToolCard } from './ToolCard';
 import { Search, X, Star } from 'lucide-react';
@@ -19,7 +20,14 @@ const formatCategoryName = (category: ToolCategory): string => {
 export default function DashboardClient() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<ToolCategory | 'all'>('all');
-  const { data: tools, isLoading } = useCollection<Tool>('tools');
+  const firestore = useFirestore();
+
+  const toolsCollectionRef = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return collection(firestore, 'tools');
+  }, [firestore]);
+
+  const { data: tools, isLoading } = useCollection<Tool>(toolsCollectionRef);
 
   const categories = useMemo((): ToolCategory[] => {
     if (!tools) return [];
