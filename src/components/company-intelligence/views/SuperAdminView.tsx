@@ -16,7 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
-import { Loader2, PlusCircle, Server, Trash2 } from 'lucide-react';
+import { Loader2, PlusCircle, Server, Trash2, CheckCircle, AlertCircle } from 'lucide-react';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 
 import type { UserProfile, OperationsArea, CompanyIntelligenceStore } from "@/lib/types";
@@ -24,6 +24,7 @@ import { ALL_OPERATIONS_AREAS } from '@/lib/types';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { Skeleton } from '@/components/ui/skeleton';
+import { CreateFilestoreOutput } from '@/ai/flows/create-filestore-types';
 
 interface SuperAdminViewProps {
   userProfile: UserProfile;
@@ -91,6 +92,7 @@ function FilestoreList() {
 
 export default function SuperAdminView({ userProfile }: SuperAdminViewProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [responseOutput, setResponseOutput] = useState<{ type: 'success' | 'error'; data: CreateFilestoreOutput | null; message: string; } | null>(null);
   const { toast } = useToast();
   const firestore = useFirestore();
 
@@ -104,6 +106,7 @@ export default function SuperAdminView({ userProfile }: SuperAdminViewProps) {
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsSubmitting(true);
+    setResponseOutput(null);
     if (!firestore) {
       toast({ variant: 'destructive', title: 'Error', description: "Firestore not available." });
       setIsSubmitting(false);
@@ -144,6 +147,11 @@ export default function SuperAdminView({ userProfile }: SuperAdminViewProps) {
         throw permissionError;
       });
 
+      setResponseOutput({
+        type: 'success',
+        data: webhookResponse,
+        message: `Filestore "${values.name}" created successfully.`
+      });
       toast({
         title: 'Filestore Created!',
         description: `"${values.name}" has been successfully created.`,
@@ -152,6 +160,11 @@ export default function SuperAdminView({ userProfile }: SuperAdminViewProps) {
 
     } catch (error: any) {
       console.error("Filestore creation failed:", error);
+      setResponseOutput({
+        type: 'error',
+        data: null,
+        message: error.message || 'An unexpected error occurred during filestore creation.'
+      });
       toast({
         variant: 'destructive',
         title: 'Creation Failed',
@@ -165,84 +178,109 @@ export default function SuperAdminView({ userProfile }: SuperAdminViewProps) {
 
   return (
     <div className="grid gap-8 md:grid-cols-2">
-        <Card>
-        <CardHeader>
-            <CardTitle className="font-headline">Create New Filestore</CardTitle>
-            <CardDescription>
-                Define a new filestore for an operational area. This will create a new knowledge source.
-            </CardDescription>
-        </CardHeader>
-        <CardContent>
-            <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                    <FormItem>
-                    <FormLabel>Filestore Name</FormLabel>
-                    <FormControl>
-                        <Input placeholder="e.g., CRM Sales Data" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                    </FormItem>
-                )}
-                />
-                <FormField
-                control={form.control}
-                name="description"
-                render={({ field }) => (
-                    <FormItem>
-                    <FormLabel>Description</FormLabel>
-                    <FormControl>
-                        <Textarea
-                        placeholder="Describe the purpose and contents of this filestore."
-                        className="min-h-[100px]"
-                        {...field}
+        <div className="space-y-8">
+            <Card>
+                <CardHeader>
+                    <CardTitle className="font-headline">Create New Filestore</CardTitle>
+                    <CardDescription>
+                        Define a new filestore for an operational area. This will create a new knowledge source.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <Form {...form}>
+                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                        <FormField
+                        control={form.control}
+                        name="name"
+                        render={({ field }) => (
+                            <FormItem>
+                            <FormLabel>Filestore Name</FormLabel>
+                            <FormControl>
+                                <Input placeholder="e.g., CRM Sales Data" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                            </FormItem>
+                        )}
                         />
-                    </FormControl>
-                    <FormMessage />
-                    </FormItem>
-                )}
-                />
-                <FormField
-                  control={form.control}
-                  name="operations_area"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Operational Area</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select an operational area" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {ALL_OPERATIONS_AREAS.map(area => (
-                            <SelectItem key={area} value={area} className="capitalize">{area}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <Button type="submit" size="lg" disabled={isSubmitting}>
-                {isSubmitting ? (
-                    <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Creating...
-                    </>
-                ) : (
-                    <>
-                    <PlusCircle className="mr-2 h-4 w-4" /> Create Filestore
-                    </>
-                )}
-                </Button>
-            </form>
-            </Form>
-        </CardContent>
-        </Card>
+                        <FormField
+                        control={form.control}
+                        name="description"
+                        render={({ field }) => (
+                            <FormItem>
+                            <FormLabel>Description</FormLabel>
+                            <FormControl>
+                                <Textarea
+                                placeholder="Describe the purpose and contents of this filestore."
+                                className="min-h-[100px]"
+                                {...field}
+                                />
+                            </FormControl>
+                            <FormMessage />
+                            </FormItem>
+                        )}
+                        />
+                        <FormField
+                          control={form.control}
+                          name="operations_area"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Operational Area</FormLabel>
+                              <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <FormControl>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Select an operational area" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  {ALL_OPERATIONS_AREAS.map(area => (
+                                    <SelectItem key={area} value={area} className="capitalize">{area}</SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <Button type="submit" size="lg" disabled={isSubmitting}>
+                        {isSubmitting ? (
+                            <>
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            Creating...
+                            </>
+                        ) : (
+                            <>
+                            <PlusCircle className="mr-2 h-4 w-4" /> Create Filestore
+                            </>
+                        )}
+                        </Button>
+                    </form>
+                    </Form>
+                </CardContent>
+            </Card>
+
+            {responseOutput && (
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="font-headline flex items-center gap-2">
+                        {responseOutput.type === 'success' ? <CheckCircle className="text-green-500" /> : <AlertCircle className="text-destructive" />}
+                        Webhook Response
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        <Alert variant={responseOutput.type === 'success' ? 'default' : 'destructive'}>
+                            <AlertTitle>{responseOutput.type === 'success' ? 'Success!' : 'Error'}</AlertTitle>
+                            <AlertDescription>{responseOutput.message}</AlertDescription>
+                        </Alert>
+                        {responseOutput.type === 'success' && responseOutput.data && (
+                            <div className="text-xs text-muted-foreground bg-secondary/50 p-3 rounded-md space-y-1">
+                                <p><strong>Filestore ID:</strong> {responseOutput.data.fileSearchStoreId}</p>
+                                <p><strong>Filestore Name:</strong> {responseOutput.data.fileSearchStoreName}</p>
+                            </div>
+                        )}
+                    </CardContent>
+                </Card>
+            )}
+        </div>
 
         <Card>
             <CardHeader>
