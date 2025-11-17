@@ -3,7 +3,7 @@
 
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { useUser, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
+import { useUser, useDoc, useFirestore, useMemoFirebase, useStorage } from '@/firebase';
 import type { UserProfile } from '@/lib/types';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
@@ -16,14 +16,18 @@ import { useToast } from '@/hooks/use-toast';
 import { doc, updateDoc } from 'firebase/firestore';
 import { updateProfile } from 'firebase/auth';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Loader2, Coins } from 'lucide-react';
+import { Loader2, Coins, Upload, Link as LinkIcon } from 'lucide-react';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
+import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
 
 export default function ProfilePage() {
   const { user, isLoading: isUserLoading } = useUser();
   const firestore = useFirestore();
+  const storage = useStorage();
   const router = useRouter();
   const { toast } = useToast();
 
@@ -36,6 +40,10 @@ export default function ProfilePage() {
   
   const [displayName, setDisplayName] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const [newPhotoUrl, setNewPhotoUrl] = useState('');
+  const [newPhotoFile, setNewPhotoFile] = useState<File | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const [isPhotoDialogOpen, setIsPhotoDialogOpen] = useState(false);
 
   const isLoading = isUserLoading || isProfileLoading;
 
@@ -58,30 +66,17 @@ export default function ProfilePage() {
   };
   
   const handleSave = async () => {
-    if (!user || !displayName || !firestore) return;
+    if (!user || !firestore || !userProfile) return;
+    if (displayName === userProfile.displayName) return;
     
     setIsSaving(true);
     try {
-        // Update Firebase Auth profile
         if(user.displayName !== displayName) {
             await updateProfile(user, { displayName });
         }
 
-        // Update Firestore document
         const userRef = doc(firestore, 'users', user.uid);
-        updateDoc(userRef, { displayName })
-            .catch(serverError => {
-                if (serverError.code === 'permission-denied') {
-                    const permissionError = new FirestorePermissionError({
-                        path: userRef.path,
-                        operation: 'update',
-                        requestResourceData: { displayName },
-                    });
-                    errorEmitter.emit('permission-error', permissionError);
-                }
-                // Re-throw other errors to be caught by the outer catch
-                throw serverError;
-            });
+        await updateDoc(userRef, { displayName, updated_at: new Date().toISOString() });
         
         toast({
             title: 'Profile Updated',
@@ -89,7 +84,14 @@ export default function ProfilePage() {
         });
 
     } catch (error: any) {
-        if (error.name !== 'FirestorePermissionError') {
+        if (error.code === 'permission-denied') {
+            const permissionError = new FirestorePermissionError({
+                path: doc(firestore, 'users', user.uid).path,
+                operation: 'update',
+                requestResourceData: { displayName },
+            });
+            errorEmitter.emit('permission-error', permissionError);
+        } else {
             toast({
                 variant: 'destructive',
                 title: 'Error updating profile',
@@ -98,6 +100,56 @@ export default function ProfilePage() {
         }
     } finally {
         setIsSaving(false);
+    }
+  };
+
+  const handlePhotoUpdate = async () => {
+    if (!user || !firestore) return;
+
+    setIsUploading(true);
+    let photoURL = newPhotoUrl;
+
+    try {
+        if (newPhotoFile) {
+            // Upload file to Firebase Storage
+            const filePath = `profile-images/${user.uid}/${newPhotoFile.name}`;
+            const storageRef = ref(storage, filePath);
+            await uploadBytes(storageRef, newPhotoFile);
+            photoURL = await getDownloadURL(storageRef);
+        }
+
+        if (photoURL) {
+            // Update Firebase Auth profile
+            await updateProfile(user, { photoURL });
+            // Update Firestore document
+            const userRef = doc(firestore, 'users', user.uid);
+            await updateDoc(userRef, { photoURL, updated_at: new Date().toISOString() });
+            
+            toast({
+                title: 'Profile Picture Updated',
+                description: 'Your new photo has been saved.',
+            });
+            setIsPhotoDialogOpen(false);
+            setNewPhotoUrl('');
+            setNewPhotoFile(null);
+        }
+    } catch (error: any) {
+         if (error.code === 'permission-denied') {
+            const permissionError = new FirestorePermissionError({
+                path: doc(firestore, 'users', user.uid).path,
+                operation: 'update',
+                requestResourceData: { photoURL },
+            });
+            errorEmitter.emit('permission-error', permissionError);
+        } else {
+            toast({
+                variant: 'destructive',
+                title: 'Error updating photo',
+                description: error.message,
+            });
+        }
+    } finally {
+        setIsUploading(false);
     }
   };
 
@@ -134,10 +186,71 @@ export default function ProfilePage() {
       <main className="flex-grow container mx-auto px-4 py-8 md:py-12">
         <div className="max-w-2xl mx-auto space-y-8">
           <div className="flex flex-col sm:flex-row sm:items-center space-y-4 sm:space-y-0 sm:space-x-6">
-            <Avatar className="h-24 w-24">
-              <AvatarImage src={userProfile.photoURL || ''} alt={userProfile.displayName || 'User'} />
-              <AvatarFallback className="text-3xl">{getInitials(userProfile.displayName)}</AvatarFallback>
-            </Avatar>
+            <div className="relative group">
+                <Avatar className="h-24 w-24">
+                  <AvatarImage src={userProfile.photoURL || ''} alt={userProfile.displayName || 'User'} />
+                  <AvatarFallback className="text-3xl">{getInitials(userProfile.displayName)}</AvatarFallback>
+                </Avatar>
+                <Dialog open={isPhotoDialogOpen} onOpenChange={setIsPhotoDialogOpen}>
+                    <DialogTrigger asChild>
+                        <Button variant="outline" size="icon" className="absolute bottom-0 right-0 rounded-full h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <Upload className="h-4 w-4" />
+                        </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle>Update Profile Picture</DialogTitle>
+                        </DialogHeader>
+                         <Tabs defaultValue="url">
+                            <TabsList className="grid w-full grid-cols-2">
+                                <TabsTrigger value="url">From URL</TabsTrigger>
+                                <TabsTrigger value="upload">Upload</TabsTrigger>
+                            </TabsList>
+                            <TabsContent value="url" className="pt-4">
+                                <div className="space-y-2">
+                                    <Label htmlFor="photoUrl">Image URL</Label>
+                                    <div className="relative">
+                                      <LinkIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                      <Input 
+                                        id="photoUrl" 
+                                        placeholder="https://example.com/image.png"
+                                        value={newPhotoUrl}
+                                        onChange={(e) => {
+                                            setNewPhotoUrl(e.target.value);
+                                            setNewPhotoFile(null);
+                                        }}
+                                        className="pl-10"
+                                      />
+                                    </div>
+                                </div>
+                            </TabsContent>
+                            <TabsContent value="upload" className="pt-4">
+                                 <div className="space-y-2">
+                                    <Label htmlFor="photoFile">Upload File</Label>
+                                    <Input 
+                                      id="photoFile" 
+                                      type="file"
+                                      accept="image/png, image/jpeg, image/gif"
+                                      onChange={(e) => {
+                                        setNewPhotoFile(e.target.files ? e.target.files[0] : null);
+                                        setNewPhotoUrl('');
+                                      }}
+                                    />
+                                </div>
+                            </TabsContent>
+                        </Tabs>
+                        <DialogFooter>
+                            <DialogClose asChild>
+                                <Button variant="ghost">Cancel</Button>
+                            </DialogClose>
+                            <Button onClick={handlePhotoUpdate} disabled={isUploading || (!newPhotoUrl && !newPhotoFile)}>
+                                {isUploading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                                {isUploading ? 'Saving...' : 'Save Photo'}
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+            </div>
             <div>
               <h1 className="text-3xl font-bold font-headline">{userProfile.displayName}</h1>
               <p className="text-muted-foreground">{userProfile.email}</p>
@@ -180,7 +293,7 @@ export default function ProfilePage() {
                   disabled
                 />
               </div>
-              <Button onClick={handleSave} disabled={isSaving}>
+              <Button onClick={handleSave} disabled={isSaving || displayName === userProfile.displayName}>
                 {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                 {isSaving ? 'Saving...' : 'Save Changes'}
               </Button>
