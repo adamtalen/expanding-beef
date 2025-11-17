@@ -1,4 +1,3 @@
-
 import type { LucideProps } from 'lucide-react';
 import type { ForwardRefExoticComponent, RefAttributes } from 'react';
 import type { User as FirebaseUser } from 'firebase/auth';
@@ -14,7 +13,7 @@ export type Tool = {
   description: string;
   longDescription: string;
   category: ToolCategory;
-  operations_area: OperationsArea;
+  operations_area: OperationsArea[];
   coin_cost: number; // For earning calculation
   rating: number; // 1-5
   iconName: string; // Name of the lucide-react icon
@@ -52,3 +51,5 @@ export interface Transaction {
     updated_at: string;
     coins_earned?: number;
 }
+
+    

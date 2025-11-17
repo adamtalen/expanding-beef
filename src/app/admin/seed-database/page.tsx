@@ -14,13 +14,13 @@ import Footer from '@/components/layout/Footer';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
-const toolsToSeed: Omit<Tool, 'id' | 'is_featured' | 'webhookUrl'>[] = [
+const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
     {
         name: 'AI Content Generator',
         description: 'Create high-quality articles and marketing copy in seconds.',
         longDescription: 'Leverage advanced AI to produce engaging, relevant, and SEO-friendly content for your blog, website, or social media. Overcome writer\'s block and scale your content strategy effortlessly.',
         category: 'TextGeneration',
-        operations_area: 'marketing',
+        operations_area: ['marketing'],
         coin_cost: 3,
         rating: 4.8,
         iconName: 'FileText',
@@ -33,7 +33,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured' | 'webhookUrl'>[] = [
         description: 'Analyze images to detect objects, faces, and text.',
         longDescription: 'Unlock powerful insights from your images. Our Vision API can identify objects, read printed and handwritten text, and even understand emotional sentiment from facial expressions. Perfect for content moderation, digital asset management, and more.',
         category: 'ImageAnalysis',
-        operations_area: 'engineering',
+        operations_area: ['engineering', 'marketing'],
         coin_cost: 5,
         rating: 4.6,
         iconName: 'ScanEye',
@@ -46,7 +46,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured' | 'webhookUrl'>[] = [
         description: 'Get AI-powered code suggestions and bug fixes.',
         longDescription: 'Supercharge your development workflow. The Code Assistant provides intelligent code completion, helps you debug complex issues, and can even translate code between different programming languages. Supports Python, JavaScript, Java, and more.',
         category: 'CodeHelper',
-        operations_area: 'engineering',
+        operations_area: ['engineering'],
         coin_cost: 4,
         rating: 4.9,
         iconName: 'Code',
@@ -59,7 +59,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured' | 'webhookUrl'>[] = [
         description: 'Condense long articles and documents into key points.',
         longDescription: 'Save time and get the gist of any text in an instant. Our Text Summarizer uses natural language processing to extract the most important sentences and concepts, providing you with a concise and accurate summary.',
         category: 'ContentSummarization',
-        operations_area: 'delivery',
+        operations_area: ['delivery', 'sales', 'marketing'],
         coin_cost: 2,
         rating: 4.5,
         iconName: 'Bot',
@@ -72,7 +72,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured' | 'webhookUrl'>[] = [
         description: 'Automatically qualify leads from a LinkedIn profile.',
         longDescription: 'Provide a LinkedIn profile URL and your qualification criteria to get an AI-powered analysis of whether the lead is a good fit. Saves you time on manual research and helps you focus on the most promising prospects.',
         category: 'LeadGeneration',
-        operations_area: 'sales',
+        operations_area: ['sales'],
         coin_cost: 5,
         rating: 4.7,
         iconName: 'UserSearch',
@@ -85,7 +85,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured' | 'webhookUrl'>[] = [
         description: 'Upload a PDF to extract its text content.',
         longDescription: 'Effortlessly pull text from any PDF document. This tool is perfect for digitizing scanned documents, extracting information from reports, or making content searchable.',
         category: 'DocumentProcessing',
-        operations_area: 'finance',
+        operations_area: ['finance', 'sales', 'marketing', 'engineering', 'delivery'],
         coin_cost: 5,
         rating: 4.5,
         iconName: 'FileScan',
@@ -96,7 +96,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured' | 'webhookUrl'>[] = [
 ];
 
 // Function to add 'is_featured' to a random subset of tools
-const getToolsWithFeatures = (): (Omit<Tool, 'id' | 'webhookUrl'> & { id: string })[] => {
+const getToolsWithFeatures = (): (Omit<Tool, 'id'> & { id: string })[] => {
     const tools = [...toolsToSeed];
     const featuredIndices = new Set<number>();
     const numFeatured = 3; 
@@ -171,7 +171,7 @@ export default function SeedDatabasePage() {
     const [isUserSuccess, setIsUserSuccess] = useState(false);
     const [isTransactionLoading, setIsTransactionLoading] = useState(false);
     const [isTransactionSuccess, setIsTransactionSuccess] = useState(false);
-    const [toolsToSeedWithFeatures, setToolsToSeedWithFeatures] = useState<(Omit<Tool, 'id' | 'webhookUrl'> & { id: string })[]>([]);
+    const [toolsToSeedWithFeatures, setToolsToSeedWithFeatures] = useState<(Omit<Tool, 'id'> & { id: string })[]>([]);
 
     useEffect(() => {
         // Wrap the random tool selection in useEffect to prevent hydration mismatch.
@@ -404,3 +404,5 @@ const SuccessButtonContent = ({ text }: { text: string }) => (
         {text}
     </>
 );
+
+    

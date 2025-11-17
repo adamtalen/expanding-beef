@@ -66,8 +66,11 @@
           "description": "Average rating of the AI tool."
         },
         "operations_area": {
-          "type": "string",
-          "description": "The operational area the tool belongs to."
+          "type": "array",
+          "description": "The operational areas the tool belongs to.",
+          "items": {
+            "type": "string"
+          }
         },
         "creator": {
           "type": "string",
@@ -426,3 +429,5 @@
     "reasoning": "The Firestore structure is designed to ensure authorization independence, clarity, and scalability. User data and associated entities (Subscriptions, Transactions, UsageLogs) are stored under the `/users/{userId}` path to establish clear ownership. AI Tools are stored in a separate `aiTools` collection. This design avoids hierarchical `get()` calls in security rules, enabling atomic operations. Authorization is based on `request.auth.uid` and explicit role/ownership checks.\n\n**Authorization Independence:** Ownership is enforced via path-based rules (e.g., `/users/{userId}/subscriptions/{subscriptionId}`).\n\n**QAPs Support:**\n*   The segregation of AI Tools into the `/aiTools` collection ensures that listing operations can be secured based on tool attributes without user-specific authorization concerns.\n*   User-specific data resides under the `/users/{userId}` path, allowing secure listing of subscriptions, transactions, and usage logs for a given user."
   }
 }
+
+    

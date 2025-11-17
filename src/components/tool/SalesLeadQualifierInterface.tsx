@@ -24,6 +24,7 @@ import { Skeleton } from '../ui/skeleton';
 
 interface ToolInterfaceProps {
   tool: Tool;
+  userProfile: UserProfile;
 }
 
 const formSchema = z.object({
@@ -35,8 +36,8 @@ const formSchema = z.object({
 
 type LoadingState = 'idle' | 'executing';
 
-export function SalesLeadQualifierInterface({ tool }: ToolInterfaceProps) {
-  const { user, isLoading: isUserLoading } = useUser();
+export function SalesLeadQualifierInterface({ tool, userProfile }: ToolInterfaceProps) {
+  const { user } = useUser();
   const firestore = useFirestore();
 
   const [loadingState, setLoadingState] = useState<LoadingState>('idle');
@@ -44,13 +45,6 @@ export function SalesLeadQualifierInterface({ tool }: ToolInterfaceProps) {
   const { toast } = useToast();
   const Icon = getIcon(tool.iconName);
   
-  const userDocRef = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    return doc(firestore, 'users', user.uid);
-  }, [firestore, user]);
-
-  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
-
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -104,45 +98,6 @@ export function SalesLeadQualifierInterface({ tool }: ToolInterfaceProps) {
       setLoadingState('idle');
     }
   }
-
-  if (isUserLoading || isProfileLoading) {
-    return (
-        <div className="grid gap-8 md:grid-cols-3">
-            <div className="md:col-span-1">
-                <Skeleton className="h-72 w-full" />
-            </div>
-            <div className="md:col-span-2">
-              <Skeleton className="h-96 w-full" />
-            </div>
-        </div>
-    );
-  }
-
-  if (!userProfile) {
-      return (
-        <Alert variant="destructive">
-            <ShieldAlert className="h-4 w-4" />
-            <AlertTitle>User Not Found</AlertTitle>
-            <AlertDescription>
-                We couldn't load your user profile. Please try logging in again.
-            </AlertDescription>
-        </Alert>
-      );
-  }
-
-  if (!userProfile.operations_area?.includes(tool.operations_area)) {
-    return (
-        <Alert variant="destructive">
-            <ShieldAlert className="h-4 w-4" />
-            <AlertTitle>Access Denied</AlertTitle>
-            <AlertDescription>
-              You do not have the required permissions for the '{tool.operations_area}' operational area to use this tool.
-              Please update your profile or contact an administrator.
-            </AlertDescription>
-        </Alert>
-    );
-  }
-
 
   return (
     <div className="grid gap-8 md:grid-cols-3">
@@ -252,3 +207,5 @@ export function SalesLeadQualifierInterface({ tool }: ToolInterfaceProps) {
     </div>
   );
 }
+
+    

@@ -23,7 +23,6 @@ import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 import { doc } from 'firebase/firestore';
 import { Skeleton } from '../ui/skeleton';
 
-
 interface ToolInterfaceProps {
   tool: Tool;
 }
@@ -36,9 +35,15 @@ const formSchema = z.object({
 
 type LoadingState = 'idle' | 'validating' | 'executing';
 
+// Helper function to check for access
+const hasAccess = (userAreas: string[], toolAreas: string[]): boolean => {
+  if (!userAreas || !toolAreas) return false;
+  return userAreas.some(area => toolAreas.includes(area));
+};
+
 // This component acts as a router for different tool UIs.
 export default function ToolInterface({ tool }: ToolInterfaceProps) {
-  const { user } = useUser();
+  const { user, isLoading: isUserLoading } = useUser();
   const firestore = useFirestore();
 
   const userDocRef = useMemoFirebase(() => {
@@ -48,7 +53,9 @@ export default function ToolInterface({ tool }: ToolInterfaceProps) {
   
   const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
 
-  if (isProfileLoading) {
+  const isLoading = isUserLoading || isProfileLoading;
+
+  if (isLoading) {
     return (
         <div className="grid gap-8 md:grid-cols-3">
             <div className="md:col-span-1">
@@ -73,13 +80,13 @@ export default function ToolInterface({ tool }: ToolInterfaceProps) {
       );
   }
   
-  if (!userProfile.operations_area?.includes(tool.operations_area)) {
+  if (!hasAccess(userProfile.operations_area, tool.operations_area)) {
     return (
         <Alert variant="destructive">
             <ShieldAlert className="h-4 w-4" />
             <AlertTitle>Access Denied</AlertTitle>
             <AlertDescription>
-              You do not have the required permissions for the '{tool.operations_area}' operational area to use this tool.
+              You do not have the required permissions for the operational areas served by this tool.
               Please update your profile or contact an administrator.
             </AlertDescription>
         </Alert>
@@ -277,3 +284,5 @@ function DefaultToolInterface({ tool, userProfile }: { tool: Tool, userProfile: 
     </div>
   );
 }
+
+    
