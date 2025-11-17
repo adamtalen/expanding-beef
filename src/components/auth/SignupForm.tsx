@@ -9,7 +9,7 @@ import { useState } from 'react';
 import { createUserWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, updateProfile } from 'firebase/auth';
 import { useAuth, useFirestore } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, setDoc } from 'firebase/firestore';
 
 import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -42,13 +42,21 @@ export function SignupForm() {
   });
 
   const createUserProfileDocument = (user: { uid: string; email: string | null; displayName: string | null; photoURL: string | null; }) => {
+    if (!firestore) return;
     const userRef = doc(firestore, 'users', user.uid);
+    
+    // Set default values for new users
+    const now = new Date().toISOString();
     const userDoc: UserProfile = {
       uid: user.uid,
       email: user.email,
       displayName: user.displayName,
       photoURL: user.photoURL,
       coins: 2000, // Initial coins for internal portal
+      access_level: 'data-user', // Default access level
+      operations_area: ['sales', 'marketing'], // Default operational areas
+      created_at: now,
+      updated_at: now,
     };
 
     setDoc(userRef, userDoc, { merge: true }).catch(async (serverError) => {
@@ -67,7 +75,6 @@ export function SignupForm() {
       const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
       await updateProfile(userCredential.user, { displayName: values.name });
       
-      // We need to create a user object that matches what createUserProfileDocument expects
       const userForProfile = {
         uid: userCredential.user.uid,
         email: userCredential.user.email,
@@ -170,3 +177,5 @@ export function SignupForm() {
     </Form>
   );
 }
+
+    

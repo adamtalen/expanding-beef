@@ -64,6 +64,10 @@
         "rating": {
           "type": "number",
           "description": "Average rating of the AI tool."
+        },
+        "operations_area": {
+          "type": "string",
+          "description": "The operational area the tool belongs to."
         }
       },
       "required": [
@@ -71,7 +75,8 @@
         "name",
         "description",
         "category",
-        "pricePerCredit"
+        "pricePerCredit",
+        "operations_area"
       ]
     },
     "Transaction": {
@@ -192,12 +197,81 @@
         "aiToolId",
         "usageTimestamp"
       ]
+    },
+    "UserProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UserProfile",
+      "type": "object",
+      "description": "Represents a user of the AI ToolForge platform.",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Unique identifier for the user, from Firebase Auth."
+        },
+        "email": {
+          "type": "string",
+          "description": "User's email address.",
+          "format": "email"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User's display name."
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "URL of the user's profile picture."
+        },
+        "coins": {
+          "type": "number",
+          "description": "The user's current coin balance."
+        },
+        "access_level": {
+          "type": "string",
+          "description": "The user's access level.",
+          "enum": [
+            "super-admin",
+            "data-admin",
+            "data-manager",
+            "data-user"
+          ]
+        },
+        "operations_area": {
+          "type": "array",
+          "description": "The operational areas the user has access to.",
+          "items": {
+            "type": "string",
+            "enum": [
+              "finance",
+              "sales",
+              "marketing",
+              "engineering",
+              "delivery"
+            ]
+          }
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "coins",
+        "access_level",
+        "operations_area"
+      ]
     }
   },
   "auth": {
     "providers": [
       "password",
-      "anonymous"
+      "google.com"
     ]
   },
   "firestore": {
@@ -205,11 +279,11 @@
       {
         "path": "/users/{userId}",
         "definition": {
-          "entityName": "User",
+          "entityName": "UserProfile",
           "schema": {
-            "$ref": "#/backend/entities/User"
+            "$ref": "#/backend/entities/UserProfile"
           },
-          "description": "Stores user profiles.  Path-based ownership enables straightforward security rules based on request.auth.uid.",
+          "description": "Stores user profiles. Path-based ownership enables straightforward security rules based on request.auth.uid.",
           "params": [
             {
               "name": "userId",
@@ -298,3 +372,4 @@
     "reasoning": "The Firestore structure is designed to ensure authorization independence, clarity, and scalability. User data and associated entities (Subscriptions, Transactions, UsageLogs) are stored under the `/users/{userId}` path to establish clear ownership. AI Tools are stored in a separate `aiTools` collection. This design avoids hierarchical `get()` calls in security rules, enabling atomic operations. Authorization is based on `request.auth.uid` and explicit role/ownership checks.\n\n**Authorization Independence:** Ownership is enforced via path-based rules (e.g., `/users/{userId}/subscriptions/{subscriptionId}`).\n\n**QAPs Support:**\n*   The segregation of AI Tools into the `/aiTools` collection ensures that listing operations can be secured based on tool attributes without user-specific authorization concerns.\n*   User-specific data resides under the `/users/{userId}` path, allowing secure listing of subscriptions, transactions, and usage logs for a given user."
   }
 }
+    
