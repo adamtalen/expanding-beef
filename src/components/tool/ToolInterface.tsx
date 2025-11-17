@@ -17,6 +17,7 @@ import { Badge } from '../ui/badge';
 import { getIcon } from '@/lib/get-icon';
 import { SalesLeadQualifierInterface } from './SalesLeadQualifierInterface';
 import { ExtractFromPdfInterface } from './ExtractFromPdfInterface';
+import { GenericWebhookInterface } from './GenericWebhookInterface';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { logTransaction } from '@/services/transactions';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
@@ -102,6 +103,10 @@ export default function ToolInterface({ tool }: ToolInterfaceProps) {
 
   if (tool.id === 'extract-from-pdf') {
     return <ExtractFromPdfInterface tool={tool} userProfile={userProfile} />;
+  }
+  
+  if (tool.id === 'generic-webhook-tool') {
+    return <GenericWebhookInterface tool={tool} userProfile={userProfile} />;
   }
 
   return <DefaultToolInterface tool={tool} userProfile={userProfile} />;
@@ -305,3 +310,5 @@ function DefaultToolInterface({ tool, userProfile }: { tool: Tool, userProfile: 
     </div>
   );
 }
+
+    

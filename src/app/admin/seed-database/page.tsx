@@ -106,6 +106,19 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         apiDetails: 'API requires a PDF file upload. Returns the extracted text.',
         placeholder: 'Upload your PDF file.',
         creator: 'CompanyAI',
+    },
+    {
+        name: 'Generic Webhook Tool',
+        description: 'A reusable tool for sending text input to any configured webhook.',
+        longDescription: 'This tool serves as a template for creating new webhook-based integrations. Provide a simple text input, and it will securely call a pre-configured webhook endpoint and return the response. Ideal for quick integrations and workflow automation.',
+        category: 'CodeHelper',
+        operations_area: ['engineering'],
+        coin_cost: 1,
+        rating: 4.0,
+        iconName: 'Server',
+        apiDetails: 'API requires a simple text input (string). It calls the GENERIC_WEBHOOK_URL environment variable.',
+        placeholder: 'Enter your text input here...',
+        creator: 'CompanyAI',
     }
 ];
 
@@ -514,5 +527,7 @@ const SuccessButtonContent = ({ text }: { text: string }) => (
         {text}
     </>
 );
+
+    
 
     
