@@ -1,3 +1,4 @@
+
 'use client';
 import { notFound, useParams } from 'next/navigation';
 import Link from 'next/link';
@@ -5,14 +6,22 @@ import { ChevronLeft } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import ToolInterface from '@/components/tool/ToolInterface';
-import { useDoc } from '@/firebase';
+import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import type { Tool } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
+import { doc } from 'firebase/firestore';
 
 export default function ToolPage() {
   const params = useParams();
+  const firestore = useFirestore();
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
-  const { data: tool, isLoading } = useDoc<Tool>(`tools/${id}`);
+
+  const toolDocRef = useMemoFirebase(() => {
+      if (!firestore || !id) return null;
+      return doc(firestore, 'tools', id);
+  }, [firestore, id]);
+
+  const { data: tool, isLoading } = useDoc<Tool>(toolDocRef);
 
   if (isLoading) {
     return (
