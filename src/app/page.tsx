@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, CheckCircle2, Bot, ScanEye, Code, FileText } from 'lucide-react';
+import { ArrowRight, Bot, ScanEye, Code } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -43,16 +43,13 @@ export default function Home() {
                 Unleash your Talent with AI
               </h1>
               <p className="text-lg md:text-xl text-muted-foreground mb-8 max-w-2xl mx-auto">
-                Talent AI is a central hub for discovering, purchasing and integrating cutting-edge AI tools for your workflows.
+                Talent AI is a central hub for discovering and integrating cutting-edge AI tools for your company's workflows.
               </p>
               <div className="flex justify-center gap-4">
                 <Button asChild size="lg">
                   <Link href="/dashboard">
-                    Get Started <ArrowRight className="ml-2 h-5 w-5" />
+                    Explore Tools <ArrowRight className="ml-2 h-5 w-5" />
                   </Link>
-                </Button>
-                <Button asChild size="lg" variant="outline">
-                  <Link href="/pricing">View Pricing</Link>
                 </Button>
               </div>
             </div>
@@ -78,7 +75,7 @@ export default function Home() {
                 A Marketplace for Innovation
               </h2>
               <p className="text-lg text-muted-foreground mt-2 max-w-2xl mx-auto">
-                Access a curated selection of powerful AI tools through a simple credit-based system.
+                Access a curated selection of powerful AI tools for your team.
               </p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -101,10 +98,10 @@ export default function Home() {
           <div className="container mx-auto px-4">
             <div className="max-w-4xl mx-auto text-center">
               <h2 className="font-headline text-3xl md:text-4xl font-bold text-foreground">
-                Ready to Forge the Future?
+                Ready to Boost Productivity?
               </h2>
               <p className="text-lg text-muted-foreground mt-4 mb-8">
-                Join Talent AI today and revolutionize your projects with the power of artificial intelligence.
+                Sign up and empower your team with the power of artificial intelligence.
               </p>
               <Button asChild size="lg">
                 <Link href="/signup">

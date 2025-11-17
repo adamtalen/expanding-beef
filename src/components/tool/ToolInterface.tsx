@@ -1,12 +1,10 @@
-
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
-import { Coins, Sparkles, Loader2, AlertTriangle } from 'lucide-react';
+import { Sparkles, Loader2 } from 'lucide-react';
 import { validateToolInputs } from '@/ai/flows/validate-tool-inputs';
 import type { Tool, UserProfile } from '@/lib/types';
 import { Button } from '@/components/ui/button';
@@ -20,7 +18,6 @@ import { SalesLeadQualifierInterface } from './SalesLeadQualifierInterface';
 import { ExtractFromPdfInterface } from './ExtractFromPdfInterface';
 import { useUser, useFirestore, useDoc } from '@/firebase';
 import { logTransaction } from '@/services/transactions';
-import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 
 
 interface ToolInterfaceProps {
@@ -81,16 +78,6 @@ function DefaultToolInterface({ tool, Icon }: { tool: Tool, Icon: React.ElementT
         return;
     }
 
-    if ((userProfile.credits || 0) < tool.price) {
-        toast({
-            variant: "destructive",
-            title: "Insufficient Credits",
-            description: `You need ${tool.price} credits to use this tool, but you only have ${userProfile.credits || 0}.`,
-        });
-        return;
-    }
-
-
     setLoadingState('validating');
     setOutput('');
 
@@ -129,7 +116,7 @@ function DefaultToolInterface({ tool, Icon }: { tool: Tool, Icon: React.ElementT
 
       toast({
         title: 'Execution Successful',
-        description: `${tool.price} credits have been deducted from your account.`,
+        description: `Tool usage has been logged.`,
       });
     } catch (error: any) {
       console.error('An error occurred:', error);
@@ -142,8 +129,6 @@ function DefaultToolInterface({ tool, Icon }: { tool: Tool, Icon: React.ElementT
       setLoadingState('idle');
     }
   }
-  
-  const hasSufficientCredits = userProfile ? (userProfile.credits || 0) >= tool.price : false;
 
   return (
     <div className="grid gap-8 md:grid-cols-3">
@@ -160,10 +145,6 @@ function DefaultToolInterface({ tool, Icon }: { tool: Tool, Icon: React.ElementT
           </CardHeader>
           <CardContent>
             <p className="text-muted-foreground">{tool.longDescription}</p>
-            <div className="flex items-center gap-2 mt-4 text-lg font-semibold">
-                <Coins className="h-5 w-5 text-amber-500" />
-                <span>{tool.price} Credits per use</span>
-            </div>
           </CardContent>
         </Card>
       </div>
@@ -194,7 +175,7 @@ function DefaultToolInterface({ tool, Icon }: { tool: Tool, Icon: React.ElementT
                     </FormItem>
                   )}
                 />
-                <Button type="submit" size="lg" disabled={loadingState !== 'idle' || !userProfile || !hasSufficientCredits}>
+                <Button type="submit" size="lg" disabled={loadingState !== 'idle' || !userProfile}>
                   {loadingState === 'validating' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                   {loadingState === 'validating' && 'Validating Input...'}
                   {loadingState === 'executing' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
@@ -205,20 +186,6 @@ function DefaultToolInterface({ tool, Icon }: { tool: Tool, Icon: React.ElementT
                     </>
                   )}
                 </Button>
-                {!hasSufficientCredits && userProfile && (
-                    <Alert variant="destructive" className="mt-4">
-                        <AlertTriangle className="h-4 w-4" />
-                        <AlertTitle>Insufficient Credits</AlertTitle>
-                        <AlertDescription>
-                            You do not have enough credits to run this tool.
-                            <Button asChild variant="link" className="p-0 h-auto ml-1">
-                                <Link href="/checkout">
-                                    Purchase more credits.
-                                </Link>
-                            </Button>
-                        </AlertDescription>
-                    </Alert>
-                )}
               </form>
             </Form>
           </CardContent>

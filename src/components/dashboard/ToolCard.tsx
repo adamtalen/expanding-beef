@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Star, Coins } from 'lucide-react';
+import { Star } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import type { Tool } from '@/lib/types';
@@ -38,10 +38,6 @@ export function ToolCard({ tool }: ToolCardProps) {
         </CardContent>
         <CardFooter className="flex justify-between items-center">
           <Badge variant="secondary">{tool.category}</Badge>
-          <div className="flex items-center gap-1.5">
-            <Coins className="h-4 w-4 text-amber-500" />
-            <span className="text-sm font-semibold text-foreground">{tool.price} Credits</span>
-          </div>
         </CardFooter>
       </Card>
     </Link>

@@ -1,4 +1,3 @@
-
 'use client';
 
 import { doc, setDoc, collection, updateDoc, writeBatch, increment, Firestore } from 'firebase/firestore';
@@ -7,7 +6,7 @@ import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
 /**
- * Logs a tool usage transaction and deducts credits from the user in a single atomic operation.
+ * Logs a tool usage transaction. For internal portals, we no longer deduct credits.
  * @param firestore - The Firestore instance.
  * @param user - The user profile object.
  * @param tool - The tool being used.
@@ -26,52 +25,56 @@ export async function logTransaction(
         throw new Error("User is not authenticated.");
     }
     
-    // 1. Create a new transaction document reference to get a unique ID
+    // Determine if this is the initial log (output is empty) or the final update.
+    const isInitialLog = Object.keys(output).length === 0;
+
     const transactionRef = doc(collection(firestore, `users/${user.uid}/transactions`));
     const runId = transactionRef.id;
 
-    // 2. Create the transaction object
-    const transactionData: Transaction = {
-        tool_run_id: runId,
-        user_id: user.uid,
-        tool_id: tool.id,
-        input_data: JSON.stringify(input),
-        output_data: JSON.stringify(output),
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-        credits_charged: tool.price,
-    };
-    
-    // 3. Create a reference to the user's document
-    const userRef = doc(firestore, 'users', user.uid);
-    
-    // 4. Create a batch write for atomic operation
-    const batch = writeBatch(firestore);
+    if (isInitialLog) {
+        // This is the first time we're logging this run. Create the document.
+        const transactionData: Omit<Transaction, 'updated_at'> = {
+            tool_run_id: runId,
+            user_id: user.uid,
+            tool_id: tool.id,
+            input_data: JSON.stringify(input),
+            output_data: JSON.stringify(output),
+            created_at: new Date().toISOString(),
+            credits_charged: 0, // No credits charged in internal portal
+        };
 
-    // 5. Add operations to the batch
-    batch.set(transactionRef, transactionData);
-    batch.update(userRef, {
-        credits: increment(-tool.price),
-        updated_at: new Date().toISOString(),
-    });
+        setDoc(transactionRef, transactionData, { merge: true }).catch(serverError => {
+            if (serverError.code === 'permission-denied') {
+                const permissionError = new FirestorePermissionError({
+                    path: transactionRef.path,
+                    operation: 'create',
+                    requestResourceData: transactionData,
+                });
+                errorEmitter.emit('permission-error', permissionError);
+            }
+            throw serverError;
+        });
 
-    // 6. Commit the batch
-    try {
-        await batch.commit();
-    } catch (serverError: any) {
-        if (serverError.code === 'permission-denied') {
-            const permissionError = new FirestorePermissionError({
-                path: userRef.path,
-                operation: 'update',
-                requestResourceData: { credits: `decrement by ${tool.price}` },
-            });
-            errorEmitter.emit('permission-error', permissionError);
-        }
-        // A failed batch could be for either the transaction or user update.
-        // We will log the error for a failed credit deduction as it's more critical.
-        console.error("Atomic transaction failed. Credits were not deducted and transaction was not logged.", serverError);
-        throw serverError; // Re-throw the original error
+    } else {
+        // This is an update to add the output.
+        const updateData = {
+            output_data: JSON.stringify(output),
+            updated_at: new Date().toISOString(),
+        };
+        
+        updateDoc(transactionRef, updateData).catch(serverError => {
+             if (serverError.code === 'permission-denied') {
+                const permissionError = new FirestorePermissionError({
+                    path: transactionRef.path,
+                    operation: 'update',
+                    requestResourceData: updateData,
+                });
+                errorEmitter.emit('permission-error', permissionError);
+            }
+            throw serverError;
+        });
     }
+
 
     return runId;
 }

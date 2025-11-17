@@ -13,9 +13,6 @@ export default function Footer() {
             <Link href="/dashboard" className="text-sm text-muted-foreground hover:text-foreground">
               Marketplace
             </Link>
-            <Link href="/pricing" className="text-sm text-muted-foreground hover:text-foreground">
-              Pricing
-            </Link>
             <Link href="#" className="text-sm text-muted-foreground hover:text-foreground">
               Terms of Service
             </Link>

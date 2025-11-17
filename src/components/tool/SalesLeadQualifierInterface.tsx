@@ -1,11 +1,10 @@
-
 'use client';
 
 import { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
-import { Coins, Sparkles, Loader2, UserSearch, CreditCard } from 'lucide-react';
+import { Coins, Sparkles, Loader2, UserSearch } from 'lucide-react';
 import type { Tool, UserProfile } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -20,7 +19,6 @@ import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 import { AlertTriangle } from 'lucide-react';
 import { useUser, useFirestore, useDoc } from '@/firebase';
 import { logTransaction } from '@/services/transactions';
-import Link from 'next/link';
 
 
 interface ToolInterfaceProps {
@@ -62,15 +60,6 @@ export function SalesLeadQualifierInterface({ tool }: ToolInterfaceProps) {
       });
       return;
     }
-    
-    if ((userProfile.credits || 0) < tool.price) {
-        toast({
-            variant: "destructive",
-            title: "Insufficient Credits",
-            description: `You need ${tool.price} credits to use this tool, but you only have ${userProfile.credits || 0}.`,
-        });
-        return;
-    }
 
     setLoadingState('executing');
     setOutput('');
@@ -92,7 +81,7 @@ export function SalesLeadQualifierInterface({ tool }: ToolInterfaceProps) {
 
       toast({
         title: 'Execution Successful',
-        description: `${tool.price} credits have been deducted from your account.`,
+        description: `Tool usage has been logged.`,
       });
     } catch (error: any) {
       console.error('An error occurred:', error);
@@ -105,8 +94,6 @@ export function SalesLeadQualifierInterface({ tool }: ToolInterfaceProps) {
       setLoadingState('idle');
     }
   }
-  
-  const hasSufficientCredits = userProfile ? (userProfile.credits || 0) >= tool.price : false;
 
 
   return (
@@ -124,10 +111,6 @@ export function SalesLeadQualifierInterface({ tool }: ToolInterfaceProps) {
           </CardHeader>
           <CardContent>
             <p className="text-muted-foreground">{tool.longDescription}</p>
-            <div className="flex items-center gap-2 mt-4 text-lg font-semibold">
-              <Coins className="h-5 w-5 text-amber-500" />
-              <span>{tool.price} Credits per use</span>
-            </div>
           </CardContent>
         </Card>
       </div>
@@ -180,7 +163,7 @@ export function SalesLeadQualifierInterface({ tool }: ToolInterfaceProps) {
                       </FormItem>
                     )}
                   />
-                  <Button type="submit" size="lg" disabled={loadingState !== 'idle' || !userProfile || !hasSufficientCredits}>
+                  <Button type="submit" size="lg" disabled={loadingState !== 'idle' || !userProfile}>
                     {loadingState === 'executing' ? (
                       <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -192,20 +175,6 @@ export function SalesLeadQualifierInterface({ tool }: ToolInterfaceProps) {
                       </>
                     )}
                   </Button>
-                   {!hasSufficientCredits && userProfile && (
-                         <Alert variant="destructive" className="mt-4">
-                            <AlertTriangle className="h-4 w-4" />
-                            <AlertTitle>Insufficient Credits</AlertTitle>
-                            <AlertDescription>
-                                You do not have enough credits to run this tool.
-                                <Button asChild variant="link" className="p-0 h-auto ml-1">
-                                    <Link href="/checkout">
-                                        Purchase more credits.
-                                    </Link>
-                                </Button>
-                            </AlertDescription>
-                        </Alert>
-                    )}
                 </form>
               </Form>
             </CardContent>

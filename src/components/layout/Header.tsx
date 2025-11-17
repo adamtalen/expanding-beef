@@ -1,10 +1,9 @@
-
 'use client';
 
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { CreditCard, LogOut, PanelLeft, User, Coins, Database, LayoutDashboard } from 'lucide-react';
+import { LogOut, PanelLeft, User, Database, LayoutDashboard } from 'lucide-react';
 import { signOut } from 'firebase/auth';
 
 import { Button } from '@/components/ui/button';
@@ -26,7 +25,6 @@ import type { UserProfile } from '@/lib/types';
 
 const navLinks = [
   { href: '/dashboard', label: 'Marketplace' },
-  { href: '/pricing', label: 'Pricing' },
 ];
 
 export default function Header() {
@@ -116,15 +114,10 @@ export default function Header() {
         <div className="flex flex-1 items-center justify-end gap-4">
           {isLoading ? (
             <div className="flex items-center gap-4">
-              <Skeleton className="h-6 w-24" />
               <Skeleton className="h-8 w-8 rounded-full" />
             </div>
           ) : user && userProfile ? (
             <>
-              <div className="hidden sm:flex items-center gap-2 border-r pr-4 mr-2">
-                <Coins className="h-5 w-5 text-amber-500" />
-                <span className="font-semibold text-foreground">{userProfile.credits?.toLocaleString() || 0} Credits</span>
-              </div>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" className="relative h-8 w-8 rounded-full">
@@ -154,12 +147,6 @@ export default function Header() {
                     <Link href="/dashboard">
                         <LayoutDashboard className="mr-2 h-4 w-4" />
                         <span>Dashboard</span>
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/billing">
-                      <CreditCard className="mr-2 h-4 w-4" />
-                      <span>Billing</span>
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />

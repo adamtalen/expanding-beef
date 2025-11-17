@@ -1,10 +1,8 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
-import Link from 'next/link';
 import { useForm } from 'react-hook-form';
-import { Coins, Sparkles, Loader2, AlertTriangle, FileUp, Upload, Mail, CreditCard } from 'lucide-react';
+import { Sparkles, Loader2, FileUp, Upload, Mail } from 'lucide-react';
 import type { Tool, UserProfile } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -18,6 +16,7 @@ import { cn } from '@/lib/utils';
 import { useUser, useFirestore, useDoc } from '@/firebase';
 import { Label } from '../ui/label';
 import { logTransaction } from '@/services/transactions';
+import { AlertTriangle } from 'lucide-react';
 
 interface ToolInterfaceProps {
   tool: Tool;
@@ -115,16 +114,6 @@ export function ExtractFromPdfInterface({ tool }: ToolInterfaceProps) {
         });
         return;
     }
-    
-    if ((userProfile.credits || 0) < tool.price) {
-        toast({
-            variant: "destructive",
-            title: "Insufficient Credits",
-            description: `You need ${tool.price} credits to use this tool, but you only have ${userProfile.credits || 0}.`,
-        });
-        return;
-    }
-
 
     setLoadingState('executing');
     setOutput('');
@@ -158,7 +147,7 @@ export function ExtractFromPdfInterface({ tool }: ToolInterfaceProps) {
 
       toast({
         title: 'Extraction Successful',
-        description: `${tool.price} credits have been deducted. The result will be sent to your email.`,
+        description: `Tool usage has been logged. The result will be sent to your email.`,
       });
     } catch (error: any) {
       console.error('An error occurred:', error);
@@ -171,8 +160,6 @@ export function ExtractFromPdfInterface({ tool }: ToolInterfaceProps) {
       setLoadingState('idle');
     }
   }
-
-  const hasSufficientCredits = userProfile ? (userProfile.credits || 0) >= tool.price : false;
 
   return (
     <div className="grid gap-8 md:grid-cols-3">
@@ -189,10 +176,6 @@ export function ExtractFromPdfInterface({ tool }: ToolInterfaceProps) {
           </CardHeader>
           <CardContent>
             <p className="text-muted-foreground">{tool.longDescription}</p>
-            <div className="flex items-center gap-2 mt-4 text-lg font-semibold">
-              <Coins className="h-5 w-5 text-amber-500" />
-              <span>{tool.price} Credits per use</span>
-            </div>
           </CardContent>
         </Card>
       </div>
@@ -270,7 +253,7 @@ export function ExtractFromPdfInterface({ tool }: ToolInterfaceProps) {
                 </div>
 
 
-                <Button type="submit" size="lg" disabled={loadingState !== 'idle' || !selectedFile || !userProfile || !hasSufficientCredits}>
+                <Button type="submit" size="lg" disabled={loadingState !== 'idle' || !selectedFile || !userProfile}>
                     {loadingState === 'executing' ? (
                       <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -282,20 +265,6 @@ export function ExtractFromPdfInterface({ tool }: ToolInterfaceProps) {
                       </>
                     )}
                   </Button>
-                   {!hasSufficientCredits && userProfile && (
-                        <Alert variant="destructive" className="mt-4">
-                            <AlertTriangle className="h-4 w-4" />
-                            <AlertTitle>Insufficient Credits</AlertTitle>
-                            <AlertDescription>
-                                You do not have enough credits to run this tool.
-                                <Button asChild variant="link" className="p-0 h-auto ml-1">
-                                    <Link href="/checkout">
-                                        Purchase more credits.
-                                    </Link>
-                                </Button>
-                            </AlertDescription>
-                        </Alert>
-                    )}
               </form>
             </CardContent>
           </Card>
