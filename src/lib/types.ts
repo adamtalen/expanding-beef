@@ -4,6 +4,8 @@ import type { ForwardRefExoticComponent, RefAttributes } from 'react';
 import type { User as FirebaseUser } from 'firebase/auth';
 
 export type ToolCategory = 'TextGeneration' | 'ImageAnalysis' | 'CodeHelper' | 'ContentSummarization' | 'LeadGeneration' | 'DocumentProcessing';
+export type AccessLevel = 'super-admin' | 'data-admin' | 'data-manager' | 'data-user';
+export type OperationsArea = 'finance' | 'sales' | 'marketing' | 'engineering' | 'delivery';
 
 export type Tool = {
   id: string;
@@ -11,6 +13,7 @@ export type Tool = {
   description: string;
   longDescription: string;
   category: ToolCategory;
+  operations_area: OperationsArea;
   coin_cost: number; // cost in coins
   rating: number; // 1-5
   iconName: string; // Name of the lucide-react icon
@@ -29,6 +32,8 @@ export interface UserProfile {
   coins?: number;
   created_at?: string;
   updated_at?: string;
+  access_level: AccessLevel;
+  operations_area: OperationsArea[];
 }
 
 export interface User extends FirebaseUser {

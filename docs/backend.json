@@ -37,9 +37,22 @@
           "type": "string",
           "format": "date-time",
           "description": "Timestamp of when the user profile was last updated."
+        },
+        "access_level": {
+          "type": "string",
+          "description": "Defines the user's permission level within the application.",
+          "enum": ["super-admin", "data-admin", "data-manager", "data-user"]
+        },
+        "operations_area": {
+          "type": "array",
+          "description": "The operational areas the user has access to.",
+          "items": {
+            "type": "string",
+            "enum": ["finance", "sales", "marketing", "engineering", "delivery"]
+          }
         }
       },
-      "required": ["uid", "email"]
+      "required": ["uid", "email", "access_level", "operations_area"]
     },
     "Tool": {
       "title": "Tool",
@@ -74,9 +87,14 @@
         "category": {
           "type": "string",
           "description": "The category of the tool."
+        },
+        "operations_area": {
+          "type": "string",
+          "description": "The operational area this tool belongs to.",
+          "enum": ["finance", "sales", "marketing", "engineering", "delivery"]
         }
       },
-      "required": ["id", "name", "coin_cost"]
+      "required": ["id", "name", "coin_cost", "operations_area"]
     },
     "Transaction": {
       "title": "Transaction",
@@ -129,7 +147,7 @@
       "schema": {
         "$ref": "#/entities/UserProfile"
       },
-      "description": "Stores public user profile information, including coins."
+      "description": "Stores public user profile information, including coins and access levels."
     },
     "/tools/{toolId}": {
       "schema": {

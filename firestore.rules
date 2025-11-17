@@ -1,3 +1,4 @@
+
 rules_version = '2';
 
 service cloud.firestore {
@@ -11,11 +12,6 @@ service cloud.firestore {
     
     // Temporarily permissive for seeding.
     match /users/{userId}/transactions/{transactionId} {
-      allow read, write: if true;
-    }
-
-    // Temporarily permissive for seeding.
-    match /users/{userId}/payments/{paymentId} {
       allow read, write: if true;
     }
 

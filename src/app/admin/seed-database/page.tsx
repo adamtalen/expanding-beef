@@ -18,6 +18,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         description: 'Create high-quality articles and marketing copy in seconds.',
         longDescription: 'Leverage advanced AI to produce engaging, relevant, and SEO-friendly content for your blog, website, or social media. Overcome writer\'s block and scale your content strategy effortlessly.',
         category: 'TextGeneration',
+        operations_area: 'marketing',
         coin_cost: 3,
         rating: 4.8,
         iconName: 'FileText',
@@ -29,6 +30,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         description: 'Analyze images to detect objects, faces, and text.',
         longDescription: 'Unlock powerful insights from your images. Our Vision API can identify objects, read printed and handwritten text, and even understand emotional sentiment from facial expressions. Perfect for content moderation, digital asset management, and more.',
         category: 'ImageAnalysis',
+        operations_area: 'engineering',
         coin_cost: 5,
         rating: 4.6,
         iconName: 'ScanEye',
@@ -40,6 +42,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         description: 'Get AI-powered code suggestions and bug fixes.',
         longDescription: 'Supercharge your development workflow. The Code Assistant provides intelligent code completion, helps you debug complex issues, and can even translate code between different programming languages. Supports Python, JavaScript, Java, and more.',
         category: 'CodeHelper',
+        operations_area: 'engineering',
         coin_cost: 4,
         rating: 4.9,
         iconName: 'Code',
@@ -51,6 +54,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         description: 'Condense long articles and documents into key points.',
         longDescription: 'Save time and get the gist of any text in an instant. Our Text Summarizer uses natural language processing to extract the most important sentences and concepts, providing you with a concise and accurate summary.',
         category: 'ContentSummarization',
+        operations_area: 'delivery',
         coin_cost: 2,
         rating: 4.5,
         iconName: 'Bot',
@@ -62,6 +66,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         description: 'Automatically qualify leads from a LinkedIn profile.',
         longDescription: 'Provide a LinkedIn profile URL and your qualification criteria to get an AI-powered analysis of whether the lead is a good fit. Saves you time on manual research and helps you focus on the most promising prospects.',
         category: 'LeadGeneration',
+        operations_area: 'sales',
         coin_cost: 5,
         rating: 4.7,
         iconName: 'UserSearch',
@@ -74,6 +79,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         description: 'Upload a PDF to extract its text content.',
         longDescription: 'Effortlessly pull text from any PDF document. This tool is perfect for digitizing scanned documents, extracting information from reports, or making content searchable.',
         category: 'DocumentProcessing',
+        operations_area: 'finance',
         coin_cost: 5,
         rating: 4.5,
         iconName: 'FileScan',
@@ -101,24 +107,30 @@ const getToolsWithFeatures = () => {
 const usersToSeed: Omit<UserProfile, 'created_at' | 'updated_at'>[] = [
     {
         uid: 'user-tony-danza',
-        displayName: 'Tony Danza',
+        displayName: 'Tony Danza (CEO)',
         email: 'tony.danza@example.com',
         photoURL: 'https://picsum.photos/seed/tony/200/200',
         coins: 1500,
+        access_level: 'data-admin',
+        operations_area: ['finance', 'sales', 'marketing', 'engineering', 'delivery']
     },
     {
         uid: 'user-kurt-cobain',
-        displayName: 'Kurt Cobain',
+        displayName: 'Kurt Cobain (Pre-Sales Engineer)',
         email: 'kurt.cobain@example.com',
         photoURL: 'https://picsum.photos/seed/kurt/200/200',
         coins: 500,
+        access_level: 'data-user',
+        operations_area: ['sales', 'marketing', 'engineering']
     },
     {
         uid: 'user-audrey-hepburn',
-        displayName: 'Audrey Hepburn',
+        displayName: 'Audrey Hepburn (Developer)',
         email: 'audrey.hepburn@example.com',
         photoURL: 'https://picsum.photos/seed/audrey/200/200',
         coins: 10000,
+        access_level: 'super-admin',
+        operations_area: ['engineering']
     }
 ];
 
@@ -267,7 +279,7 @@ export default function SeedDatabasePage() {
                         </CardHeader>
                         <CardContent>
                              {isTransactionSuccess ? <SeedingSuccessMessage /> : <SeedingWarningMessage message="This will add new transaction records for seeded users." />}
-                        </CardContent>
+                        </Content>
                         <CardFooter>
                              <Button onClick={handleSeedTransactions} disabled={isTransactionLoading || isTransactionSuccess} size="lg" className="w-full">
                                 {isTransactionLoading ? <LoadingSpinner text="Seeding..." /> : isTransactionSuccess ? <SuccessButtonContent text="Transactions Seeded" /> : 'Seed Transactions'}
