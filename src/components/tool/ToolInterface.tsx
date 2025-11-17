@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
-import { Sparkles, Loader2, Coins } from 'lucide-react';
+import { Sparkles, Loader2, Coins, ShieldAlert } from 'lucide-react';
 import { validateToolInputs } from '@/ai/flows/validate-tool-inputs';
 import type { Tool, UserProfile } from '@/lib/types';
 import { Button } from '@/components/ui/button';
@@ -37,6 +37,30 @@ type LoadingState = 'idle' | 'validating' | 'executing';
 
 // This component acts as a router for different tool UIs.
 export default function ToolInterface({ tool }: ToolInterfaceProps) {
+  const { user } = useUser();
+  const firestore = useFirestore();
+
+  const userDocRef = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return doc(firestore, 'users', user.uid);
+  }, [firestore, user]);
+  
+  const { data: userProfile } = useDoc<UserProfile>(userDocRef);
+
+  // Authorization Check
+  if (userProfile && (!userProfile.operations_area || !userProfile.operations_area.includes(tool.operations_area))) {
+    return (
+        <Alert variant="destructive">
+            <ShieldAlert className="h-4 w-4" />
+            <AlertTitle>Access Denied</AlertTitle>
+            <AlertDescription>
+            You do not have the required permissions for the '{tool.operations_area}' operational area to use this tool.
+            Please update your profile or contact an administrator.
+            </AlertDescription>
+        </Alert>
+    );
+  }
+
   // Render a specific component for the Sales Lead Qualifier tool
   if (tool.id === 'sales-lead-qualifier') {
     return <SalesLeadQualifierInterface tool={tool} />;
