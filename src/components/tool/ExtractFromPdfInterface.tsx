@@ -3,7 +3,7 @@
 
 import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
-import { Sparkles, Loader2, FileUp, Upload, Mail, Coins } from 'lucide-react';
+import { Sparkles, Loader2, FileUp, Upload, Mail, Coins, ShieldAlert } from 'lucide-react';
 import type { Tool, UserProfile } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -14,22 +14,22 @@ import { extractFromPdf } from '@/ai/flows/extract-from-pdf-flow';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 import { Input } from '../ui/input';
 import { cn } from '@/lib/utils';
-import { useUser, useFirestore } from '@/firebase';
+import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { Label } from '../ui/label';
 import { logTransaction } from '@/services/transactions';
 import { AlertTriangle } from 'lucide-react';
+import { doc } from 'firebase/firestore';
+import { Skeleton } from '../ui/skeleton';
 
 interface ToolInterfaceProps {
   tool: Tool;
-  userProfile: UserProfile;
 }
 
 type LoadingState = 'idle' | 'executing';
 
-export function ExtractFromPdfInterface({ tool, userProfile }: ToolInterfaceProps) {
-  const { user } = useUser();
+export function ExtractFromPdfInterface({ tool }: ToolInterfaceProps) {
+  const { user, isLoading: isUserLoading } = useUser();
   const firestore = useFirestore();
-
   const [loadingState, setLoadingState] = useState<LoadingState>('idle');
   const [output, setOutput] = useState<string>('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -40,6 +40,13 @@ export function ExtractFromPdfInterface({ tool, userProfile }: ToolInterfaceProp
   const Icon = getIcon(tool.iconName);
   const { handleSubmit, setValue, formState: { errors } } = useForm();
   
+  const userDocRef = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return doc(firestore, 'users', user.uid);
+  }, [firestore, user]);
+
+  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
+
   useEffect(() => {
     if (user?.email) {
         setNotificationEmail(user.email);
@@ -100,11 +107,19 @@ export function ExtractFromPdfInterface({ tool, userProfile }: ToolInterfaceProp
   };
 
   async function onSubmit() {
-    if (!tool.webhookUrl || !firestore || !userProfile || !user) {
+    if (!process.env.TOOL_EXTRACT_FROM_PDF_WEBHOOK) {
       toast({
         variant: 'destructive',
         title: 'Configuration Error',
-        description: 'The tool is not configured correctly or user data is missing.',
+        description: 'The tool is not configured correctly on the server.',
+      });
+      return;
+    }
+    if (!firestore || !userProfile || !user) {
+      toast({
+        variant: 'destructive',
+        title: 'User Error',
+        description: 'User data is missing or not loaded.',
       });
       return;
     }
@@ -136,7 +151,6 @@ export function ExtractFromPdfInterface({ tool, userProfile }: ToolInterfaceProp
       
       const result = await extractFromPdf({
         pdfDataUri,
-        webhookUrl: tool.webhookUrl,
         userEmail: emailToSend,
         runId,
         toolName: tool.name,
@@ -163,6 +177,44 @@ export function ExtractFromPdfInterface({ tool, userProfile }: ToolInterfaceProp
     } finally {
       setLoadingState('idle');
     }
+  }
+  
+  if (isUserLoading || isProfileLoading) {
+    return (
+        <div className="grid gap-8 md:grid-cols-3">
+            <div className="md:col-span-1">
+                <Skeleton className="h-72 w-full" />
+            </div>
+            <div className="md:col-span-2">
+              <Skeleton className="h-96 w-full" />
+            </div>
+        </div>
+    );
+  }
+
+  if (!userProfile) {
+    return (
+      <Alert variant="destructive">
+          <ShieldAlert className="h-4 w-4" />
+          <AlertTitle>User Not Found</AlertTitle>
+          <AlertDescription>
+              We couldn't load your user profile. Please try logging in again.
+          </AlertDescription>
+      </Alert>
+    );
+  }
+
+  if (!userProfile.operations_area?.includes(tool.operations_area)) {
+    return (
+      <Alert variant="destructive">
+          <ShieldAlert className="h-4 w-4" />
+          <AlertTitle>Access Denied</AlertTitle>
+          <AlertDescription>
+            You do not have the required permissions for the '{tool.operations_area}' operational area to use this tool.
+            Please update your profile or contact an administrator.
+          </AlertDescription>
+      </Alert>
+    );
   }
 
   return (
@@ -194,12 +246,12 @@ export function ExtractFromPdfInterface({ tool, userProfile }: ToolInterfaceProp
       </div>
 
       <div className="md:col-span-2 space-y-8">
-        {!tool.webhookUrl ? (
+        {!process.env.NEXT_PUBLIC_TOOL_EXTRACT_FROM_PDF_WEBHOOK && !process.env.TOOL_EXTRACT_FROM_PDF_WEBHOOK ? (
            <Alert variant="destructive">
              <AlertTriangle className="h-4 w-4" />
              <AlertTitle>Configuration Error</AlertTitle>
              <AlertDescription>
-               This tool is missing its connected URL. Please contact support or an administrator.
+               This tool is missing its connected webhook URL. Please contact support or an administrator.
              </AlertDescription>
            </Alert>
         ) : (

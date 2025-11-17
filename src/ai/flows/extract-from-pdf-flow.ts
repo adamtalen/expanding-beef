@@ -25,7 +25,12 @@ const extractFromPdfFlow = ai.defineFlow(
     outputSchema: ExtractFromPdfOutputSchema,
   },
   async (input) => {
-    const { webhookUrl, pdfDataUri, userEmail, runId, toolName, timestamp } = input;
+    const webhookUrl = process.env.TOOL_EXTRACT_FROM_PDF_WEBHOOK;
+    if (!webhookUrl) {
+      throw new Error('TOOL_EXTRACT_FROM_PDF_WEBHOOK environment variable is not set.');
+    }
+
+    const { pdfDataUri, userEmail, runId, toolName, timestamp } = input;
 
     console.log(`Sending PDF data to webhook for runId: ${runId}`);
     

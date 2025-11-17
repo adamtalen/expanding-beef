@@ -25,7 +25,12 @@ const qualifyLeadFlow = ai.defineFlow(
     outputSchema: QualifyLeadOutputSchema,
   },
   async (input) => {
-    const { webhookUrl, ...dataToSend } = input;
+    const webhookUrl = process.env.TOOL_SALES_LEAD_QUALIFIER_WEBHOOK;
+    if (!webhookUrl) {
+        throw new Error('TOOL_SALES_LEAD_QUALIFIER_WEBHOOK environment variable is not set.');
+    }
+    
+    const { ...dataToSend } = input;
 
     console.log(`Sending data to webhook for runId: ${dataToSend.runId}`);
 

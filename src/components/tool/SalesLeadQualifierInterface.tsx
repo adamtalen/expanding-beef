@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
-import { Coins, Sparkles, Loader2 } from 'lucide-react';
+import { Coins, Sparkles, Loader2, ShieldAlert } from 'lucide-react';
 import type { Tool, UserProfile } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -18,13 +18,13 @@ import { getIcon } from '@/lib/get-icon';
 import { qualifyLead } from '@/ai/flows/qualify-lead-flow';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 import { AlertTriangle } from 'lucide-react';
-import { useUser, useFirestore } from '@/firebase';
+import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { logTransaction } from '@/services/transactions';
-
+import { doc } from 'firebase/firestore';
+import { Skeleton } from '../ui/skeleton';
 
 interface ToolInterfaceProps {
   tool: Tool;
-  userProfile: UserProfile;
 }
 
 const formSchema = z.object({
@@ -36,14 +36,21 @@ const formSchema = z.object({
 
 type LoadingState = 'idle' | 'executing';
 
-export function SalesLeadQualifierInterface({ tool, userProfile }: ToolInterfaceProps) {
-  const { user } = useUser();
+export function SalesLeadQualifierInterface({ tool }: ToolInterfaceProps) {
+  const { user, isLoading: isUserLoading } = useUser();
   const firestore = useFirestore();
 
   const [loadingState, setLoadingState] = useState<LoadingState>('idle');
   const [output, setOutput] = useState<string>('');
   const { toast } = useToast();
   const Icon = getIcon(tool.iconName);
+  
+  const userDocRef = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return doc(firestore, 'users', user.uid);
+  }, [firestore, user]);
+
+  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -54,11 +61,19 @@ export function SalesLeadQualifierInterface({ tool, userProfile }: ToolInterface
   });
   
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    if (!tool.webhookUrl || !firestore || !userProfile || !user) {
+    if (!process.env.TOOL_SALES_LEAD_QUALIFIER_WEBHOOK) {
       toast({
         variant: 'destructive',
         title: 'Configuration Error',
-        description: 'The tool is not configured correctly or user data is missing.',
+        description: 'The tool is not configured correctly on the server.',
+      });
+      return;
+    }
+    if (!firestore || !userProfile || !user) {
+      toast({
+        variant: 'destructive',
+        title: 'User Error',
+        description: 'User data is missing or not loaded.',
       });
       return;
     }
@@ -73,7 +88,6 @@ export function SalesLeadQualifierInterface({ tool, userProfile }: ToolInterface
       
       const result = await qualifyLead({
         ...values,
-        webhookUrl: tool.webhookUrl,
         runId,
         toolName: tool.name,
         timestamp,
@@ -98,6 +112,44 @@ export function SalesLeadQualifierInterface({ tool, userProfile }: ToolInterface
     } finally {
       setLoadingState('idle');
     }
+  }
+
+  if (isUserLoading || isProfileLoading) {
+    return (
+        <div className="grid gap-8 md:grid-cols-3">
+            <div className="md:col-span-1">
+                <Skeleton className="h-72 w-full" />
+            </div>
+            <div className="md:col-span-2">
+              <Skeleton className="h-96 w-full" />
+            </div>
+        </div>
+    );
+  }
+
+  if (!userProfile) {
+      return (
+        <Alert variant="destructive">
+            <ShieldAlert className="h-4 w-4" />
+            <AlertTitle>User Not Found</AlertTitle>
+            <AlertDescription>
+                We couldn't load your user profile. Please try logging in again.
+            </AlertDescription>
+        </Alert>
+      );
+  }
+
+  if (!userProfile.operations_area?.includes(tool.operations_area)) {
+    return (
+        <Alert variant="destructive">
+            <ShieldAlert className="h-4 w-4" />
+            <AlertTitle>Access Denied</AlertTitle>
+            <AlertDescription>
+              You do not have the required permissions for the '{tool.operations_area}' operational area to use this tool.
+              Please update your profile or contact an administrator.
+            </AlertDescription>
+        </Alert>
+    );
   }
 
 
@@ -130,12 +182,12 @@ export function SalesLeadQualifierInterface({ tool, userProfile }: ToolInterface
       </div>
 
       <div className="md:col-span-2 space-y-8">
-        {!tool.webhookUrl ? (
+        {!process.env.NEXT_PUBLIC_TOOL_SALES_LEAD_QUALIFIER_WEBHOOK && !process.env.TOOL_SALES_LEAD_QUALIFIER_WEBHOOK ? (
            <Alert variant="destructive">
              <AlertTriangle className="h-4 w-4" />
              <AlertTitle>Configuration Error</AlertTitle>
              <AlertDescription>
-               This tool is missing its Connected URL. Please contact support or an administrator.
+               This tool is missing its connected webhook URL. Please contact support or an administrator.
              </AlertDescription>
            </Alert>
         ) : (

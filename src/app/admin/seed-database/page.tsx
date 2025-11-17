@@ -14,7 +14,7 @@ import Footer from '@/components/layout/Footer';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
-const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
+const toolsToSeed: Omit<Tool, 'id' | 'is_featured' | 'webhookUrl'>[] = [
     {
         name: 'AI Content Generator',
         description: 'Create high-quality articles and marketing copy in seconds.',
@@ -78,7 +78,6 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         iconName: 'UserSearch',
         apiDetails: 'API requires a LinkedIn profile URL (string) and qualification criteria (string).',
         placeholder: 'e.g., "Must be a decision-maker in a tech company with over 50 employees."',
-        webhookUrl: 'https://n8nserver.wbcpartners.com/webhook-test/2541f12e-f167-4334-a718-065cf18ab461',
         creator: 'CompanyAI',
     },
     {
@@ -92,19 +91,22 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         iconName: 'FileScan',
         apiDetails: 'API requires a PDF file upload. Returns the extracted text.',
         placeholder: 'Upload your PDF file.',
-        webhookUrl: 'https://n8nserver.wbcpartners.com/webhook-test/296e93e8-111a-41aa-b685-6a7406206147',
         creator: 'CompanyAI',
     }
 ];
 
 // Function to add 'is_featured' to a random subset of tools
-const getToolsWithFeatures = (): (Omit<Tool, 'id'> & { id: string })[] => {
+const getToolsWithFeatures = (): (Omit<Tool, 'id' | 'webhookUrl'> & { id: string })[] => {
     const tools = [...toolsToSeed];
     const featuredIndices = new Set<number>();
-    while (featuredIndices.size < 3 && featuredIndices.size < tools.length) {
+    const numFeatured = 3; 
+
+    // Ensure we don't try to feature more tools than available
+    while (featuredIndices.size < numFeatured && featuredIndices.size < tools.length) {
         const randomIndex = Math.floor(Math.random() * tools.length);
         featuredIndices.add(randomIndex);
     }
+    
     return tools.map((tool, index) => ({
         ...tool,
         id: tool.name.toLowerCase().replace(/\s+/g, '-'),
@@ -144,8 +146,8 @@ const usersToSeed: Omit<UserProfile, 'created_at' | 'updated_at'>[] = [
         uid: 'A8MS9C31wPV7ZONh7ilqdvCL5cb2',
         displayName: 'InternalAI User',
         email: 'adam_os@hotmail.com',
-        photoURL: 'https://picsum.photos/seed/A8MS9C31wPV7ZONh7ilqdvCL5cb2/200/200',
-        coins: 0,
+        photoURL: null,
+        coins: 2000,
         access_level: 'super-admin',
         operations_area: ['finance', 'sales', 'marketing', 'engineering', 'delivery']
     }
@@ -169,10 +171,11 @@ export default function SeedDatabasePage() {
     const [isUserSuccess, setIsUserSuccess] = useState(false);
     const [isTransactionLoading, setIsTransactionLoading] = useState(false);
     const [isTransactionSuccess, setIsTransactionSuccess] = useState(false);
-    const [toolsToSeedWithFeatures, setToolsToSeedWithFeatures] = useState<(Omit<Tool, 'id'> & { id: string })[]>([]);
+    const [toolsToSeedWithFeatures, setToolsToSeedWithFeatures] = useState<(Omit<Tool, 'id' | 'webhookUrl'> & { id: string })[]>([]);
 
     useEffect(() => {
-        // Run this on the client after hydration to avoid server/client mismatch
+        // Wrap the random tool selection in useEffect to prevent hydration mismatch.
+        // This ensures the random selection only happens on the client-side.
         setToolsToSeedWithFeatures(getToolsWithFeatures());
     }, []);
 
@@ -225,7 +228,15 @@ export default function SeedDatabasePage() {
         const now = new Date().toISOString();
         const promises = usersToSeed.map((userData) => {
             const docRef = doc(firestore, 'users', userData.uid);
-            const userWithTimestamps: UserProfile = { ...userData, created_at: now, updated_at: now };
+            const userWithTimestamps: UserProfile = { 
+                ...userData, 
+                created_at: now, 
+                updated_at: now 
+            };
+            if(userData.uid === 'A8MS9C31wPV7ZONh7ilqdvCL5cb2') {
+                userWithTimestamps.created_at = "2025-11-17T08:47:45.386Z";
+                userWithTimestamps.updated_at = "2025-11-17T08:47:45.386Z";
+            }
             return setDoc(docRef, userWithTimestamps, { merge: true }).catch(serverError => {
                 const permissionError = new FirestorePermissionError({
                     path: docRef.path,
