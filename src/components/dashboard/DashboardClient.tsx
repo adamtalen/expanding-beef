@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -54,9 +53,8 @@ export default function DashboardClient() {
   const filteredTools = useMemo(() => {
     if (!tools) return [];
     
-    const nonFeaturedTools = tools.filter(tool => !tool.is_featured);
-    
-    return nonFeaturedTools.filter((tool) => {
+    // Always filter from the complete list of tools.
+    return tools.filter((tool) => {
       const matchesSearch = tool.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
                             tool.description.toLowerCase().includes(searchTerm.toLowerCase());
       const matchesCategory = selectedCategory === 'all' || tool.category === selectedCategory;
@@ -70,6 +68,8 @@ export default function DashboardClient() {
   }
 
   const showClearButton = searchTerm || selectedCategory !== 'all';
+  
+  const isFiltered = searchTerm || selectedCategory !== 'all';
 
   return (
     <>
@@ -137,8 +137,8 @@ export default function DashboardClient() {
           </div>
         ) : (
           <>
-            {/* Featured Tools Section */}
-            {featuredTools.length > 0 && selectedCategory === 'all' && !searchTerm && (
+            {/* Featured Tools Section - only shown when no filters are active */}
+            {!isFiltered && featuredTools.length > 0 && (
               <div className="space-y-4">
                 <div className="flex items-center gap-2">
                     <Star className="h-6 w-6 text-amber-500" />
@@ -153,16 +153,26 @@ export default function DashboardClient() {
               </div>
             )}
 
-            {/* All Tools Section */}
+            {/* Main Tools Section */}
             <div>
                 <h2 className="text-2xl font-bold font-headline text-foreground mb-4">
-                  {selectedCategory === 'all' ? 'All Tools' : formatCategoryName(selectedCategory)}
+                  {isFiltered 
+                    ? selectedCategory === 'all' ? 'Search Results' : `Results in ${formatCategoryName(selectedCategory)}`
+                    : 'All Tools'
+                  }
                 </h2>
                 {filteredTools.length > 0 ? (
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {filteredTools.map((tool) => (
-                      <ToolCard key={tool.id} tool={tool} />
-                    ))}
+                    {/* Render only non-featured tools if no filter is active */}
+                    {isFiltered ? (
+                        filteredTools.map((tool) => (
+                          <ToolCard key={tool.id} tool={tool} />
+                        ))
+                    ) : (
+                        tools?.filter(tool => !tool.is_featured).map((tool) => (
+                          <ToolCard key={tool.id} tool={tool} />
+                        ))
+                    )}
                   </div>
                 ) : (
                   <div className="text-center py-16 border-2 border-dashed rounded-lg flex flex-col items-center justify-center">
