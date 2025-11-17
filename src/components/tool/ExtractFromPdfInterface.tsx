@@ -161,7 +161,9 @@ export function ExtractFromPdfInterface({ tool }: ToolInterfaceProps) {
 
       setOutput(result);
       // Update the transaction with the output
-      await logTransaction(firestore, userProfile, tool, inputs, result);
+      if (runId) {
+        await logTransaction(firestore, userProfile, tool, inputs, result, runId);
+      }
 
       toast({
         title: 'Extraction Successful',

@@ -17,9 +17,10 @@ import { Badge } from '../ui/badge';
 import { getIcon } from '@/lib/get-icon';
 import { SalesLeadQualifierInterface } from './SalesLeadQualifierInterface';
 import { ExtractFromPdfInterface } from './ExtractFromPdfInterface';
-import { useUser, useFirestore, useDoc } from '@/firebase';
+import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { logTransaction } from '@/services/transactions';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
+import { doc } from 'firebase/firestore';
 
 
 interface ToolInterfaceProps {
@@ -57,7 +58,13 @@ export default function ToolInterface({ tool }: ToolInterfaceProps) {
 function DefaultToolInterface({ tool, Icon }: { tool: Tool, Icon: React.ElementType | null }) {
   const { user } = useUser();
   const firestore = useFirestore();
-  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(user ? `users/${user.uid}` : null);
+
+  const userDocRef = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return doc(firestore, 'users', user.uid);
+  }, [firestore, user]);
+
+  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
   const [loadingState, setLoadingState] = useState<LoadingState>('idle');
   const [output, setOutput] = useState<string>('');
   const { toast } = useToast();
@@ -125,7 +132,9 @@ function DefaultToolInterface({ tool, Icon }: { tool: Tool, Icon: React.ElementT
       setOutput(mockOutput);
       
       // Update transaction with output
-      await logTransaction(firestore, userProfile, tool, values, { output: mockOutput });
+      if (runId) {
+        await logTransaction(firestore, userProfile, tool, values, { output: mockOutput }, runId);
+      }
 
 
       toast({

@@ -96,7 +96,9 @@ export function SalesLeadQualifierInterface({ tool }: ToolInterfaceProps) {
       });
 
       setOutput(result);
-      await logTransaction(firestore, userProfile, tool, values, result);
+      if (runId) {
+        await logTransaction(firestore, userProfile, tool, values, result, runId);
+      }
 
       toast({
         title: 'Execution Successful',
