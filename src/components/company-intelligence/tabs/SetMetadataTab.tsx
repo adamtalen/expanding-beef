@@ -3,10 +3,13 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import { useCollection, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, query, where, doc } from 'firebase/firestore';
+import { collection, query, where, doc, updateDoc } from 'firebase/firestore';
 import type { UserProfile, OperationsArea, CompanyIntelligenceStore } from "@/lib/types";
 import { ALL_OPERATIONS_AREAS } from '@/lib/types';
 import { cn } from "@/lib/utils";
+import { useToast } from '@/hooks/use-toast';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from '@/components/ui/button';
@@ -15,11 +18,10 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
-import { PlusCircle, Trash2, Server, Info } from 'lucide-react';
+import { PlusCircle, Trash2, Server, Info, Loader2, Save } from 'lucide-react';
 
 interface TabProps {
   userProfile: UserProfile;
@@ -44,11 +46,13 @@ export interface UploadSchema {
 
 export default function SetMetadataTab({ userProfile }: TabProps) {
   const firestore = useFirestore();
+  const { toast } = useToast();
   const [selectedArea, setSelectedArea] = useState<OperationsArea | ''>('');
   const [selectedFilestoreId, setSelectedFilestoreId] = useState<string | null>(null);
 
   const [metadataFields, setMetadataFields] = useState<string[]>([]);
   const [newFieldName, setNewFieldName] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
   
   const defaultGuardrails: GuardrailState = {
       jailbreak: false,
@@ -113,8 +117,51 @@ export default function SetMetadataTab({ userProfile }: TabProps) {
   const handleGuardrailChange = (key: keyof GuardrailState, value: boolean | string) => {
       setGuardrails(prev => ({...prev, [key]: value}));
   };
+
+  const handleUpdateFilestore = async () => {
+    if (!filestoreDocRef) {
+        toast({ variant: 'destructive', title: 'Error', description: 'No filestore selected.' });
+        return;
+    }
+    
+    setIsSaving(true);
+    
+    const uploadSchema: UploadSchema = {
+        metadataFields,
+        guardrails,
+    };
+
+    try {
+        await updateDoc(filestoreDocRef, { upload_schema: uploadSchema, updated_at: new Date().toISOString() })
+          .catch(serverError => {
+            const permissionError = new FirestorePermissionError({
+                path: filestoreDocRef.path,
+                operation: 'update',
+                requestResourceData: { upload_schema: uploadSchema },
+            });
+            errorEmitter.emit('permission-error', permissionError);
+            throw permissionError;
+        });
+
+        toast({
+            title: 'Success!',
+            description: `Schema for "${selectedFilestore?.name}" has been updated.`,
+        });
+
+    } catch (error: any) {
+         if (error.name !== 'FirebaseError') {
+            toast({
+                variant: 'destructive',
+                title: 'Error Saving Schema',
+                description: error.message || 'An unexpected error occurred.',
+            });
+        }
+    } finally {
+        setIsSaving(false);
+    }
+  };
   
-  const isConfigDisabled = !selectedFilestoreId || isLoadingSelectedFilestore;
+  const isConfigDisabled = !selectedFilestoreId || isLoadingSelectedFilestore || isSaving;
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
@@ -154,7 +201,7 @@ export default function SetMetadataTab({ userProfile }: TabProps) {
                                                 "flex items-center space-x-3 p-2 rounded-md transition-colors cursor-pointer",
                                                 selectedFilestoreId === store.id ? "bg-primary/10 border-primary/50 border" : "hover:bg-muted"
                                             )}
-                                            onClick={() => setSelectedFilestoreId(store.id)}
+                                            onClick={() => setSelectedFilestoreId(store.id === selectedFilestoreId ? null : store.id)}
                                         >
                                             <div className="flex-1">
                                                 <Label htmlFor={store.id} className="font-semibold cursor-pointer">{store.name}</Label>
@@ -295,8 +342,9 @@ export default function SetMetadataTab({ userProfile }: TabProps) {
                 </CardContent>
             </Card>
             <div className="flex justify-end">
-                <Button size="lg" disabled={isConfigDisabled}>
-                    Update Filestore with Metadata
+                <Button size="lg" disabled={isConfigDisabled} onClick={handleUpdateFilestore}>
+                    {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                    {isSaving ? 'Updating...' : 'Update Filestore'}
                 </Button>
             </div>
         </div>
