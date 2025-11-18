@@ -104,7 +104,7 @@ export default function ProfilePage() {
   };
 
   const handlePhotoUpdate = async () => {
-    if (!user || !firestore) return;
+    if (!user || !firestore || !storage) return;
 
     setIsUploading(true);
     let photoURL = newPhotoUrl;
@@ -305,3 +305,5 @@ export default function ProfilePage() {
     </div>
   );
 }
+
+    
