@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -19,7 +18,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { Badge } from '@/components/ui/badge';
-import { Mail, Send, CheckCircle } from 'lucide-react';
+import { Mail, Send, CheckCircle, ChevronsUpDown, Check } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '../ui/command';
 
 interface ToolInterfaceProps {
   tool: Tool;
@@ -33,18 +34,20 @@ const triggerOptions = [
     'SMS', 
     'WhatsApp Text', 
     'WhatsApp Voice', 
-    'Data Updated in System'
+    'Data updated in a current system',
+    'Other'
 ];
 
 export function LeadQualificationRequestInterface({ tool, userProfile }: ToolInterfaceProps) {
     const { toast } = useToast();
     const Icon = getIcon(tool.iconName);
     const [isSubmitted, setIsSubmitted] = useState(false);
+    const [triggersOpen, setTriggersOpen] = useState(false);
 
     const form = useForm({
         defaultValues: {
             operations_area: userProfile.operations_area[0] || '',
-            trigger: '',
+            triggers: [] as string[],
             process_flow: '',
             email: userProfile.email || '',
         }
@@ -53,7 +56,7 @@ export function LeadQualificationRequestInterface({ tool, userProfile }: ToolInt
     useEffect(() => {
         form.reset({
              operations_area: userProfile.operations_area[0] || '',
-            trigger: '',
+            triggers: [],
             process_flow: '',
             email: userProfile.email || '',
         });
@@ -68,6 +71,8 @@ export function LeadQualificationRequestInterface({ tool, userProfile }: ToolInt
         });
         setIsSubmitted(true);
     };
+
+    const selectedTriggers = form.watch('triggers') || [];
 
     return (
         <div className="grid gap-8 md:grid-cols-3">
@@ -145,18 +150,46 @@ export function LeadQualificationRequestInterface({ tool, userProfile }: ToolInt
                                 />
                                 <FormField
                                     control={form.control}
-                                    name="trigger"
+                                    name="triggers"
                                     render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Trigger Input</FormLabel>
-                                            <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                                <FormControl>
-                                                    <SelectTrigger><SelectValue placeholder="Select a trigger..." /></SelectTrigger>
-                                                </FormControl>
-                                                <SelectContent>
-                                                    {triggerOptions.map(opt => <SelectItem key={opt} value={opt}>{opt}</SelectItem>)}
-                                                </SelectContent>
-                                            </Select>
+                                        <FormItem className="flex flex-col">
+                                            <FormLabel>Where do the leads come from?</FormLabel>
+                                            <Popover open={triggersOpen} onOpenChange={setTriggersOpen}>
+                                                <PopoverTrigger asChild>
+                                                    <Button variant="outline" role="combobox" className="w-full justify-between h-auto">
+                                                        <div className="flex gap-1 flex-wrap">
+                                                            {selectedTriggers.length > 0 ? selectedTriggers.map(item => (
+                                                                <Badge variant="secondary" key={item}>{item}</Badge>
+                                                            )) : "Select lead sources..."}
+                                                        </div>
+                                                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                                    </Button>
+                                                </PopoverTrigger>
+                                                <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                                                    <Command>
+                                                        <CommandInput placeholder="Search sources..." />
+                                                        <CommandList>
+                                                            <CommandEmpty>No source found.</CommandEmpty>
+                                                            <CommandGroup>
+                                                                {triggerOptions.map((option) => (
+                                                                    <CommandItem
+                                                                        key={option}
+                                                                        onSelect={() => {
+                                                                            const newValues = selectedTriggers.includes(option)
+                                                                                ? selectedTriggers.filter(v => v !== option)
+                                                                                : [...selectedTriggers, option];
+                                                                            form.setValue('triggers', newValues);
+                                                                        }}
+                                                                    >
+                                                                        <Check className={cn("mr-2 h-4 w-4", selectedTriggers.includes(option) ? "opacity-100" : "opacity-0")} />
+                                                                        {option}
+                                                                    </CommandItem>
+                                                                ))}
+                                                            </CommandGroup>
+                                                        </CommandList>
+                                                    </Command>
+                                                </PopoverContent>
+                                            </Popover>
                                             <FormMessage />
                                         </FormItem>
                                     )}
