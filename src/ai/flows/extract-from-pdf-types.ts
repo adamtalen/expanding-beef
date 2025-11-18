@@ -1,4 +1,3 @@
-
 /**
  * @fileOverview Defines the types and schemas for the Extract from PDF flow.
  *
@@ -12,6 +11,7 @@ import {z} from 'genkit';
 
 export const ExtractFromPdfInputSchema = z.object({
   pdfDataUri: z.string().describe("A PDF file encoded as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:application/pdf;base64,<encoded_data>'."),
+  action: z.enum(['extract', 'summarize', 'both']).describe("The action to perform on the PDF. 'extract' for full text, 'summarize' for a summary, or 'both'."),
   userEmail: z.string().email().optional().describe('The email of the user to notify.'),
   runId: z.string().describe('The unique ID for this tool run.'),
   toolName: z.string().describe('The name of the tool being run.'),

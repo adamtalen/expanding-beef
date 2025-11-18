@@ -30,9 +30,9 @@ const extractFromPdfFlow = ai.defineFlow(
       throw new Error('TOOL_EXTRACT_FROM_PDF_WEBHOOK environment variable is not set.');
     }
 
-    const { pdfDataUri, userEmail, runId, toolName, timestamp } = input;
+    const { pdfDataUri, userEmail, runId, toolName, timestamp, action } = input;
 
-    console.log(`Sending PDF data to webhook for runId: ${runId}`);
+    console.log(`Sending PDF data to webhook for runId: ${runId} with action: ${action}`);
     
     // Extract only the Base64 part of the data URI.
     const base64Data = pdfDataUri.split(',')[1];
@@ -47,6 +47,7 @@ const extractFromPdfFlow = ai.defineFlow(
     const formData = new FormData();
     // The 'file' field is what n8n will typically look for a file in
     formData.append('file', new Blob([pdfBuffer], { type: 'application/pdf' }), 'document.pdf');
+    if (action) formData.append('action', action);
     if (userEmail) formData.append('email', userEmail);
     if (runId) formData.append('run_id', runId);
     if (toolName) formData.append('tool_name', toolName);

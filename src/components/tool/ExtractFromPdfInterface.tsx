@@ -21,6 +21,7 @@ import { doc } from 'firebase/firestore';
 import { Skeleton } from '../ui/skeleton';
 import { getOperationIcon } from '@/lib/get-operation-icon';
 import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from '../ui/tooltip';
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '../ui/select';
 
 interface ToolInterfaceProps {
   tool: Tool;
@@ -28,6 +29,7 @@ interface ToolInterfaceProps {
 }
 
 type LoadingState = 'idle' | 'executing';
+type ActionType = 'extract' | 'summarize' | 'both';
 
 export function ExtractFromPdfInterface({ tool, userProfile }: ToolInterfaceProps) {
   const { user } = useUser();
@@ -38,6 +40,7 @@ export function ExtractFromPdfInterface({ tool, userProfile }: ToolInterfaceProp
   const [fileName, setFileName] = useState('');
   const [isDragging, setIsDragging] = useState(false);
   const [notificationEmail, setNotificationEmail] = useState('');
+  const [selectedAction, setSelectedAction] = useState<ActionType>('extract');
   const { toast } = useToast();
   const Icon = getIcon(tool.iconName);
   const { handleSubmit, setValue, formState: { errors } } = useForm();
@@ -131,6 +134,7 @@ export function ExtractFromPdfInterface({ tool, userProfile }: ToolInterfaceProp
       const inputs = {
           fileName: selectedFile.name,
           notificationEmail: emailToSend,
+          action: selectedAction,
       };
 
       // Log the transaction, get the runId, and add coins
@@ -138,6 +142,7 @@ export function ExtractFromPdfInterface({ tool, userProfile }: ToolInterfaceProp
       
       const result = await extractFromPdf({
         pdfDataUri,
+        action: selectedAction,
         userEmail: emailToSend,
         runId,
         toolName: tool.name,
@@ -258,6 +263,21 @@ export function ExtractFromPdfInterface({ tool, userProfile }: ToolInterfaceProp
                     </div>
                     {errors.pdfFile && <p className="text-sm font-medium text-destructive">{errors.pdfFile.message as string}</p>}
                 </div>
+                
+                <div className="space-y-2">
+                    <Label htmlFor="action-select">Action</Label>
+                    <Select onValueChange={(value: ActionType) => setSelectedAction(value)} value={selectedAction}>
+                        <SelectTrigger id="action-select">
+                            <SelectValue placeholder="Select an action..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="extract">Extract all text</SelectItem>
+                            <SelectItem value="summarize">Generate a summary from the PDF text</SelectItem>
+                            <SelectItem value="both">Please provide both</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
+
 
                 <div className="space-y-2">
                     <Label htmlFor="notification-email" className="font-medium">
