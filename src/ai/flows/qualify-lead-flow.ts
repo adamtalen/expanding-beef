@@ -30,16 +30,14 @@ const qualifyLeadFlow = ai.defineFlow(
         throw new Error('TOOL_SALES_LEAD_QUALIFIER_WEBHOOK environment variable is not set.');
     }
     
-    const { ...dataToSend } = input;
-
-    console.log(`Sending data to webhook for runId: ${dataToSend.runId}`);
+    console.log(`Sending data to webhook for runId: ${input.runId}`);
 
     const response = await fetch(webhookUrl, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify(dataToSend),
+      body: JSON.stringify(input),
     });
 
     if (!response.ok) {
@@ -48,7 +46,6 @@ const qualifyLeadFlow = ai.defineFlow(
       throw new Error(`Webhook failed with status ${response.status}: ${errorText}`);
     }
 
-    // n8n can return different content types, handle text as a safe default
     const responseData = await response.text();
     
     // Check if the response is JSON and try to parse it prettily

@@ -30,16 +30,14 @@ const genericWebhookFlow = ai.defineFlow(
         throw new Error('GENERIC_WEBHOOK_URL environment variable is not set.');
     }
     
-    const { ...dataToSend } = input;
-
-    console.log(`Sending data to generic webhook for runId: ${dataToSend.runId}`);
+    console.log(`Sending data to generic webhook for runId: ${input.runId}`);
 
     const response = await fetch(webhookUrl, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify(dataToSend),
+      body: JSON.stringify(input),
     });
 
     if (!response.ok) {
@@ -58,5 +56,3 @@ const genericWebhookFlow = ai.defineFlow(
     }
   }
 );
-
-    
