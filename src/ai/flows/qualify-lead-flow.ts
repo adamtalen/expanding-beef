@@ -32,6 +32,7 @@ const qualifyLeadFlow = ai.defineFlow(
     
     console.log(`Sending data to webhook for runId: ${input.runId}`);
 
+    // The input can now contain multiple URLs, so we send the whole input object.
     const response = await fetch(webhookUrl, {
       method: 'POST',
       headers: {

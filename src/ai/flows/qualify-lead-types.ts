@@ -11,8 +11,8 @@
 import {z} from 'genkit';
 
 export const QualifyLeadInputSchema = z.object({
-  linkedinUrl: z.string().url().describe('The URL of the LinkedIn profile.'),
-  criteria: z.string().describe('The criteria for qualifying the lead.'),
+  linkedinUrls: z.array(z.string().url()).describe('An array of LinkedIn profile URLs.'),
+  criteria: z.string().describe('The criteria for qualifying the leads.'),
   runId: z.string().describe('The unique ID for this tool run.'),
   toolName: z.string().describe('The name of the tool being run.'),
   timestamp: z.string().datetime().describe('The ISO 8601 timestamp of when the run was initiated.'),

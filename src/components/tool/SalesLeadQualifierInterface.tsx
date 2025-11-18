@@ -1,11 +1,10 @@
-
 'use client';
 
 import { useState } from 'react';
+import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
 import * as z from 'zod';
-import { Coins, Sparkles, Loader2, ShieldAlert } from 'lucide-react';
+import { Coins, Sparkles, Loader2, PlusCircle, Trash2, FileUp, Upload } from 'lucide-react';
 import type { Tool, UserProfile } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -16,13 +15,12 @@ import { useToast } from '@/hooks/use-toast';
 import { Badge } from '../ui/badge';
 import { getIcon } from '@/lib/get-icon';
 import { qualifyLead } from '@/ai/flows/qualify-lead-flow';
-import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
-import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { useUser, useFirestore } from '@/firebase';
 import { logTransaction } from '@/services/transactions';
-import { doc } from 'firebase/firestore';
-import { Skeleton } from '../ui/skeleton';
 import { getOperationIcon } from '@/lib/get-operation-icon';
 import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from '../ui/tooltip';
+import { cn } from '@/lib/utils';
+import { Alert, AlertTitle, AlertDescription } from '../ui/alert';
 
 interface ToolInterfaceProps {
   tool: Tool;
@@ -30,7 +28,7 @@ interface ToolInterfaceProps {
 }
 
 const formSchema = z.object({
-  linkedinUrl: z.string().url({ message: 'Please enter a valid LinkedIn URL.' }),
+  linkedinUrls: z.array(z.object({ value: z.string().url({ message: 'Please enter a valid LinkedIn URL.' }) })).optional(),
   criteria: z.string().min(10, {
     message: 'Qualification criteria must be at least 10 characters.',
   }),
@@ -44,24 +42,102 @@ export function SalesLeadQualifierInterface({ tool, userProfile }: ToolInterface
 
   const [loadingState, setLoadingState] = useState<LoadingState>('idle');
   const [output, setOutput] = useState<string>('');
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [fileName, setFileName] = useState('');
+  const [isDragging, setIsDragging] = useState(false);
   const { toast } = useToast();
   const Icon = getIcon(tool.iconName);
   
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      linkedinUrl: '',
+      linkedinUrls: [{ value: '' }],
       criteria: '',
     },
   });
-  
+
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: "linkedinUrls",
+  });
+
+  const processFile = (file: File | undefined | null) => {
+    if (file) {
+      if (file.type !== 'text/csv') {
+        toast({
+          variant: 'destructive',
+          title: 'Invalid File Type',
+          description: 'Please select a CSV file.',
+        });
+        return;
+      }
+      setSelectedFile(file);
+      setFileName(file.name);
+    }
+  };
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    processFile(event.target.files?.[0]);
+  };
+
+  const handleDragEnter = (e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); e.stopPropagation(); setIsDragging(true); };
+  const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); e.stopPropagation(); setIsDragging(false); };
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); e.stopPropagation(); };
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    processFile(e.dataTransfer.files?.[0]);
+  };
+
+  const parseCsv = (file: File): Promise<string[]> => {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            const text = event.target?.result as string;
+            const rows = text.split(/\r?\n/);
+            const header = rows[0].split(',').map(h => h.trim());
+            const profileIndex = header.indexOf('LinkinProfile');
+
+            if (profileIndex === -1) {
+                return reject(new Error('CSV must have a column named "LinkinProfile".'));
+            }
+
+            const urls = rows.slice(1)
+                .map(row => row.split(',')[profileIndex]?.trim())
+                .filter(url => url); // Filter out empty or undefined URLs
+            resolve(urls);
+        };
+        reader.onerror = () => {
+            reject(new Error('Failed to read the file.'));
+        };
+        reader.readAsText(file);
+    });
+  };
+
   async function onSubmit(values: z.infer<typeof formSchema>) {
     if (!firestore || !userProfile || !user) {
-      toast({
-        variant: 'destructive',
-        title: 'User Error',
-        description: 'User data is missing or not loaded.',
-      });
+      toast({ variant: 'destructive', title: 'User Error', description: 'User data is missing.' });
+      return;
+    }
+
+    let urls: string[] = values.linkedinUrls?.map(item => item.value).filter(Boolean) || [];
+
+    if (selectedFile) {
+        try {
+            const csvUrls = await parseCsv(selectedFile);
+            urls = [...urls, ...csvUrls];
+        } catch (error: any) {
+            toast({ variant: 'destructive', title: 'CSV Error', description: error.message });
+            return;
+        }
+    }
+    
+    // Remove duplicates
+    urls = [...new Set(urls)];
+
+    if (urls.length === 0) {
+      toast({ variant: 'destructive', title: 'No Input Provided', description: 'Please provide at least one LinkedIn URL or upload a CSV file.' });
       return;
     }
 
@@ -69,12 +145,13 @@ export function SalesLeadQualifierInterface({ tool, userProfile }: ToolInterface
     setOutput('');
 
     let runId;
+    const submissionData = { linkedinUrls: urls, criteria: values.criteria };
     try {
       const timestamp = new Date().toISOString();
-      runId = await logTransaction(firestore, userProfile, tool, values, {});
+      runId = await logTransaction(firestore, userProfile, tool, submissionData, {});
       
       const result = await qualifyLead({
-        ...values,
+        ...submissionData,
         runId,
         toolName: tool.name,
         timestamp,
@@ -82,20 +159,16 @@ export function SalesLeadQualifierInterface({ tool, userProfile }: ToolInterface
 
       setOutput(result);
       if (runId) {
-        await logTransaction(firestore, userProfile, tool, values, result, runId);
+        await logTransaction(firestore, userProfile, tool, submissionData, result, runId);
       }
 
       toast({
         title: 'Execution Successful',
-        description: `You earned ${tool.coin_cost} coins!`,
+        description: `You earned ${tool.coin_cost} coins for qualifying ${urls.length} lead(s)!`,
       });
     } catch (error: any) {
       console.error('An error occurred:', error);
-      toast({
-        variant: 'destructive',
-        title: 'An Error Occurred',
-        description: error.message || 'Something went wrong. Please check the console for details.',
-      });
+      toast({ variant: 'destructive', title: 'An Error Occurred', description: error.message || 'Something went wrong.' });
     } finally {
       setLoadingState('idle');
     }
@@ -152,24 +225,66 @@ export function SalesLeadQualifierInterface({ tool, userProfile }: ToolInterface
         <Card>
           <CardHeader>
             <CardTitle className="font-headline">Tool Interface</CardTitle>
-            <CardDescription>Provide the lead details below to run the qualification.</CardDescription>
+            <CardDescription>Provide lead details manually or via CSV to run the qualification.</CardDescription>
           </CardHeader>
           <CardContent>
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                <FormField
-                  control={form.control}
-                  name="linkedinUrl"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>LinkedIn Profile URL</FormLabel>
-                      <FormControl>
-                        <Input placeholder="https://www.linkedin.com/in/username" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                
+                {/* Multiple URL Inputs */}
+                <div className="space-y-4">
+                  <FormLabel>LinkedIn Profile URLs</FormLabel>
+                  {fields.map((field, index) => (
+                    <FormField
+                      key={field.id}
+                      control={form.control}
+                      name={`linkedinUrls.${index}.value`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <div className="flex items-center gap-2">
+                            <FormControl>
+                              <Input placeholder="https://www.linkedin.com/in/username" {...field} />
+                            </FormControl>
+                            <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} disabled={fields.length <= 1}>
+                              <Trash2 className="h-4 w-4 text-destructive" />
+                            </Button>
+                          </div>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  ))}
+                  <Button type="button" variant="outline" size="sm" onClick={() => append({ value: "" })}>
+                    <PlusCircle className="mr-2 h-4 w-4" /> Add URL
+                  </Button>
+                </div>
+                
+                {/* CSV Upload */}
+                <div className="space-y-2">
+                    <Label htmlFor="csv-upload" className="font-medium">Or Upload CSV</Label>
+                     <div
+                        onDragEnter={handleDragEnter} onDragLeave={handleDragLeave}
+                        onDragOver={handleDragOver} onDrop={handleDrop}
+                        className={cn("border-2 border-dashed rounded-lg p-6 flex flex-col items-center justify-center text-center transition-colors",
+                            isDragging ? "border-primary bg-primary/10" : "border-input bg-background hover:border-primary/50")}>
+                        <Upload className={cn("h-10 w-10 mb-3", isDragging ? "text-primary" : "text-muted-foreground")} />
+                        <p className="font-semibold mb-2">Drag & drop your CSV here</p>
+                        <p className="text-muted-foreground text-sm mb-3">or</p>
+                        <Button asChild variant="outline" size="sm">
+                            <label htmlFor="csv-upload" className="cursor-pointer">
+                                <FileUp className="mr-2 h-4 w-4" />Choose File
+                            </label>
+                        </Button>
+                        <Input id="csv-upload" type="file" className="hidden" accept=".csv" onChange={handleFileChange} />
+                         {fileName && <p className="text-sm text-muted-foreground mt-3 truncate">Selected: {fileName}</p>}
+                    </div>
+                     <Alert variant="default" className="mt-2 text-sm">
+                        <AlertTitle className="text-sm font-semibold">CSV Format</AlertTitle>
+                        <AlertDescription>Your CSV must have one column with the exact header: <code className="font-semibold bg-muted px-1 py-0.5 rounded">LinkinProfile</code>.</AlertDescription>
+                    </Alert>
+                </div>
+
+                {/* Criteria Input */}
                 <FormField
                   control={form.control}
                   name="criteria"
@@ -177,26 +292,18 @@ export function SalesLeadQualifierInterface({ tool, userProfile }: ToolInterface
                     <FormItem>
                       <FormLabel>Qualification Criteria</FormLabel>
                       <FormControl>
-                        <Textarea
-                          placeholder={tool.placeholder}
-                          className="min-h-[100px]"
-                          {...field}
-                        />
+                        <Textarea placeholder={tool.placeholder} className="min-h-[100px]" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
+                
                 <Button type="submit" size="lg" disabled={loadingState !== 'idle'}>
                   {loadingState === 'executing' ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Qualifying Lead...
-                    </>
+                    <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Qualifying...</>
                   ) : (
-                    <>
-                      <Sparkles className="mr-2 h-4 w-4" /> Run Qualifier
-                    </>
+                    <><Sparkles className="mr-2 h-4 w-4" /> Run Qualifier</>
                   )}
                 </Button>
               </form>
@@ -206,9 +313,7 @@ export function SalesLeadQualifierInterface({ tool, userProfile }: ToolInterface
 
         {(loadingState === 'executing' || output) && (
           <Card>
-            <CardHeader>
-              <CardTitle className="font-headline">Qualification Result</CardTitle>
-            </CardHeader>
+            <CardHeader><CardTitle className="font-headline">Qualification Result</CardTitle></CardHeader>
             <CardContent>
               {loadingState === 'executing' && (
                 <div className="flex items-center justify-center p-8 text-muted-foreground">
