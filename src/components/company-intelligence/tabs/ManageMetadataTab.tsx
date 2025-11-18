@@ -1,14 +1,11 @@
-
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
 import { useCollection, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, query, where, doc, updateDoc } from 'firebase/firestore';
+import { collection, query, where, doc } from 'firebase/firestore';
 import type { UserProfile, OperationsArea, CompanyIntelligenceStore, MetadataSchema, GuardrailSettings } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useToast } from '@/hooks/use-toast';
-import { errorEmitter } from '@/firebase/error-emitter';
-import { FirestorePermissionError } from '@/firebase/errors';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from '@/components/ui/button';
@@ -19,7 +16,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
-import { Server, Info, Loader2, Save, Lock, ShieldQuestion } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Server, Info, Loader2, ShieldQuestion, PlusCircle, Trash2 } from 'lucide-react';
 
 interface TabProps {
   userProfile: UserProfile;
@@ -43,9 +41,14 @@ export default function ManageMetadataTab({ userProfile }: TabProps) {
   const [selectedArea, setSelectedArea] = useState<OperationsArea | ''>('');
   const [selectedFilestoreId, setSelectedFilestoreId] = useState<string | null>(null);
 
-  const [metadataFields, setMetadataFields] = useState<string[]>([]);
-  const [currentGuardrails, setCurrentGuardrails] = useState<GuardrailSettings>(defaultGuardrails);
+  const [currentMetadataFields, setCurrentMetadataFields] = useState<string[]>([]);
   const [proposedGuardrails, setProposedGuardrails] = useState<GuardrailSettings>(defaultGuardrails);
+  
+  // State for proposed metadata changes
+  const [newFieldName, setNewFieldName] = useState('');
+  const [fieldsToAdd, setFieldsToAdd] = useState<string[]>([]);
+  const [fieldsToRemove, setFieldsToRemove] = useState<string[]>([]);
+  
   const [isSaving, setIsSaving] = useState(false);
   
   // --- Data Fetching ---
@@ -71,52 +74,77 @@ export default function ManageMetadataTab({ userProfile }: TabProps) {
   }, [firestore, selectedFilestore?.schemaId]);
   const { data: schema, isLoading: isLoadingSchema } = useDoc<MetadataSchema>(schemaDocRef);
 
-  // --- Effects ---
+  // --- Effects to reset state on selection change ---
   useEffect(() => {
     // When the schema and filestore data are loaded, set the form state
     if (schema) {
-        setMetadataFields(schema.metadataFields || []);
+        setCurrentMetadataFields(schema.metadataFields || []);
         const baseGuardrails = { ...defaultGuardrails, ...schema.guardrails };
         const finalGuardrails = { ...baseGuardrails, ...selectedFilestore?.guardrailOverrides };
-        setCurrentGuardrails(finalGuardrails);
         setProposedGuardrails(finalGuardrails);
     } else if (!isLoadingSchema && selectedFilestore) {
         // Filestore is loaded but schema is not (or doesn't exist)
-        setMetadataFields([]);
+        setCurrentMetadataFields([]);
         const finalGuardrails = { ...defaultGuardrails, ...selectedFilestore?.guardrailOverrides };
-        setCurrentGuardrails(finalGuardrails);
         setProposedGuardrails(finalGuardrails);
     }
+    // Reset proposed changes whenever the selected filestore changes
+    setFieldsToAdd([]);
+    setFieldsToRemove([]);
   }, [selectedFilestore, schema, isLoadingSchema]);
   
   useEffect(() => {
     setSelectedFilestoreId(null);
   }, [selectedArea]);
   
+  // --- Handlers for Proposed Changes ---
   const handleGuardrailChange = (key: keyof GuardrailSettings, value: boolean | string) => {
     setProposedGuardrails(prev => ({ ...prev, [key]: value }));
   };
+
+  const handleRequestAddField = () => {
+    if (newFieldName && !currentMetadataFields.includes(newFieldName) && !fieldsToAdd.includes(newFieldName)) {
+        setFieldsToAdd([...fieldsToAdd, newFieldName]);
+        setNewFieldName('');
+    }
+  };
+
+  const handleRequestRemoveField = (field: string) => {
+    if (fieldsToRemove.includes(field)) {
+        setFieldsToRemove(fieldsToRemove.filter(f => f !== field));
+    } else {
+        setFieldsToRemove([...fieldsToRemove, field]);
+    }
+  };
+  
+  const handleUndoAddField = (field: string) => {
+    setFieldsToAdd(fieldsToAdd.filter(f => f !== field));
+  };
+
 
   const handleSendRequest = () => {
     setIsSaving(true);
     console.log("Change Request Sent:", {
       filestoreId: selectedFilestoreId,
-      requestedChanges: proposedGuardrails,
+      requestedGuardrailChanges: proposedGuardrails,
+      requestedMetadataAdditions: fieldsToAdd,
+      requestedMetadataRemovals: fieldsToRemove,
     });
     // Simulate API call
     setTimeout(() => {
         toast({
             title: "Request Sent",
-            description: "Your request for guardrail changes has been sent for approval."
+            description: "Your request for metadata and guardrail changes has been sent for approval."
         });
         setIsSaving(false);
+        // Reset proposed changes after submission
+        setFieldsToAdd([]);
+        setFieldsToRemove([]);
     }, 1500);
   };
   
-  const isConfigDisabled = !selectedFilestoreId || isLoadingSelectedFilestore || isLoadingSchema || isSaving;
-  const canEdit = userProfile.access_level === 'super-admin' || userProfile.access_level === 'data-admin';
-
-
+  const isConfigDisabled = !selectedFilestoreId || isLoadingSelectedFilestore || isLoadingSchema;
+  
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
         {/* Left Column: Selection */}
@@ -184,7 +212,7 @@ export default function ManageMetadataTab({ userProfile }: TabProps) {
                 <CardHeader>
                     <CardTitle>2. View and Request Changes</CardTitle>
                     <CardDescription>
-                        View the current schema and propose changes to the guardrails for the selected filestore.
+                       View the current settings and propose changes to the metadata and guardrails.
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
@@ -193,7 +221,7 @@ export default function ManageMetadataTab({ userProfile }: TabProps) {
                            <Info className="h-4 w-4" />
                             <AlertTitle>Select a Filestore</AlertTitle>
                             <AlertDescription>
-                                Choose a filestore from the left panel to view its schema and request guardrail changes.
+                                Choose a filestore from the left panel to begin.
                             </AlertDescription>
                         </Alert>
                     )}
@@ -209,22 +237,44 @@ export default function ManageMetadataTab({ userProfile }: TabProps) {
                     )}
                     
                     {selectedFilestore && !isLoadingSelectedFilestore && (
-                    <fieldset disabled={isSaving}>
+                    <fieldset disabled={isSaving} className="disabled:opacity-60 space-y-8">
                     <div>
                         <Label className="text-lg font-semibold">Metadata Schema</Label>
-                        <p className="text-sm text-muted-foreground mb-2">The metadata fields are inherited from the <span className="font-bold">{schema?.name || '...'}</span> schema and are read-only.</p>
+                        <p className="text-sm text-muted-foreground mb-2">Inherited from <span className="font-bold">{schema?.name || '...'}.</span> Request additions or removals below.</p>
                         
                         <div className="mt-4 space-y-2">
-                            {isLoadingSchema ? <Skeleton className="h-20 w-full"/> : metadataFields.length === 0 ? (
-                                <p className="text-sm text-muted-foreground text-center py-4 border-dashed border-2 rounded-lg">No metadata fields defined for this schema.</p>
+                             {isLoadingSchema ? <Skeleton className="h-20 w-full"/> : currentMetadataFields.length === 0 && fieldsToAdd.length === 0 ? (
+                                <p className="text-sm text-muted-foreground text-center py-4 border-dashed border-2 rounded-lg">No metadata fields defined.</p>
                             ) : (
-                                metadataFields.map(field => (
-                                    <div key={field} className="flex items-center justify-between bg-secondary p-2 rounded-md">
-                                        <span className="font-mono text-sm">{field}</span>
-                                        <Lock className="h-4 w-4 text-muted-foreground" />
+                                <>
+                                {currentMetadataFields.map(field => (
+                                    <div key={field} className={cn("flex items-center justify-between p-2 rounded-md", fieldsToRemove.includes(field) ? "bg-destructive/10" : "bg-secondary")}>
+                                        <span className={cn("font-mono text-sm", fieldsToRemove.includes(field) && "line-through text-muted-foreground")}>{field}</span>
+                                        <Button variant="ghost" size="icon" type="button" onClick={() => handleRequestRemoveField(field)}>
+                                            <Trash2 className="h-4 w-4 text-destructive" />
+                                        </Button>
                                     </div>
-                                ))
+                                ))}
+                                {fieldsToAdd.map(field => (
+                                     <div key={field} className="flex items-center justify-between p-2 rounded-md bg-green-500/10">
+                                        <span className="font-mono text-sm text-green-800">{field}</span>
+                                        <Button variant="ghost" size="icon" type="button" onClick={() => handleUndoAddField(field)}>
+                                            <Trash2 className="h-4 w-4 text-destructive" />
+                                        </Button>
+                                    </div>
+                                ))}
+                                </>
                             )}
+                        </div>
+
+                         <div className="flex items-center gap-2 mt-4">
+                            <Input 
+                                    placeholder="Request a new field..."
+                                    value={newFieldName}
+                                    onChange={e => setNewFieldName(e.target.value)}
+                                    onKeyDown={e => e.key === 'Enter' && handleRequestAddField()}
+                            />
+                            <Button onClick={handleRequestAddField} type="button"><PlusCircle className="mr-2 h-4 w-4" /> Request Add</Button>
                         </div>
                     </div>
 
@@ -233,7 +283,7 @@ export default function ManageMetadataTab({ userProfile }: TabProps) {
                     <div className="space-y-6">
                         <div>
                             <Label className="text-lg font-semibold">Guardrails</Label>
-                             <p className="text-sm text-muted-foreground mb-2">Toggle the settings below to propose changes. Your request will be sent to an administrator for approval.</p>
+                             <p className="text-sm text-muted-foreground mb-2">Toggle the settings below to propose changes.</p>
                             <div className="space-y-4 mt-2">
                                 <div className="flex items-center justify-between p-3 border rounded-md">
                                     <Label htmlFor="topical-alignment-switch" className="cursor-pointer">Topical Alignment (within Operational Area scope)</Label>
@@ -292,9 +342,9 @@ export default function ManageMetadataTab({ userProfile }: TabProps) {
             </Card>
             {selectedFilestore && (
             <div className="flex justify-end">
-                <Button size="lg" disabled={isConfigDisabled} onClick={handleSendRequest}>
+                <Button size="lg" disabled={isConfigDisabled || isSaving} onClick={handleSendRequest}>
                     {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ShieldQuestion className="mr-2 h-4 w-4" />}
-                    {isSaving ? 'Sending Request...' : 'Send Guardrail Change Request'}
+                    {isSaving ? 'Sending Request...' : 'Send Change Request to Data Admin'}
                 </Button>
             </div>
             )}
@@ -302,5 +352,3 @@ export default function ManageMetadataTab({ userProfile }: TabProps) {
     </div>
   );
 }
-
-    
