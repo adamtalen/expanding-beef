@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -240,41 +241,47 @@ export default function ManageMetadataTab({ userProfile }: TabProps) {
                     <fieldset disabled={isSaving} className="disabled:opacity-60 space-y-8">
                     <div>
                         <Label className="text-lg font-semibold">Metadata Schema</Label>
-                        <p className="text-sm text-muted-foreground mb-2">Inherited from <span className="font-bold">{schema?.name || '...'}.</span> Request additions or removals below.</p>
+                        <p className="text-sm text-muted-foreground mb-2">
+                            This filestore uses the <span className="font-bold">{schema?.name || '...'}</span> schema.
+                        </p>
                         
                         <div className="mt-4 space-y-2">
+                             <Label className="text-base font-medium">Current Metadata Fields</Label>
                              {isLoadingSchema ? <Skeleton className="h-20 w-full"/> : currentMetadataFields.length === 0 && fieldsToAdd.length === 0 ? (
-                                <p className="text-sm text-muted-foreground text-center py-4 border-dashed border-2 rounded-lg">No metadata fields defined.</p>
+                                <p className="text-sm text-muted-foreground text-center py-4 border-dashed border-2 rounded-lg">No metadata fields defined in the schema.</p>
                             ) : (
-                                <>
+                                <div className="border rounded-lg p-2 space-y-2">
                                 {currentMetadataFields.map(field => (
                                     <div key={field} className={cn("flex items-center justify-between p-2 rounded-md", fieldsToRemove.includes(field) ? "bg-destructive/10" : "bg-secondary")}>
                                         <span className={cn("font-mono text-sm", fieldsToRemove.includes(field) && "line-through text-muted-foreground")}>{field}</span>
-                                        <Button variant="ghost" size="icon" type="button" onClick={() => handleRequestRemoveField(field)}>
+                                        <Button variant="ghost" size="icon" type="button" onClick={() => handleRequestRemoveField(field)} title={`Request removal of ${field}`}>
                                             <Trash2 className="h-4 w-4 text-destructive" />
                                         </Button>
                                     </div>
                                 ))}
-                                {fieldsToAdd.map(field => (
-                                     <div key={field} className="flex items-center justify-between p-2 rounded-md bg-green-500/10">
-                                        <span className="font-mono text-sm text-green-800">{field}</span>
-                                        <Button variant="ghost" size="icon" type="button" onClick={() => handleUndoAddField(field)}>
-                                            <Trash2 className="h-4 w-4 text-destructive" />
-                                        </Button>
-                                    </div>
-                                ))}
-                                </>
+                                </div>
                             )}
                         </div>
 
-                         <div className="flex items-center gap-2 mt-4">
-                            <Input 
-                                    placeholder="Request a new field..."
-                                    value={newFieldName}
-                                    onChange={e => setNewFieldName(e.target.value)}
-                                    onKeyDown={e => e.key === 'Enter' && handleRequestAddField()}
-                            />
-                            <Button onClick={handleRequestAddField} type="button"><PlusCircle className="mr-2 h-4 w-4" /> Request Add</Button>
+                         <div className="mt-4 space-y-2">
+                            <Label className="text-base font-medium">Request New Fields</Label>
+                            {fieldsToAdd.map(field => (
+                                    <div key={field} className="flex items-center justify-between p-2 rounded-md bg-green-500/10">
+                                    <span className="font-mono text-sm text-green-800">{field}</span>
+                                    <Button variant="ghost" size="icon" type="button" onClick={() => handleUndoAddField(field)} title={`Undo request for ${field}`}>
+                                        <Trash2 className="h-4 w-4 text-destructive" />
+                                    </Button>
+                                </div>
+                            ))}
+                            <div className="flex items-center gap-2">
+                                <Input 
+                                        placeholder="Enter new field name..."
+                                        value={newFieldName}
+                                        onChange={e => setNewFieldName(e.target.value)}
+                                        onKeyDown={e => e.key === 'Enter' && handleRequestAddField()}
+                                />
+                                <Button onClick={handleRequestAddField} type="button"><PlusCircle className="mr-2 h-4 w-4" /> Add</Button>
+                            </div>
                         </div>
                     </div>
 
