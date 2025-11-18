@@ -1,7 +1,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, Bot, ScanEye, Code, Library, BrainCircuit, BarChart3 } from 'lucide-react';
+import { ArrowRight, Bot, Linkedin, Users, Library, BrainCircuit, BarChart3 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -17,15 +17,15 @@ const features = [
     image: PlaceHolderImages.find(img => img.id === 'feature-1'),
   },
   {
-    icon: <ScanEye className="w-8 h-8 text-primary" />,
+    icon: <Linkedin className="w-8 h-8 text-primary" />,
     title: 'LinkedIn Social Media content strategy',
     description: 'Automated remixing and reformating of your media and content, into new content tailored for LinkedIn media posts, and scheduled delivery.',
     image: PlaceHolderImages.find(img => img.id === 'feature-2'),
   },
   {
-    icon: <Code className="w-8 h-8 text-primary" />,
+    icon: <Users className="w-8 h-8 text-primary" />,
     title: 'Warm Talent outreach',
-    description: "Delivery of AI created industry insights and industry news to talented individuals outside your company who'd make talented team members",
+    description: "Delivery of AI created industry insights and industry news to talented individuals outside your company who'd make talented team members.",
     image: PlaceHolderImages.find(img => img.id === 'feature-3'),
   },
 ];
