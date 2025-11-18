@@ -1,4 +1,4 @@
-
+// This file is deprecated and will be removed. Its contents have been merged into the new ManageSchemasTab.tsx
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -39,7 +39,7 @@ const defaultGuardrails: GuardrailSettings = {
     customRule: '',
 };
 
-export default function ManageSchemasTab({ userProfile }: TabProps) {
+export default function OldManageSchemasTab({ userProfile }: TabProps) {
   const firestore = useFirestore();
   const { toast } = useToast();
   
