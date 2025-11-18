@@ -28,6 +28,7 @@ interface TabProps {
 }
 
 export interface GuardrailState {
+    topicalAlignment: boolean;
     jailbreak: boolean;
     sanitizePII: boolean;
     keywords: boolean;
@@ -55,6 +56,7 @@ export default function SetMetadataTab({ userProfile }: TabProps) {
   const [isSaving, setIsSaving] = useState(false);
   
   const defaultGuardrails: GuardrailState = {
+      topicalAlignment: true,
       jailbreak: false,
       sanitizePII: true,
       keywords: false,
@@ -88,7 +90,8 @@ export default function SetMetadataTab({ userProfile }: TabProps) {
     if (selectedFilestore && selectedFilestore.upload_schema) {
         const schema = selectedFilestore.upload_schema as UploadSchema;
         setMetadataFields(schema.metadataFields || []);
-        setGuardrails(schema.guardrails || defaultGuardrails);
+        // Merge with defaults to ensure new guardrails are present
+        setGuardrails({ ...defaultGuardrails, ...(schema.guardrails || {}) });
     } else {
         // Reset to default when no filestore is selected or it has no schema
         setMetadataFields([]);
@@ -292,6 +295,10 @@ export default function SetMetadataTab({ userProfile }: TabProps) {
                             <Label className="text-lg font-semibold">Guardrails</Label>
                              <p className="text-sm text-muted-foreground mb-2">Set safety and content rules for data processing.</p>
                             <div className="space-y-4 mt-2">
+                                <div className="flex items-center justify-between p-3 border rounded-md">
+                                    <Label htmlFor="topical-alignment-switch" className="cursor-pointer">Topical Alignment (within Operational Area scope)</Label>
+                                    <Switch id="topical-alignment-switch" checked={guardrails.topicalAlignment} onCheckedChange={(val) => handleGuardrailChange('topicalAlignment', val)} />
+                                </div>
                                 <div className="flex items-center justify-between p-3 border rounded-md">
                                     <Label htmlFor="jailbreak-switch" className="cursor-pointer">Jailbreak/Prompt Injection Guard</Label>
                                     <Switch id="jailbreak-switch" checked={guardrails.jailbreak} onCheckedChange={(val) => handleGuardrailChange('jailbreak', val)} />
