@@ -22,7 +22,16 @@ function initializeAdminApp() {
             console.error("Error initializing Firebase Admin SDK:", e);
             throw new Error("Could not initialize Firebase Admin SDK. Service account may be invalid.");
         }
-    } else {
+    } else if (process.env.NODE_ENV !== 'production') {
+        // Fallback for local development if the main env var isn't set
+        // This is useful for running Genkit flows locally without a .env.local file
+        console.warn("FIREBASE_ADMIN_SDK_BASE64 not set. Attempting to initialize without credentials for local emulator.")
+         return admin.initializeApp({
+            projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+        }, 'adminApp');
+    }
+    
+    else {
         throw new Error('Firebase Admin SDK is not initialized. Ensure FIREBASE_ADMIN_SDK_BASE64 is set in your server environment.');
     }
 }

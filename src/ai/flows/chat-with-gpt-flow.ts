@@ -10,11 +10,12 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
-import { doc, setDoc, collection, Firestore } from 'firebase/firestore';
-import { initializeFirebase } from '@/firebase';
+import { getAdminApp } from '@/firebase/admin';
+import { getFirestore } from 'firebase-admin/firestore';
 
-// Initialize Firestore from the client SDK
-const { firestore } = initializeFirebase();
+// Initialize Firestore from the Admin SDK for server-side use.
+const adminApp = getAdminApp();
+const firestore = getFirestore(adminApp);
 
 
 // --- Zod Schemas and TypeScript Types ---
@@ -57,15 +58,13 @@ const chatWithGptFlow = ai.defineFlow(
         
         const timestamp = new Date().toISOString();
         
-        // Determine if this is a new conversation or a continuation
-        const currentConversationId = conversationId || doc(collection(firestore, `users/${userId}/chatgpt_logs`)).id;
+        // Use the Firestore Admin SDK to write the log
+        const logCollectionRef = firestore.collection(`users/${userId}/chatgpt_logs`);
+        const logDocRef = conversationId ? logCollectionRef.doc(conversationId) : logCollectionRef.doc();
+        const currentConversationId = logDocRef.id;
 
-        // Log the interaction to Firestore
-        // Note: For a real chat app, you'd store messages within a conversation document.
-        // Here, we'll create a new log entry for each turn for simplicity.
-        const logRef = doc(collection(firestore, `users/${userId}/chatgpt_logs`));
         const logData = {
-            id: logRef.id,
+            id: currentConversationId,
             conversationId: currentConversationId,
             userId,
             prompt,
@@ -76,11 +75,12 @@ const chatWithGptFlow = ai.defineFlow(
         };
 
         try {
-            await setDoc(logRef, logData);
+            // Using the admin SDK, there are no security rules to worry about.
+            await logDocRef.set(logData, { merge: true });
         } catch (e) {
-            console.error("Failed to write chat log to Firestore:", e);
-            // Decide if you want to throw an error or just log it
-            // For now, we'll continue so the user gets a response
+            console.error("Failed to write chat log to Firestore using Admin SDK:", e);
+            // Throw an error so the user knows something went wrong on the backend.
+            throw new Error('Failed to log chat interaction.');
         }
 
         return {
