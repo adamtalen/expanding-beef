@@ -267,6 +267,15 @@ const usersToSeed: Omit<UserProfile, 'created_at' | 'updated_at'>[] = [
         coins: 2000,
         access_level: 'super-admin',
         operations_area: [...ALL_OPERATIONS_AREAS]
+    },
+    {
+        uid: 'demo-user-talent-assoc',
+        displayName: 'Company Demo User',
+        email: 'contact@talent-associates.com',
+        photoURL: 'https://picsum.photos/seed/talent/200/200',
+        coins: 2500,
+        access_level: 'super-admin',
+        operations_area: [...ALL_OPERATIONS_AREAS]
     }
 ];
 
