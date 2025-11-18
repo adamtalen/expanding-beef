@@ -1,4 +1,3 @@
-
 // IMPORTANT: This line must be the first to execute to ensure secrets are loaded.
 import { config } from 'dotenv';
 config({ path: '.env.local' });

@@ -4,32 +4,17 @@
  * @fileOverview A flow to interact with ChatGPT, log the conversation, and return a response.
  *
  * - chatWithGpt - Handles the chat logic.
- * - ChatWithGptInput - The input type for the function.
- * - ChatWithGptOutput - The return type for the function.
  */
 
 import { ai } from '@/ai/genkit';
-import { z } from 'genkit';
 import { getAdminApp } from '@/firebase/admin';
 import { getFirestore } from 'firebase-admin/firestore';
-
-
-// --- Zod Schemas and TypeScript Types ---
-export const ChatWithGptInputSchema = z.object({
-    userId: z.string().describe("The user's unique ID."),
-    userEmail: z.string().email().describe("The user's email address."),
-    prompt: z.string().describe('The user prompt to send to the model.'),
-    model: z.string().optional().default('gpt-4o').describe('The OpenAI model to use.'),
-    operations_area: z.string().describe('The operational area for context.'),
-    conversationId: z.string().optional().describe('The existing conversation ID to continue a thread.'),
-});
-export type ChatWithGptInput = z.infer<typeof ChatWithGptInputSchema>;
-
-export const ChatWithGptOutputSchema = z.object({
-    response: z.string().describe('The response from the model.'),
-    conversationId: z.string().describe('The ID of the conversation thread.'),
-});
-export type ChatWithGptOutput = z.infer<typeof ChatWithGptOutputSchema>;
+import {
+  ChatWithGptInput,
+  ChatWithGptInputSchema,
+  ChatWithGptOutput,
+  ChatWithGptOutputSchema,
+} from './chat-with-gpt-types';
 
 
 // --- Main exported function ---
