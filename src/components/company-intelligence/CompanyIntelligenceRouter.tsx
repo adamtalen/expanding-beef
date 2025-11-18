@@ -23,7 +23,7 @@ const TABS_CONFIG = [
   },
   {
     value: 'manage-metadata',
-    label: 'Manage Guardrails',
+    label: 'Manage Metadata',
     component: ManageMetadataTab,
     allowedRoles: ['super-admin', 'data-admin', 'data-manager'],
   },

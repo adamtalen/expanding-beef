@@ -109,7 +109,7 @@ export default function ManageMetadataTab({ userProfile }: TabProps) {
                 <CardHeader>
                     <CardTitle>1. Select a Filestore</CardTitle>
                     <CardDescription>
-                        Choose an operational area, then select a filestore to manage its guardrails.
+                        Choose an operational area, then select a filestore to manage its metadata and guardrails.
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -166,9 +166,9 @@ export default function ManageMetadataTab({ userProfile }: TabProps) {
         <div className="lg:col-span-2 space-y-6">
             <Card>
                 <CardHeader>
-                    <CardTitle>2. Manage Guardrails</CardTitle>
+                    <CardTitle>2. View and Request Changes</CardTitle>
                     <CardDescription>
-                        View the schema and request changes to the guardrails for the selected filestore.
+                        View schema details and request changes to the guardrails for the selected filestore.
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
