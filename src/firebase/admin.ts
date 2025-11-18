@@ -2,9 +2,14 @@
 import * as admin from 'firebase-admin';
 
 // This is a singleton to ensure we only initialize the admin app once.
-let adminApp: admin.app.App;
+let adminApp: admin.app.App | undefined;
 
-function initializeAdminApp() {
+function initializeAdminApp(): admin.app.App {
+    // If the app is already initialized, return it.
+    if (admin.apps.length > 0 && admin.apps.find(app => app?.name === 'adminApp')) {
+        return admin.app('adminApp');
+    }
+
     // Check if running in a server environment where environment variables are available
     if (process.env.FIREBASE_ADMIN_SDK_BASE64) {
         const serviceAccountKeyBase64 = process.env.FIREBASE_ADMIN_SDK_BASE64;
@@ -22,7 +27,7 @@ function initializeAdminApp() {
             console.error("Error initializing Firebase Admin SDK:", e);
             throw new Error("Could not initialize Firebase Admin SDK. Service account may be invalid.");
         }
-    } else if (process.env.NODE_ENV !== 'production') {
+    } else {
         // Fallback for local development if the main env var isn't set
         // This is useful for running Genkit flows locally without a .env.local file
         console.warn("FIREBASE_ADMIN_SDK_BASE64 not set. Attempting to initialize without credentials for local emulator.")
@@ -30,17 +35,8 @@ function initializeAdminApp() {
             projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
         }, 'adminApp');
     }
-    
-    else {
-        throw new Error('Firebase Admin SDK is not initialized. Ensure FIREBASE_ADMIN_SDK_BASE64 is set in your server environment.');
-    }
 }
 
 export function getAdminApp(): admin.app.App {
-  if (admin.apps.some(app => app?.name === 'adminApp')) {
-    return admin.app('adminApp');
-  }
   return initializeAdminApp();
 }
-
-    
