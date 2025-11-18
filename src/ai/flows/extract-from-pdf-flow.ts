@@ -30,28 +30,15 @@ const extractFromPdfFlow = ai.defineFlow(
       throw new Error('TOOL_EXTRACT_FROM_PDF_WEBHOOK environment variable is not set.');
     }
 
-    const { pdfDataUri, userEmail, runId, toolName, timestamp, action } = input;
-
-    console.log(`Sending PDF data to webhook for runId: ${runId} with action: ${action}`);
+    console.log(`Sending PDF data to webhook for runId: ${input.runId} with action: ${input.action}`);
     
-    // Convert the data URI to a Blob
-    const fetchResponse = await fetch(pdfDataUri);
-    const pdfBlob = await fetchResponse.blob();
-    
-    // Create a FormData object to send multipart data
-    const formData = new FormData();
-    // The 'file' field is what n8n will typically look for a file in
-    formData.append('file', pdfBlob, 'document.pdf');
-    if (action) formData.append('action', action);
-    if (userEmail) formData.append('email', userEmail);
-    if (runId) formData.append('run_id', runId);
-    if (toolName) formData.append('tool_name', toolName);
-    if (timestamp) formData.append('timestamp', timestamp);
-
+    // Send a simple JSON payload to the webhook.
     const response = await fetch(webhookUrl, {
       method: 'POST',
-      // The 'Content-Type' header is set automatically by fetch for FormData
-      body: formData,
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(input),
     });
 
     if (!response.ok) {
