@@ -147,6 +147,7 @@ export function ExtractFromPdfInterface({ tool, userProfile }: ToolInterfaceProp
         runId,
         toolName: tool.name,
         timestamp,
+        userId: user.uid,
       });
 
       setOutput(result);
@@ -341,5 +342,3 @@ export function ExtractFromPdfInterface({ tool, userProfile }: ToolInterfaceProp
     </div>
   );
 }
-
-    

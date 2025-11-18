@@ -15,6 +15,7 @@ export const GenericWebhookInputSchema = z.object({
   runId: z.string().describe('The unique ID for this tool run.'),
   toolName: z.string().describe('The name of the tool being run.'),
   timestamp: z.string().datetime().describe('The ISO 8601 timestamp of when the run was initiated.'),
+  userId: z.string().describe("The user's unique ID."),
 });
 export type GenericWebhookInput = z.infer<typeof GenericWebhookInputSchema>;
 

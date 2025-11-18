@@ -34,6 +34,7 @@ const formSchema = z.object({
 type LoadingState = 'idle' | 'executing';
 
 export function GenericWebhookInterface({ tool, userProfile }: ToolInterfaceProps) {
+  const { user } = useUser();
   const firestore = useFirestore();
 
   const [loadingState, setLoadingState] = useState<LoadingState>('idle');
@@ -49,7 +50,7 @@ export function GenericWebhookInterface({ tool, userProfile }: ToolInterfaceProp
   });
   
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    if (!firestore || !userProfile) {
+    if (!firestore || !userProfile || !user) {
       toast({
         variant: 'destructive',
         title: 'User Error',
@@ -71,6 +72,7 @@ export function GenericWebhookInterface({ tool, userProfile }: ToolInterfaceProp
         runId,
         toolName: tool.name,
         timestamp,
+        userId: user.uid,
       });
 
       setOutput(result);
@@ -208,5 +210,3 @@ export function GenericWebhookInterface({ tool, userProfile }: ToolInterfaceProp
     </div>
   );
 }
-
-    

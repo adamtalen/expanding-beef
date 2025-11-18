@@ -53,12 +53,6 @@ export function SalesLeadQualifierInterface({ tool, userProfile }: ToolInterface
   const [notificationEmail, setNotificationEmail] = useState('');
   const { toast } = useToast();
   const Icon = getIcon(tool.iconName);
-
-  useEffect(() => {
-    if (userProfile?.email) {
-        setNotificationEmail(userProfile.email);
-    }
-  }, [userProfile]);
   
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -72,6 +66,12 @@ export function SalesLeadQualifierInterface({ tool, userProfile }: ToolInterface
     control: form.control,
     name: "linkedinUrls",
   });
+  
+  useEffect(() => {
+    if (userProfile?.email) {
+        setNotificationEmail(userProfile.email);
+    }
+  }, [userProfile]);
 
   const processFile = (file: File | undefined | null) => {
     if (file) {
@@ -161,8 +161,6 @@ export function SalesLeadQualifierInterface({ tool, userProfile }: ToolInterface
     const submissionData = { 
         linkedinUrls: urls, 
         criteria: values.criteria,
-        emailResults: emailResults,
-        notificationEmail: emailResults ? notificationEmail : '',
     };
     try {
       const timestamp = new Date().toISOString();
@@ -173,6 +171,8 @@ export function SalesLeadQualifierInterface({ tool, userProfile }: ToolInterface
         runId,
         toolName: tool.name,
         timestamp,
+        userId: user.uid,
+        notificationEmail: emailResults ? notificationEmail : undefined,
       });
 
       setOutput(result);

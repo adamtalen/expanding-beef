@@ -16,6 +16,8 @@ export const QualifyLeadInputSchema = z.object({
   runId: z.string().describe('The unique ID for this tool run.'),
   toolName: z.string().describe('The name of the tool being run.'),
   timestamp: z.string().datetime().describe('The ISO 8601 timestamp of when the run was initiated.'),
+  userId: z.string().describe("The user's unique ID."),
+  notificationEmail: z.string().email().optional().describe("The user's email address for notifications."),
 });
 export type QualifyLeadInput = z.infer<typeof QualifyLeadInputSchema>;
 
