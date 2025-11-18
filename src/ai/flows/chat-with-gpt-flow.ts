@@ -10,11 +10,12 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
-import { doc, setDoc, collection, getFirestore } from 'firebase-admin/firestore';
-import { getAdminApp } from '@/firebase/admin';
+import { doc, setDoc, collection, Firestore } from 'firebase/firestore';
+import { initializeFirebase } from '@/firebase';
 
-// Initialize Firestore from the admin app
-const firestore = getFirestore(getAdminApp());
+// Initialize Firestore from the client SDK
+const { firestore } = initializeFirebase();
+
 
 // --- Zod Schemas and TypeScript Types ---
 export const ChatWithGptInputSchema = z.object({
@@ -88,5 +89,3 @@ const chatWithGptFlow = ai.defineFlow(
         };
     }
 );
-
-    
