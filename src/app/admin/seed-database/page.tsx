@@ -285,6 +285,7 @@ const transactionsToSeed: (Omit<Transaction, 'tool_run_id' | 'created_at' | 'upd
   { user_id: 'user-kurt-cobain', tool_name: 'Vision API', input_data: 'image_url_of_guitar.jpg', output_data: '{ "labels": ["guitar", "music"] }', coins_earned: 5 },
   { user_id: 'user-audrey-hepburn', tool_name: 'Code Assistant', input_data: 'print("hello world")', output_data: 'print("Hello, World!")', coins_earned: 4 },
   { user_id: 'user-audrey-hepburn', tool_name: 'AI Content Generator', input_data: 'A script for a classic film', output_data: 'Mock script output.', coins_earned: 3 },
+  { user_id: 'A8MS9C31wPV7ZONh7ilqdvCL5cb2', tool_name: 'Company Intelligence', input_data: '{ "prompt": "What were the sales in Q4?", "datastore": "all" }', output_data: '{ "response": "Sales in Q4 were $1.2M." }', coins_earned: 10 },
 ];
 
 const filestoreToSeed: Omit<CompanyIntelligenceStore, 'id' | 'created_at' | 'updated_at'> = {
@@ -477,7 +478,7 @@ export default function SeedDatabasePage() {
             };
     
             // Use setDoc with merge to create or overwrite the document
-            await setDoc(docRef, newFilestore, { merge: true }).catch(serverError => {
+            setDoc(docRef, newFilestore, { merge: true }).catch(serverError => {
                  const permissionError = new FirestorePermissionError({
                     path: docRef.path,
                     operation: 'create', // or 'write'

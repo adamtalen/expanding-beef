@@ -4,7 +4,7 @@
 import { useState, useMemo } from 'react';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
-import type { UserProfile, OperationsArea, CompanyIntelligenceStore } from "@/lib/types";
+import type { UserProfile, OperationsArea, CompanyIntelligenceStore, Tool } from "@/lib/types";
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -12,13 +12,15 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Sparkles, Bot, Send, Mail, FileText, Wand2, Loader2, Server, ChevronsUpDown, Check } from 'lucide-react';
+import { Sparkles, Bot, Send, Mail, FileText, Wand2, Loader2, Server, ChevronsUpDown, Check, Coins } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Badge } from '@/components/ui/badge';
+import { useToast } from '@/hooks/use-toast';
+import { logTransaction } from '@/services/transactions';
 
 
 interface TabProps {
@@ -32,6 +34,7 @@ interface ChatMessage {
 
 export default function QueryDatastoresTab({ userProfile }: TabProps) {
   const firestore = useFirestore();
+  const { toast } = useToast();
   const [selectedAreas, setSelectedAreas] = useState<OperationsArea[]>([]);
   const [selectedFilestoreId, setSelectedFilestoreId] = useState<string | 'all'>('');
   const [chatHistory, setChatHistory] = useState<ChatMessage[]>([]);
@@ -39,11 +42,25 @@ export default function QueryDatastoresTab({ userProfile }: TabProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
 
+  // Define the "Company Intelligence" tool object for logging
+  const companyIntelligenceTool: Tool = {
+    id: 'company-intelligence',
+    name: 'Company Intelligence',
+    description: 'Ask questions and get insights from your company data.',
+    longDescription: 'Connect to your internal knowledge bases and get answers from an AI agent that understands your business.',
+    category: 'DataQuery',
+    operations_area: ['finance', 'sales', 'marketing', 'engineering', 'delivery', 'human resources'],
+    coin_cost: 10,
+    rating: 5.0,
+    iconName: 'BrainCircuit',
+    apiDetails: 'This tool uses a special interface and does not take simple text input.',
+    placeholder: 'Navigate to the Intelligence Hub to use this tool.',
+    creator: 'CompanyAI'
+  };
+
   // --- Data Fetching ---
   const filestoresQuery = useMemoFirebase(() => {
     if (!firestore || selectedAreas.length === 0) return null;
-    // Firestore 'in' query can return the same document multiple times if it matches multiple values.
-    // We will handle deduplication in the useMemo below.
     return query(
         collection(firestore, 'company_intelligence'),
         where('operations_area', 'in', selectedAreas)
@@ -51,10 +68,8 @@ export default function QueryDatastoresTab({ userProfile }: TabProps) {
   }, [firestore, selectedAreas]);
   const { data: filestores, isLoading: isLoadingFilestores } = useCollection<CompanyIntelligenceStore>(filestoresQuery);
 
-  // Correctly deduplicate the filestores from the query result.
   const uniqueFilestores = useMemo(() => {
     if (!filestores) return [];
-    // Use a Map to ensure uniqueness based on the document ID.
     const filestoreMap = new Map<string, CompanyIntelligenceStore>();
     filestores.forEach(store => {
       filestoreMap.set(store.id, store);
@@ -63,24 +78,55 @@ export default function QueryDatastoresTab({ userProfile }: TabProps) {
   }, [filestores]);
 
 
-  const handleSendMessage = (e: React.FormEvent) => {
+  const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!currentMessage.trim() || isLoading) return;
+    if (!currentMessage.trim() || isLoading || !firestore) return;
 
-    const newUserMessage: ChatMessage = { sender: 'user', text: currentMessage };
-    setChatHistory(prev => [...prev, newUserMessage]);
+    const userMessage: ChatMessage = { sender: 'user', text: currentMessage };
+    setChatHistory(prev => [...prev, userMessage]);
+    const promptText = currentMessage;
     setCurrentMessage('');
     setIsLoading(true);
 
-    // Mock AI response
-    setTimeout(() => {
-      const botResponse: ChatMessage = {
-        sender: 'bot',
-        text: `This is a simulated AI response regarding "${currentMessage}" for the selected datastore(s). The actual AI logic is not yet implemented.`,
-      };
-      setChatHistory(prev => [...prev, botResponse]);
-      setIsLoading(false);
-    }, 1500);
+    const inputData = {
+        prompt: promptText,
+        datastores: selectedFilestoreId,
+        areas: selectedAreas,
+    };
+    
+    let runId;
+    try {
+        // Log the initial transaction and get coins
+        runId = await logTransaction(firestore, userProfile, companyIntelligenceTool, inputData, {});
+
+        // Mock AI response
+        await new Promise(resolve => setTimeout(resolve, 1500));
+        const botResponseText = `This is a simulated AI response regarding "${promptText}" for the selected datastore(s). The actual AI logic is not yet implemented.`;
+        const botResponse: ChatMessage = { sender: 'bot', text: botResponseText };
+        setChatHistory(prev => [...prev, botResponse]);
+
+        // Update transaction with the output
+        if (runId) {
+            await logTransaction(firestore, userProfile, companyIntelligenceTool, inputData, { response: botResponseText }, runId);
+        }
+        
+        toast({
+            title: 'Response Received',
+            description: `You earned ${companyIntelligenceTool.coin_cost} coins for this query.`,
+        });
+
+    } catch (error: any) {
+        console.error("Chat Error:", error);
+        const errorMessage: ChatMessage = { sender: 'bot', text: `Sorry, an error occurred: ${error.message}`};
+        setChatHistory(prev => [...prev, errorMessage]);
+        toast({
+            variant: 'destructive',
+            title: 'An Error Occurred',
+            description: error.message || "Failed to get a response from the AI.",
+        });
+    } finally {
+        setIsLoading(false);
+    }
   };
   
   const getInitials = (name: string | null | undefined) => {
@@ -178,6 +224,15 @@ export default function QueryDatastoresTab({ userProfile }: TabProps) {
                             </Select>
                         )}
                     </div>
+                     <div className="mt-4 pt-4 border-t">
+                        <div className="flex items-center justify-between text-lg font-semibold">
+                            <span>Query Cost</span>
+                            <div className="flex items-center gap-2">
+                                <Coins className="h-5 w-5 text-amber-500" />
+                                <span>{companyIntelligenceTool.coin_cost} Coins</span>
+                            </div>
+                        </div>
+                    </div>
                 </CardContent>
             </Card>
         </div>
@@ -240,7 +295,7 @@ export default function QueryDatastoresTab({ userProfile }: TabProps) {
                                             "max-w-md rounded-xl px-4 py-3 text-sm",
                                             message.sender === 'user' ? 'bg-primary text-primary-foreground rounded-br-none' : 'bg-secondary rounded-bl-none'
                                         )}>
-                                            <p>{message.text}</p>
+                                            <p className="whitespace-pre-wrap">{message.text}</p>
                                         </div>
                                         {message.sender === 'user' && (
                                             <Avatar className="h-8 w-8">
@@ -282,5 +337,3 @@ export default function QueryDatastoresTab({ userProfile }: TabProps) {
     </div>
   );
 }
-
-    
