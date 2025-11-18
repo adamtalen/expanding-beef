@@ -109,7 +109,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
     },
     {
         name: 'Extract from PDF',
-        description: 'Upload a PDF to extract its text content.',
+        description: 'Upload a PDF to extract its contents or generate a summary.',
         longDescription: 'Effortlessly pull text from any PDF document. This tool is perfect for digitizing scanned documents, extracting information from reports, or making content searchable.',
         category: 'DocumentProcessing',
         operations_area: ['finance', 'sales', 'marketing', 'engineering', 'delivery'],
@@ -593,3 +593,5 @@ const SuccessButtonContent = ({ text }: { text: string }) => (
         {text}
     </>
 );
+
+    

@@ -222,7 +222,7 @@ export function ExtractFromPdfInterface({ tool, userProfile }: ToolInterfaceProp
           <Card>
             <CardHeader>
               <CardTitle className="font-headline">Tool Interface</CardTitle>
-              <CardDescription>Upload a PDF file to extract its contents.</CardDescription>
+              <CardDescription>Upload a PDF file to extract its contents or generate a summary.</CardDescription>
             </CardHeader>
             <CardContent>
               <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
@@ -341,3 +341,5 @@ export function ExtractFromPdfInterface({ tool, userProfile }: ToolInterfaceProp
     </div>
   );
 }
+
+    
