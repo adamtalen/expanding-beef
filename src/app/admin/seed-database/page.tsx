@@ -132,6 +132,45 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         apiDetails: 'API requires a simple text input (string). It calls the GENERIC_WEBHOOK_URL environment variable.',
         placeholder: 'Enter your text input here...',
         creator: 'CompanyAI',
+    },
+    {
+        name: 'Request: Lead Qualification Build',
+        description: 'Request a custom AI-powered lead qualification automation build.',
+        longDescription: 'Submit your requirements for a bespoke lead qualification workflow. Our team will build an automation that fits your exact process, from trigger to outcome.',
+        category: 'CustomRequest',
+        operations_area: [...ALL_OPERATIONS_AREAS],
+        coin_cost: 0,
+        rating: 5.0,
+        iconName: 'MailPlus',
+        apiDetails: 'This tool is a request form. It does not have a direct API.',
+        placeholder: 'Describe your desired process flow and outcome.',
+        creator: 'Automation Team',
+    },
+    {
+        name: 'Request: Social Media Strategy Build',
+        description: 'Request a custom social media content strategy and automation build.',
+        longDescription: 'Define your social media goals, platforms, and available assets. Our team will design and build an automated content strategy to increase your reach and engagement.',
+        category: 'CustomRequest',
+        operations_area: ['marketing', 'sales'],
+        coin_cost: 0,
+        rating: 5.0,
+        iconName: 'Megaphone',
+        apiDetails: 'This tool is a request form. It does not have a direct API.',
+        placeholder: 'Describe the process flow you want to automate and the outcome you want to achieve.',
+        creator: 'Automation Team',
+    },
+    {
+        name: 'Request: Warm Talent Outreach Build',
+        description: 'Request a custom automation for warm talent outreach campaigns.',
+        longDescription: 'Automate the delivery of personalized industry insights and company news to high-value potential hires. Submit your requirements to get started.',
+        category: 'CustomRequest',
+        operations_area: ['human-resources'],
+        coin_cost: 0,
+        rating: 5.0,
+        iconName: 'UserPlus',
+        apiDetails: 'This tool is a request form. It does not have a direct API.',
+        placeholder: 'Describe the project, what content you want to deliver, and the general outcome.',
+        creator: 'Automation Team',
     }
 ];
 
@@ -151,7 +190,7 @@ const getToolsWithFeatures = (): (Omit<Tool, 'id'> & { id: string })[] => {
     
     const toolList = tools.map((tool, index) => ({
         ...tool,
-        id: tool.name.toLowerCase().replace(/\s+/g, '-'),
+        id: tool.name.toLowerCase().replace(/:/g, '').replace(/\s+/g, '-'),
         is_featured: featuredIndices.has(index)
     }));
 
@@ -528,9 +567,3 @@ const SuccessButtonContent = ({ text }: { text: string }) => (
         {text}
     </>
 );
-
-    
-
-    
-
-    

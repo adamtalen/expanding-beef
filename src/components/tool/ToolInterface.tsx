@@ -19,6 +19,9 @@ import { SalesLeadQualifierInterface } from './SalesLeadQualifierInterface';
 import { ExtractFromPdfInterface } from './ExtractFromPdfInterface';
 import { GenericWebhookInterface } from './GenericWebhookInterface';
 import { ChatWithGptInterface } from './ChatWithGptInterface';
+import { LeadQualificationRequestInterface } from './LeadQualificationRequestInterface';
+import { SocialMediaRequestInterface } from './SocialMediaRequestInterface';
+import { TalentOutreachRequestInterface } from './TalentOutreachRequestInterface';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { logTransaction } from '@/services/transactions';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
@@ -101,17 +104,23 @@ export default function ToolInterface({ tool }: ToolInterfaceProps) {
   if (tool.id === 'sales-lead-qualifier') {
     return <SalesLeadQualifierInterface tool={tool} userProfile={userProfile} />;
   }
-
   if (tool.id === 'extract-from-pdf') {
     return <ExtractFromPdfInterface tool={tool} userProfile={userProfile} />;
   }
-  
   if (tool.id === 'generic-webhook-tool') {
     return <GenericWebhookInterface tool={tool} userProfile={userProfile} />;
   }
-
   if (tool.id === 'chat-with-chatgpt') {
     return <ChatWithGptInterface tool={tool} userProfile={userProfile} />;
+  }
+  if (tool.id === 'request-lead-qualification-build') {
+    return <LeadQualificationRequestInterface tool={tool} userProfile={userProfile} />;
+  }
+  if (tool.id === 'request-social-media-strategy-build') {
+    return <SocialMediaRequestInterface tool={tool} userProfile={userProfile} />;
+  }
+  if (tool.id === 'request-warm-talent-outreach-build') {
+    return <TalentOutreachRequestInterface tool={tool} userProfile={userProfile} />;
   }
 
   return <DefaultToolInterface tool={tool} userProfile={userProfile} />;
@@ -315,7 +324,3 @@ function DefaultToolInterface({ tool, userProfile }: { tool: Tool, userProfile: 
     </div>
   );
 }
-
-    
-
-    
