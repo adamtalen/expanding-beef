@@ -116,7 +116,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         coin_cost: 5,
         rating: 4.5,
         iconName: 'FileScan',
-        apiDetails: 'API requires a PDF file upload. Returns the extracted text.',
+        apiDetails: 'API requires a PDF file upload and an action (extract, summarize, both). Returns the extracted text or summary.',
         placeholder: 'Upload your PDF file.',
         creator: 'CompanyAI',
     },
