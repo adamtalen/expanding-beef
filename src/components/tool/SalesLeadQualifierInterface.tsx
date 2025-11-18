@@ -1,11 +1,11 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { Coins, Sparkles, Loader2, PlusCircle, Trash2, FileUp, Upload } from 'lucide-react';
+import { Coins, Sparkles, Loader2, PlusCircle, Trash2, FileUp, Upload, Mail } from 'lucide-react';
 import type { Tool, UserProfile } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -22,7 +22,9 @@ import { getOperationIcon } from '@/lib/get-operation-icon';
 import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from '../ui/tooltip';
 import { cn } from '@/lib/utils';
 import { Alert, AlertTitle, AlertDescription } from '../ui/alert';
-import { Label } from '../ui/label';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+
 
 interface ToolInterfaceProps {
   tool: Tool;
@@ -47,8 +49,16 @@ export function SalesLeadQualifierInterface({ tool, userProfile }: ToolInterface
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [fileName, setFileName] = useState('');
   const [isDragging, setIsDragging] = useState(false);
+  const [emailResults, setEmailResults] = useState(false);
+  const [notificationEmail, setNotificationEmail] = useState('');
   const { toast } = useToast();
   const Icon = getIcon(tool.iconName);
+
+  useEffect(() => {
+    if (userProfile?.email) {
+        setNotificationEmail(userProfile.email);
+    }
+  }, [userProfile]);
   
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -75,6 +85,7 @@ export function SalesLeadQualifierInterface({ tool, userProfile }: ToolInterface
       }
       setSelectedFile(file);
       setFileName(file.name);
+      setEmailResults(true); // Automatically toggle on when a CSV is added
     }
   };
 
@@ -147,7 +158,12 @@ export function SalesLeadQualifierInterface({ tool, userProfile }: ToolInterface
     setOutput('');
 
     let runId;
-    const submissionData = { linkedinUrls: urls, criteria: values.criteria };
+    const submissionData = { 
+        linkedinUrls: urls, 
+        criteria: values.criteria,
+        emailResults: emailResults,
+        notificationEmail: emailResults ? notificationEmail : '',
+    };
     try {
       const timestamp = new Date().toISOString();
       runId = await logTransaction(firestore, userProfile, tool, submissionData, {});
@@ -300,6 +316,38 @@ export function SalesLeadQualifierInterface({ tool, userProfile }: ToolInterface
                     </FormItem>
                   )}
                 />
+
+                {/* Email Results Toggle */}
+                <div className="flex items-center space-x-2">
+                    <Switch
+                        id="email-results-toggle"
+                        checked={emailResults}
+                        onCheckedChange={setEmailResults}
+                    />
+                    <Label htmlFor="email-results-toggle" className="cursor-pointer">
+                        Email results in CSV file
+                    </Label>
+                </div>
+                
+                {/* Conditional Email Input */}
+                {emailResults && (
+                    <div className="space-y-2 animate-in fade-in-0 slide-in-from-top-4 duration-300">
+                        <Label htmlFor="notification-email" className="font-medium">
+                            Output will also be emailed: (your default email, or change email address)
+                        </Label>
+                        <div className="relative">
+                            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                            <Input
+                                id="notification-email"
+                                type="email"
+                                placeholder="Defaults to your account email"
+                                value={notificationEmail}
+                                onChange={(e) => setNotificationEmail(e.target.value)}
+                                className="pl-10"
+                            />
+                        </div>
+                    </div>
+                )}
                 
                 <Button type="submit" size="lg" disabled={loadingState !== 'idle'}>
                   {loadingState === 'executing' ? (
@@ -335,3 +383,5 @@ export function SalesLeadQualifierInterface({ tool, userProfile }: ToolInterface
     </div>
   );
 }
+
+    
