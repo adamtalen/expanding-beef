@@ -50,7 +50,7 @@ export default function QueryDatastoresTab({ userProfile }: TabProps) {
     longDescription: 'Connect to your internal knowledge bases and get answers from an AI agent that understands your business.',
     category: 'DataQuery',
     operations_area: ['finance', 'sales', 'marketing', 'engineering', 'delivery', 'human resources'],
-    coin_cost: 10,
+    coin_cost: 0,
     rating: 5.0,
     iconName: 'BrainCircuit',
     apiDetails: 'This tool uses a special interface and does not take simple text input.',
@@ -337,3 +337,5 @@ export default function QueryDatastoresTab({ userProfile }: TabProps) {
     </div>
   );
 }
+
+    

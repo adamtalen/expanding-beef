@@ -22,7 +22,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         longDescription: 'Connect to your internal knowledge bases and get answers from an AI agent that understands your business. Query across filestores for sales, marketing, finance, and more to make data-driven decisions.',
         category: 'DataQuery',
         operations_area: [...ALL_OPERATIONS_AREAS],
-        coin_cost: 10,
+        coin_cost: 0,
         rating: 5.0,
         iconName: 'BrainCircuit',
         apiDetails: 'This tool uses a special interface and does not take simple text input.',
@@ -285,7 +285,7 @@ const transactionsToSeed: (Omit<Transaction, 'tool_run_id' | 'created_at' | 'upd
   { user_id: 'user-kurt-cobain', tool_name: 'Vision API', input_data: 'image_url_of_guitar.jpg', output_data: '{ "labels": ["guitar", "music"] }', coins_earned: 5 },
   { user_id: 'user-audrey-hepburn', tool_name: 'Code Assistant', input_data: 'print("hello world")', output_data: 'print("Hello, World!")', coins_earned: 4 },
   { user_id: 'user-audrey-hepburn', tool_name: 'AI Content Generator', input_data: 'A script for a classic film', output_data: 'Mock script output.', coins_earned: 3 },
-  { user_id: 'A8MS9C31wPV7ZONh7ilqdvCL5cb2', tool_name: 'Company Intelligence', input_data: '{ "prompt": "What were the sales in Q4?", "datastore": "all" }', output_data: '{ "response": "Sales in Q4 were $1.2M." }', coins_earned: 10 },
+  { user_id: 'A8MS9C31wPV7ZONh7ilqdvCL5cb2', tool_name: 'Company Intelligence', input_data: '{ "prompt": "What were the sales in Q4?", "datastore": "all" }', output_data: '{ "response": "Sales in Q4 were $1.2M." }', coins_earned: 0 },
 ];
 
 const filestoreToSeed: Omit<CompanyIntelligenceStore, 'id' | 'created_at' | 'updated_at'> = {
@@ -603,3 +603,5 @@ const SuccessButtonContent = ({ text }: { text: string }) => (
         {text}
     </>
 );
+
+    
