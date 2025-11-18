@@ -1,7 +1,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, Bot, ScanEye, Code } from 'lucide-react';
+import { ArrowRight, Bot, ScanEye, Code, Library, BrainCircuit, BarChart3 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -27,6 +27,24 @@ const features = [
     title: 'Efficient Code Helpers',
     description: 'Boost your development workflow with AI-powered code completion, debugging, and optimization tools.',
     image: PlaceHolderImages.find(img => img.id === 'feature-3'),
+  },
+];
+
+const pitchFeatures = [
+  {
+    icon: <Library className="w-8 h-8 text-primary" />,
+    title: 'Centralize & Govern Your AI',
+    description: 'Create a single source of truth. Eliminate shadow AI by providing a secure, curated marketplace of company-approved tools and controlling data access.',
+  },
+  {
+    icon: <BrainCircuit className="w-8 h-8 text-primary" />,
+    title: 'Unlock Company Intelligence',
+    description: 'Enable your team to query internal knowledge bases securely. Get instant, context-aware answers from your own proprietary data, without public exposure.',
+  },
+  {
+    icon: <BarChart3 className="w-8 h-8 text-primary" />,
+    title: 'Drive Innovation & ROI',
+    description: 'Observe AI usage, manage costs, and identify high-value use cases. Foster an AI-driven culture and measure the impact on productivity and performance.',
   },
 ];
 
@@ -114,6 +132,35 @@ export default function Home() {
             </div>
           </div>
         </section>
+
+        <section className="py-20 md:py-24 bg-card">
+          <div className="container mx-auto px-4">
+            <div className="text-center mb-12">
+              <h2 className="font-headline text-3xl md:text-4xl font-bold text-foreground">
+                A Strategic Asset For Your Business
+              </h2>
+              <p className="text-lg text-muted-foreground mt-2 max-w-3xl mx-auto">
+                The Company AI Portal is more than a collection of tools—it's a secure, observable, and intelligent platform designed to transform how your organization leverages artificial intelligence.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              {pitchFeatures.map((feature, index) => (
+                <Card key={index} className="bg-background border-border/50">
+                   <CardHeader className="flex flex-row items-center gap-4">
+                    <div className="p-3 bg-primary/10 rounded-lg">
+                      {feature.icon}
+                    </div>
+                    <CardTitle className="font-headline text-xl">{feature.title}</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-muted-foreground">{feature.description}</p>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </div>
+        </section>
+
       </main>
       <Footer />
     </div>
