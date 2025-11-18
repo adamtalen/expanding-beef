@@ -34,19 +34,14 @@ const extractFromPdfFlow = ai.defineFlow(
 
     console.log(`Sending PDF data to webhook for runId: ${runId} with action: ${action}`);
     
-    // Extract only the Base64 part of the data URI.
-    const base64Data = pdfDataUri.split(',')[1];
-    if (!base64Data) {
-        throw new Error('Invalid data URI provided for PDF.');
-    }
-    
-    // Decode the Base64 string into a binary Buffer.
-    const pdfBuffer = Buffer.from(base64Data, 'base64');
+    // Convert the data URI to a Blob
+    const fetchResponse = await fetch(pdfDataUri);
+    const pdfBlob = await fetchResponse.blob();
     
     // Create a FormData object to send multipart data
     const formData = new FormData();
     // The 'file' field is what n8n will typically look for a file in
-    formData.append('file', new Blob([pdfBuffer], { type: 'application/pdf' }), 'document.pdf');
+    formData.append('file', pdfBlob, 'document.pdf');
     if (action) formData.append('action', action);
     if (userEmail) formData.append('email', userEmail);
     if (runId) formData.append('run_id', runId);
@@ -67,10 +62,13 @@ const extractFromPdfFlow = ai.defineFlow(
     
     const responseData = await response.text();
     
+    // n8n can return different content types, so we try to parse as JSON but fall back to text.
     try {
+        // Prettify the JSON string if it is JSON
         const jsonResponse = JSON.parse(responseData);
         return JSON.stringify(jsonResponse, null, 2);
     } catch (e) {
+        // If it's not JSON, return the raw text
         return responseData;
     }
   }
