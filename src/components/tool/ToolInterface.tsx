@@ -22,6 +22,7 @@ import { ChatWithGptInterface } from './ChatWithGptInterface';
 import { LeadQualificationRequestInterface } from './LeadQualificationRequestInterface';
 import { SocialMediaRequestInterface } from './SocialMediaRequestInterface';
 import { TalentOutreachRequestInterface } from './TalentOutreachRequestInterface';
+import { GeneralAutomationRequestInterface } from './GeneralAutomationRequestInterface';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { logTransaction } from '@/services/transactions';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
@@ -122,6 +123,10 @@ export default function ToolInterface({ tool }: ToolInterfaceProps) {
   if (tool.id === 'request-warm-talent-outreach-build') {
     return <TalentOutreachRequestInterface tool={tool} userProfile={userProfile} />;
   }
+  if (tool.id === 'general-request-ai-automation') {
+    return <GeneralAutomationRequestInterface tool={tool} userProfile={userProfile} />;
+  }
+
 
   return <DefaultToolInterface tool={tool} userProfile={userProfile} />;
 }
@@ -324,3 +329,5 @@ function DefaultToolInterface({ tool, userProfile }: { tool: Tool, userProfile: 
     </div>
   );
 }
+
+    

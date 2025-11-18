@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { useToast } from '@/hooks/use-toast';
 import type { Tool, UserProfile, Transaction, CompanyIntelligenceStore, OperationsArea } from '@/lib/types';
 import { ALL_OPERATIONS_AREAS } from '@/lib/types';
-import { Loader2, Database, Check, AlertTriangle, Users, Receipt, Server, MessageSquare } from 'lucide-react';
+import { Loader2, Database, Check, AlertTriangle, Users, Receipt, Server, MessageSquare, Lightbulb } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import { errorEmitter } from '@/firebase/error-emitter';
@@ -170,6 +170,19 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         iconName: 'UserPlus',
         apiDetails: 'This tool is a request form. It does not have a direct API.',
         placeholder: 'Describe the project, what content you want to deliver, and the general outcome.',
+        creator: 'Automation Team',
+    },
+    {
+        name: 'General Request: AI Automation',
+        description: 'Can we build it? If you have a process ripe for automation, ask us if it\'s possible!',
+        longDescription: 'Use this form to submit a general request for a new AI-powered automation. If you have a process or workflow that is manual, repetitive, or could benefit from AI, let our team know. We will evaluate the feasibility and potential impact.',
+        category: 'CustomRequest',
+        operations_area: [...ALL_OPERATIONS_AREAS],
+        coin_cost: 0,
+        rating: 5.0,
+        iconName: 'Lightbulb',
+        apiDetails: 'This tool is a request form. It does not have a direct API.',
+        placeholder: 'Describe the process you want to automate and the desired outcome.',
         creator: 'Automation Team',
     }
 ];
@@ -567,3 +580,5 @@ const SuccessButtonContent = ({ text }: { text: string }) => (
         {text}
     </>
 );
+
+    
