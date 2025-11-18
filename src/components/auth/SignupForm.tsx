@@ -92,7 +92,7 @@ export function SignupForm() {
 
       createUserProfileDocument(userForProfile, { operations_area: values.operations_area as OperationsArea[] });
       
-      router.push('/dashboard');
+      router.push('/welcome');
     } catch (error: any) {
       toast({
         variant: 'destructive',
@@ -112,7 +112,7 @@ export function SignupForm() {
       // For Google Sign in, we can't ask for operational areas upfront,
       // so we assign all as a default. They can change it in their profile later.
       createUserProfileDocument(result.user, { operations_area: ALL_OPERATIONS_AREAS as unknown as OperationsArea[] });
-      router.push('/dashboard');
+      router.push('/welcome');
     } catch (error: any) {
       toast({
         variant: 'destructive',
