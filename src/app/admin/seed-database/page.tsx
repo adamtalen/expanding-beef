@@ -164,7 +164,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         description: 'Request a custom automation for warm talent outreach campaigns.',
         longDescription: 'Automate the delivery of personalized industry insights and company news to high-value potential hires. Submit your requirements to get started.',
         category: 'CustomRequest',
-        operations_area: ['human-resources'],
+        operations_area: ['human resources'],
         coin_cost: 0,
         rating: 5.0,
         iconName: 'UserPlus',
@@ -239,7 +239,7 @@ const usersToSeed: Omit<UserProfile, 'created_at' | 'updated_at'>[] = [
         photoURL: 'https://picsum.photos/seed/tony/200/200',
         coins: 0,
         access_level: 'super-admin',
-        operations_area: ['finance', 'sales', 'marketing', 'engineering', 'delivery', 'human-resources']
+        operations_area: ['finance', 'sales', 'marketing', 'engineering', 'delivery', 'human resources']
     },
     {
         uid: 'user-kurt-cobain',
@@ -257,7 +257,7 @@ const usersToSeed: Omit<UserProfile, 'created_at' | 'updated_at'>[] = [
         photoURL: 'https://picsum.photos/seed/audrey/200/200',
         coins: 0,
         access_level: 'super-admin',
-        operations_area: ['engineering', 'human-resources']
+        operations_area: ['engineering', 'human resources']
     },
     {
         uid: 'A8MS9C31wPV7ZONh7ilqdvCL5cb2',
@@ -593,5 +593,3 @@ const SuccessButtonContent = ({ text }: { text: string }) => (
         {text}
     </>
 );
-
-    

@@ -11,7 +11,7 @@ const operationIcons: Record<OperationsArea, ForwardRefExoticComponent<Omit<Luci
   marketing: Megaphone,
   engineering: Cog,
   delivery: Truck,
-  'human-resources': Users,
+  'human resources': Users,
 };
 
 export function getOperationIcon(area: OperationsArea) {
