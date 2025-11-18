@@ -23,6 +23,7 @@ import { LeadQualificationRequestInterface } from './LeadQualificationRequestInt
 import { SocialMediaRequestInterface } from './SocialMediaRequestInterface';
 import { TalentOutreachRequestInterface } from './TalentOutreachRequestInterface';
 import { GeneralAutomationRequestInterface } from './GeneralAutomationRequestInterface';
+import { SubmitWorkflowInterface } from './SubmitWorkflowInterface';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { logTransaction } from '@/services/transactions';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
@@ -125,6 +126,9 @@ export default function ToolInterface({ tool }: ToolInterfaceProps) {
   }
   if (tool.id === 'general-request-ai-automation') {
     return <GeneralAutomationRequestInterface tool={tool} userProfile={userProfile} />;
+  }
+  if (tool.id === 'submit-workflow-tool') {
+    return <SubmitWorkflowInterface tool={tool} userProfile={userProfile} />;
   }
 
 

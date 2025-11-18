@@ -184,6 +184,19 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         apiDetails: 'This tool is a request form. It does not have a direct API.',
         placeholder: 'Describe the process you want to automate and the desired outcome.',
         creator: 'Automation Team',
+    },
+    {
+        name: 'Submit Workflow Tool',
+        description: 'Submit your Automation workflow for review.',
+        longDescription: 'Submit your Automation workflow for review. If approved, it will be added to our marketplace. Describe its function, expected results, and upload the workflow JSON file.',
+        category: 'CustomRequest',
+        operations_area: [...ALL_OPERATIONS_AREAS],
+        coin_cost: 0,
+        rating: 5.0,
+        iconName: 'UploadCloud',
+        apiDetails: 'This tool is a submission form.',
+        placeholder: 'Fill out the workflow details.',
+        creator: 'Community',
     }
 ];
 
