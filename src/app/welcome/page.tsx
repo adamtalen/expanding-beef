@@ -2,7 +2,8 @@
 
 import { useRouter } from 'next/navigation';
 import { useUser, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
-import type { UserProfile } from '@/lib/types';
+import type { UserProfile, OperationsArea } from '@/lib/types';
+import { ALL_OPERATIONS_AREAS } from '@/lib/types';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import { Button } from '@/components/ui/button';
@@ -12,7 +13,12 @@ import { doc } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { Logo } from '@/components/Logo';
-import { Coins, Sparkles, ShieldQuestion, Check } from 'lucide-react';
+import { Coins, Sparkles, ShieldQuestion, Check, UserCheck, Briefcase, ChevronsUpDown } from 'lucide-react';
+import { useState } from 'react';
+import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { cn } from '@/lib/utils';
+
 
 function WelcomePageSkeleton() {
     return (
@@ -61,6 +67,10 @@ export default function WelcomePage() {
     const firestore = useFirestore();
     const router = useRouter();
     const { toast } = useToast();
+    
+    const [openAreaRequest, setOpenAreaRequest] = useState(false);
+    const [selectedAreas, setSelectedAreas] = useState<OperationsArea[]>([]);
+
 
     const userDocRef = useMemoFirebase(() => {
         if (!firestore || !user) return null;
@@ -74,6 +84,22 @@ export default function WelcomePage() {
             title: 'Request Sent',
             description: 'Your request for higher data management privileges has been sent to the administration team.',
         });
+    };
+    
+    const handleRequestAreas = () => {
+        if (selectedAreas.length === 0) {
+            toast({
+                variant: 'destructive',
+                title: 'No Areas Selected',
+                description: 'Please select at least one operational area to request access.',
+            });
+            return;
+        }
+        toast({
+            title: 'Request Sent',
+            description: `Your request for the selected operational areas has been sent.`,
+        });
+        setSelectedAreas([]);
     };
 
     const handleContinue = () => {
@@ -107,7 +133,7 @@ export default function WelcomePage() {
                         <CardTitle className="text-3xl font-headline">Welcome to the Team, {userProfile.displayName}!</CardTitle>
                         <CardDescription className="text-lg text-muted-foreground">You're now part of our AI-powered future.</CardDescription>
                     </CardHeader>
-                    <CardContent className="space-y-8 px-8 pb-8">
+                    <CardContent className="space-y-6 px-8 pb-8">
                         
                         <div className="space-y-2 p-4 bg-background rounded-lg border">
                             <h3 className="font-semibold text-lg flex items-center gap-2"><Sparkles className="h-5 w-5 text-primary"/>Features & Benefits</h3>
@@ -125,30 +151,71 @@ export default function WelcomePage() {
                         </div>
 
                          <div className="space-y-3 p-4 bg-background rounded-lg border">
-                            <h3 className="font-semibold text-lg">Your Role</h3>
-                            <div className="flex items-center gap-2">
-                                <span className="font-medium">Access Level:</span> 
-                                <Badge variant="secondary" className="text-base">{formatAccessLevel(userProfile.access_level)}</Badge>
+                            <h3 className="font-semibold text-lg flex items-center gap-2"><Briefcase className="h-5 w-5 text-primary"/>Your Operational Areas</h3>
+                            <div className="flex flex-wrap gap-2">
+                            {userProfile.operations_area.map(area => (
+                                <Badge key={area} variant="secondary" className="capitalize text-base">{area}</Badge>
+                            ))}
                             </div>
-                             <div className="flex flex-col gap-2">
-                                <span className="font-medium">Operational Areas:</span>
-                                <div className="flex flex-wrap gap-2">
-                                {userProfile.operations_area.map(area => (
-                                    <Badge key={area} variant="outline" className="capitalize text-base">{area}</Badge>
-                                ))}
+                            <div className="pt-4 mt-4 border-t">
+                                <p className="text-sm text-muted-foreground mb-3">If your role takes you across operational areas beyond those assigned, let us know.</p>
+                                <div className="flex items-center gap-2">
+                                     <Popover open={openAreaRequest} onOpenChange={setOpenAreaRequest}>
+                                        <PopoverTrigger asChild>
+                                            <Button
+                                            variant="outline"
+                                            role="combobox"
+                                            aria-expanded={openAreaRequest}
+                                            className="w-[250px] justify-between"
+                                            >
+                                            {selectedAreas.length > 0 ? `${selectedAreas.length} selected` : "Select additional areas..."}
+                                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                            </Button>
+                                        </PopoverTrigger>
+                                        <PopoverContent className="w-[250px] p-0">
+                                            <Command>
+                                                <CommandInput placeholder="Search areas..." />
+                                                <CommandList>
+                                                    <CommandEmpty>No area found.</CommandEmpty>
+                                                    <CommandGroup>
+                                                        {ALL_OPERATIONS_AREAS.filter(area => !userProfile.operations_area.includes(area)).map((area) => (
+                                                            <CommandItem
+                                                                key={area}
+                                                                onSelect={() => {
+                                                                    const newSelection = selectedAreas.includes(area)
+                                                                        ? selectedAreas.filter(a => a !== area)
+                                                                        : [...selectedAreas, area];
+                                                                    setSelectedAreas(newSelection);
+                                                                }}
+                                                            >
+                                                                <Check className={cn("mr-2 h-4 w-4", selectedAreas.includes(area) ? "opacity-100" : "opacity-0")} />
+                                                                <span className="capitalize">{area}</span>
+                                                            </CommandItem>
+                                                        ))}
+                                                    </CommandGroup>
+                                                </CommandList>
+                                            </Command>
+                                        </PopoverContent>
+                                    </Popover>
+                                    <Button onClick={handleRequestAreas} disabled={selectedAreas.length === 0}>Request Area Access</Button>
                                 </div>
                             </div>
                         </div>
-
-                        <div className="text-center pt-6 space-y-4">
-                            <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                                <h4 className="font-semibold text-blue-800 flex items-center justify-center gap-2">
+                        
+                        <div className="space-y-3 p-4 bg-background rounded-lg border">
+                           <h3 className="font-semibold text-lg flex items-center gap-2"><UserCheck className="h-5 w-5 text-primary"/>Your System Access Level</h3>
+                            <Badge variant="secondary" className="text-base">{formatAccessLevel(userProfile.access_level)}</Badge>
+                             <div className="pt-4 mt-4 border-t">
+                                 <h4 className="font-semibold text-blue-800 flex items-center gap-2">
                                     <ShieldQuestion className="h-5 w-5"/> Need Higher Access?
                                 </h4>
                                 <p className="text-sm text-blue-700 mt-1 mb-3">If you are in a leadership position requiring higher data management privileges, let us know.</p>
                                 <Button variant="outline" onClick={handleRequestPrivileges}>Request Higher Privileges</Button>
                             </div>
+                        </div>
 
+
+                        <div className="text-center pt-6 space-y-4">
                             <p className="text-sm text-muted-foreground px-6">
                                 We look forward to your feedback and use so we can iterate and improve the platform around your needs.
                             </p>
