@@ -1,4 +1,5 @@
 
+
 import type { LucideProps } from 'lucide-react';
 import type { ForwardRefExoticComponent, RefAttributes } from 'react';
 import type { User as FirebaseUser } from 'firebase/auth';
@@ -53,6 +54,30 @@ export interface Transaction {
     coins_earned?: number;
 }
 
+export interface GuardrailSettings {
+    topicalAlignment: boolean;
+    jailbreak: boolean;
+    sanitizePII: boolean;
+    keywords: boolean;
+    keywordList: string;
+    nsfw: boolean;
+    secretKeys: boolean;
+    custom: boolean;
+    customRule: string;
+}
+
+export interface MetadataSchema {
+  id: string; // Firestore document ID
+  name: string;
+  description: string;
+  operations_area: OperationsArea;
+  metadataFields: string[];
+  guardrails: GuardrailSettings;
+  creator_uid: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface CompanyIntelligenceStore {
   id: string; // Firestore document ID
   name: string; // User-defined name for the filestore
@@ -60,10 +85,11 @@ export interface CompanyIntelligenceStore {
   operations_area: OperationsArea;
   fileSearchStoreId: string; // ID from webhook response
   fileSearchStoreName: string; // Name from webhook response
+  schemaId: string; // The ID of the MetadataSchema applied to this filestore.
+  guardrailOverrides?: Partial<GuardrailSettings>;
+  creator_uid: string;
   created_at: string;
   updated_at: string;
-  upload_schema?: object; // To be managed by Data Managers later
-  creator_uid: string;
 }
 
 export interface ChatGPTUsageLog {

@@ -4,8 +4,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useCollection, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection, query, where, doc, updateDoc } from 'firebase/firestore';
-import type { UserProfile, OperationsArea, CompanyIntelligenceStore } from "@/lib/types";
-import { ALL_OPERATIONS_AREAS } from '@/lib/types';
+import type { UserProfile, OperationsArea, CompanyIntelligenceStore, MetadataSchema, GuardrailSettings } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useToast } from '@/hooks/use-toast';
 import { errorEmitter } from '@/firebase/error-emitter';
@@ -20,14 +19,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
-import { Server, Info, Loader2, Save, Lock } from 'lucide-react';
-import { GuardrailState, UploadSchema } from './SetMetadataTab';
+import { Server, Info, Loader2, Save, Lock, ShieldQuestion } from 'lucide-react';
 
 interface TabProps {
   userProfile: UserProfile;
 }
 
-const defaultGuardrails: GuardrailState = {
+const defaultGuardrails: GuardrailSettings = {
+    topicalAlignment: true,
     jailbreak: false,
     sanitizePII: true,
     keywords: false,
@@ -36,7 +35,6 @@ const defaultGuardrails: GuardrailState = {
     secretKeys: true,
     custom: false,
     customRule: '',
-    topicalAlignment: true,
 };
 
 export default function ManageMetadataTab({ userProfile }: TabProps) {
@@ -46,7 +44,7 @@ export default function ManageMetadataTab({ userProfile }: TabProps) {
   const [selectedFilestoreId, setSelectedFilestoreId] = useState<string | null>(null);
 
   const [metadataFields, setMetadataFields] = useState<string[]>([]);
-  const [guardrails, setGuardrails] = useState<GuardrailState>(defaultGuardrails);
+  const [guardrails, setGuardrails] = useState<GuardrailSettings>(defaultGuardrails);
   const [isSaving, setIsSaving] = useState(false);
   
   // --- Data Fetching ---
@@ -54,9 +52,10 @@ export default function ManageMetadataTab({ userProfile }: TabProps) {
     if (!firestore || !selectedArea) return null;
     return query(
         collection(firestore, 'company_intelligence'),
-        where('operations_area', '==', selectedArea)
+        where('operations_area', '==', selectedArea),
+        where('operations_area', 'in', userProfile.operations_area)
     );
-  }, [firestore, selectedArea]);
+  }, [firestore, selectedArea, userProfile.operations_area]);
   const { data: filestores, isLoading: isLoadingFilestores } = useCollection<CompanyIntelligenceStore>(filestoresQuery);
 
   const filestoreDocRef = useMemoFirebase(() => {
@@ -65,72 +64,42 @@ export default function ManageMetadataTab({ userProfile }: TabProps) {
   }, [firestore, selectedFilestoreId]);
   const { data: selectedFilestore, isLoading: isLoadingSelectedFilestore } = useDoc<CompanyIntelligenceStore>(filestoreDocRef);
   
+  const schemaDocRef = useMemoFirebase(() => {
+    if(!firestore || !selectedFilestore?.schemaId) return null;
+    return doc(firestore, 'metadata_schemas', selectedFilestore.schemaId)
+  }, [firestore, selectedFilestore?.schemaId]);
+  const { data: schema, isLoading: isLoadingSchema } = useDoc<MetadataSchema>(schemaDocRef);
+
   // --- Effects ---
   useEffect(() => {
-    if (selectedFilestore && selectedFilestore.upload_schema) {
-        const schema = selectedFilestore.upload_schema as UploadSchema;
+    // When the schema and filestore data are loaded
+    if (schema) {
         setMetadataFields(schema.metadataFields || []);
-        // Merge with defaults to ensure new guardrails are present
-        setGuardrails({ ...defaultGuardrails, ...(schema.guardrails || {}) });
-    } else {
+        // Start with the schema's guardrails, then layer filestore-specific overrides
+        const baseGuardrails = { ...defaultGuardrails, ...schema.guardrails };
+        const finalGuardrails = { ...baseGuardrails, ...selectedFilestore?.guardrailOverrides };
+        setGuardrails(finalGuardrails);
+    } else if (!isLoadingSchema && selectedFilestore) {
+        // Filestore is loaded but schema is not (or doesn't exist)
         setMetadataFields([]);
-        setGuardrails(defaultGuardrails);
+        setGuardrails({ ...defaultGuardrails, ...selectedFilestore?.guardrailOverrides });
     }
-  }, [selectedFilestore]);
+  }, [selectedFilestore, schema, isLoadingSchema]);
   
   useEffect(() => {
     setSelectedFilestoreId(null);
   }, [selectedArea]);
 
-  // --- UI Handlers ---
-  const handleGuardrailChange = (key: keyof GuardrailState, value: boolean | string) => {
-      setGuardrails(prev => ({...prev, [key]: value}));
-  };
-
-  const handleUpdateFilestore = async () => {
-    if (!filestoreDocRef) {
-        toast({ variant: 'destructive', title: 'Error', description: 'No filestore selected.' });
-        return;
-    }
-    
-    setIsSaving(true);
-    
-    const uploadSchema: UploadSchema = {
-        metadataFields, // Keep the existing fields, do not modify them
-        guardrails,
-    };
-
-    try {
-        await updateDoc(filestoreDocRef, { 'upload_schema.guardrails': guardrails, updated_at: new Date().toISOString() })
-          .catch(serverError => {
-            const permissionError = new FirestorePermissionError({
-                path: filestoreDocRef.path,
-                operation: 'update',
-                requestResourceData: { 'upload_schema.guardrails': guardrails },
-            });
-            errorEmitter.emit('permission-error', permissionError);
-            throw permissionError;
-        });
-
-        toast({
-            title: 'Success!',
-            description: `Guardrails for "${selectedFilestore?.name}" have been updated.`,
-        });
-
-    } catch (error: any) {
-         if (error.name !== 'FirebaseError') {
-            toast({
-                variant: 'destructive',
-                title: 'Error Saving Guardrails',
-                description: error.message || 'An unexpected error occurred.',
-            });
-        }
-    } finally {
-        setIsSaving(false);
-    }
+  const handleSendRequest = () => {
+    toast({
+        title: "Request Sent",
+        description: "Your request for guardrail changes has been sent for approval."
+    });
   };
   
-  const isConfigDisabled = !selectedFilestoreId || isLoadingSelectedFilestore || isSaving;
+  const isConfigDisabled = !selectedFilestoreId || isLoadingSelectedFilestore || isLoadingSchema || isSaving;
+  const canEdit = userProfile.access_level === 'super-admin' || userProfile.access_level === 'data-admin';
+
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
@@ -197,9 +166,9 @@ export default function ManageMetadataTab({ userProfile }: TabProps) {
         <div className="lg:col-span-2 space-y-6">
             <Card>
                 <CardHeader>
-                    <CardTitle>2. Manage Guardrails</CardTitle>
+                    <CardTitle>2. Manage Metadata & Guardrails</CardTitle>
                     <CardDescription>
-                        View the schema and adjust safety rules for the selected filestore.
+                        View the schema and request changes to the guardrails for the selected filestore.
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
@@ -208,12 +177,12 @@ export default function ManageMetadataTab({ userProfile }: TabProps) {
                            <Info className="h-4 w-4" />
                             <AlertTitle>Select a Filestore</AlertTitle>
                             <AlertDescription>
-                                Choose a filestore from the left panel to view or edit its guardrails.
+                                Choose a filestore from the left panel to view its schema and guardrails.
                             </AlertDescription>
                         </Alert>
                     )}
 
-                    {isLoadingSelectedFilestore && selectedFilestoreId && (
+                    {isConfigDisabled && selectedFilestoreId && (
                         <div className="space-y-6">
                             <Skeleton className="h-10 w-1/2" />
                             <Skeleton className="h-24 w-full" />
@@ -223,18 +192,18 @@ export default function ManageMetadataTab({ userProfile }: TabProps) {
                         </div>
                     )}
 
-                    {/* Metadata Fields (Read-Only) */}
                     {!isConfigDisabled && (
+                    <>
                     <div>
-                        <Label className="text-lg font-semibold">Metadata Fields</Label>
-                        <p className="text-sm text-muted-foreground mb-2">The schema for this filestore is read-only. Contact a Data Admin to make changes.</p>
+                        <Label className="text-lg font-semibold">Metadata Schema</Label>
+                        <p className="text-sm text-muted-foreground mb-2">The metadata fields are inherited from the <span className="font-bold">{schema?.name || '...'}</span> schema and are read-only.</p>
                         
                         <div className="mt-4 space-y-2">
                             {metadataFields.length === 0 ? (
-                                <p className="text-sm text-muted-foreground text-center py-4 border-dashed border-2 rounded-lg">No metadata fields defined for this filestore.</p>
+                                <p className="text-sm text-muted-foreground text-center py-4 border-dashed border-2 rounded-lg">No metadata fields defined for this schema.</p>
                             ) : (
                                 metadataFields.map(field => (
-                                    <div key={field} className="flex items-center justify-between bg-secondary/70 p-2 rounded-md">
+                                    <div key={field} className="flex items-center justify-between bg-secondary p-2 rounded-md">
                                         <span className="font-mono text-sm">{field}</span>
                                         <Lock className="h-4 w-4 text-muted-foreground" />
                                     </div>
@@ -242,77 +211,78 @@ export default function ManageMetadataTab({ userProfile }: TabProps) {
                             )}
                         </div>
                     </div>
-                    )}
 
                     <Separator />
 
-                    {/* Guardrails (Editable) */}
-                    <fieldset disabled={isConfigDisabled} className="disabled:opacity-50 space-y-6">
+                    <fieldset className="space-y-6">
                         <div>
                             <Label className="text-lg font-semibold">Guardrails</Label>
-                             <p className="text-sm text-muted-foreground mb-2">Set safety and content rules for data processing.</p>
+                             <p className="text-sm text-muted-foreground mb-2">Set safety and content rules for data processing. As a Data Manager, your changes will be sent for approval.</p>
                             <div className="space-y-4 mt-2">
                                 <div className="flex items-center justify-between p-3 border rounded-md">
                                     <Label htmlFor="topical-alignment-switch" className="cursor-pointer">Topical Alignment (within Operational Area scope)</Label>
-                                    <Switch id="topical-alignment-switch" checked={guardrails.topicalAlignment} onCheckedChange={(val) => handleGuardrailChange('topicalAlignment', val)} />
+                                    <Switch id="topical-alignment-switch" checked={guardrails.topicalAlignment} disabled />
                                 </div>
                                 <div className="flex items-center justify-between p-3 border rounded-md">
                                     <Label htmlFor="jailbreak-switch" className="cursor-pointer">Jailbreak/Prompt Injection Guard</Label>
-                                    <Switch id="jailbreak-switch" checked={guardrails.jailbreak} onCheckedChange={(val) => handleGuardrailChange('jailbreak', val)} />
+                                    <Switch id="jailbreak-switch" checked={guardrails.jailbreak} disabled/>
                                 </div>
                                 <div className="flex items-center justify-between p-3 border rounded-md">
                                     <Label htmlFor="pii-switch" className="cursor-pointer">Sanitize PII</Label>
-                                    <Switch id="pii-switch" checked={guardrails.sanitizePII} onCheckedChange={(val) => handleGuardrailChange('sanitizePII', val)} />
+                                    <Switch id="pii-switch" checked={guardrails.sanitizePII} disabled />
                                 </div>
                                 <div className="flex items-center justify-between p-3 border rounded-md">
                                     <Label htmlFor="nsfw-switch" className="cursor-pointer">Block NSFW Content</Label>
-                                    <Switch id="nsfw-switch" checked={guardrails.nsfw} onCheckedChange={(val) => handleGuardrailChange('nsfw', val)} />
+                                    <Switch id="nsfw-switch" checked={guardrails.nsfw} disabled />
                                 </div>
                                 <div className="flex items-center justify-between p-3 border rounded-md">
                                     <Label htmlFor="keys-switch" className="cursor-pointer">Block Secret Keys / Credentials</Label>
-                                    <Switch id="keys-switch" checked={guardrails.secretKeys} onCheckedChange={(val) => handleGuardrailChange('secretKeys', val)} />
+                                    <Switch id="keys-switch" checked={guardrails.secretKeys} disabled />
                                 </div>
                                 <div className="p-3 border rounded-md space-y-2">
                                     <div className="flex items-center justify-between">
                                         <Label htmlFor="keywords-switch" className="cursor-pointer">Block Specific Keywords</Label>
-                                        <Switch id="keywords-switch" checked={guardrails.keywords} onCheckedChange={(val) => handleGuardrailChange('keywords', val)} />
+                                        <Switch id="keywords-switch" checked={guardrails.keywords} disabled />
                                     </div>
                                     {guardrails.keywords && (
                                         <Textarea 
                                             placeholder="Enter comma-separated keywords..."
                                             value={guardrails.keywordList}
-                                            onChange={(e) => handleGuardrailChange('keywordList', e.target.value)}
                                             className="mt-2 bg-background"
+                                            disabled
                                         />
                                     )}
                                 </div>
                                 <div className="p-3 border rounded-md space-y-2">
                                     <div className="flex items-center justify-between">
                                         <Label htmlFor="custom-switch" className="cursor-pointer">Enable Custom Guardrails</Label>
-                                        <Switch id="custom-switch" checked={guardrails.custom} onCheckedChange={(val) => handleGuardrailChange('custom', val)} />
+                                        <Switch id="custom-switch" checked={guardrails.custom} disabled />
                                     </div>
                                     {guardrails.custom && (
                                         <Textarea 
                                             placeholder="Define custom rules or instructions..."
                                             value={guardrails.customRule}
-                                            onChange={(e) => handleGuardrailChange('customRule', e.target.value)}
                                             className="mt-2 bg-background"
+                                            disabled
                                         />
                                     )}
                                 </div>
                             </div>
                         </div>
                     </fieldset>
+                    </>
+                    )}
                 </CardContent>
             </Card>
+            {!canEdit && (
             <div className="flex justify-end">
-                <Button size="lg" disabled={isConfigDisabled} onClick={handleUpdateFilestore}>
-                    {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                    {isSaving ? 'Updating...' : 'Update Guardrails'}
+                <Button size="lg" disabled={isConfigDisabled} onClick={handleSendRequest}>
+                    <ShieldQuestion className="mr-2 h-4 w-4" />
+                    Request Guardrail Change
                 </Button>
             </div>
+            )}
         </div>
     </div>
   );
 }
-

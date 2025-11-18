@@ -277,60 +277,41 @@
         "operations_area"
       ]
     },
+    "MetadataSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "title": "MetadataSchema",
+        "type": "object",
+        "description": "A reusable schema template for company intelligence filestores.",
+        "properties": {
+            "id": { "type": "string" },
+            "name": { "type": "string", "description": "Human-readable name for the schema (e.g., 'CRM Data', 'Slack Messages')." },
+            "description": { "type": "string" },
+            "operations_area": { "type": "string", "enum": ["finance", "sales", "marketing", "engineering", "delivery", "human resources"] },
+            "metadataFields": { "type": "array", "items": { "type": "string" } },
+            "guardrails": { "type": "object" },
+            "creator_uid": { "type": "string" },
+            "created_at": { "type": "string", "format": "date-time" },
+            "updated_at": { "type": "string", "format": "date-time" }
+        },
+        "required": ["id", "name", "operations_area", "metadataFields", "creator_uid"]
+    },
     "CompanyIntelligenceStore": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "CompanyIntelligenceStore",
       "type": "object",
       "description": "Represents a 'filestore' for the Company Intelligence tool, containing metadata and connection details.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the filestore."
-        },
-        "name": {
-          "type": "string",
-          "description": "A human-readable name for the filestore (e.g., 'CRM Sales Data')."
-        },
-        "operations_area": {
-          "type": "string",
-          "description": "The operational area this filestore belongs to.",
-          "enum": [
-            "finance",
-            "sales",
-            "marketing",
-            "engineering",
-            "delivery",
-            "human resources"
-          ]
-        },
-        "description": {
-          "type": "string",
-          "description": "A brief description of the data contained in this filestore."
-        },
-        "fileSearchStoreId": {
-            "type": "string",
-            "description": "The ID returned from the filestore creation webhook."
-        },
-        "fileSearchStoreName": {
-            "type": "string",
-            "description": "The name/path returned from the filestore creation webhook."
-        },
-        "upload_schema": {
-          "type": "object",
-          "description": "A JSON schema defining the required fields for data uploaded to this filestore. Managed by Data Managers."
-        },
-        "creator_uid": {
-            "type": "string",
-            "description": "The UID of the user who created the filestore."
-        },
-        "created_at": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "updated_at": {
-          "type": "string",
-          "format": "date-time"
-        }
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "operations_area": { "type": "string", "enum": ["finance", "sales", "marketing", "engineering", "delivery", "human resources"] },
+        "description": { "type": "string" },
+        "fileSearchStoreId": { "type": "string" },
+        "fileSearchStoreName": { "type": "string" },
+        "schemaId": { "type": "string", "description": "The ID of the MetadataSchema applied to this filestore." },
+        "guardrailOverrides": { "type": "object", "description": "Specific guardrail settings that override the defaults from the schema." },
+        "creator_uid": { "type": "string" },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
       },
       "required": [
         "id",
@@ -339,6 +320,7 @@
         "description",
         "fileSearchStoreId",
         "fileSearchStoreName",
+        "schemaId",
         "creator_uid",
         "created_at",
         "updated_at"
@@ -526,8 +508,24 @@
                   }
               ]
           }
+      },
+      {
+          "path": "/metadata_schemas/{schemaId}",
+          "definition": {
+              "entityName": "MetadataSchema",
+              "schema": {
+                  "$ref": "#/backend/entities/MetadataSchema"
+              },
+              "description": "Stores reusable filestore metadata schemas (categories) managed by Data Admins.",
+              "params": [
+                  {
+                      "name": "schemaId",
+                      "description": "The unique identifier of the metadata schema."
+                  }
+              ]
+          }
       }
     ],
-    "reasoning": "The Firestore structure is designed to ensure authorization independence, clarity, and scalability. User data and associated entities (Subscriptions, Transactions, UsageLogs, ChatGPTUsageLogs) are stored under the `/users/{userId}` path to establish clear ownership. AI Tools and Company Intelligence stores are in separate root collections. This design avoids hierarchical `get()` calls in security rules, enabling atomic operations. Authorization is based on `request.auth.uid` and explicit role/ownership checks."
+    "reasoning": "The Firestore structure is designed to ensure authorization independence, clarity, and scalability. User data and associated entities (Subscriptions, Transactions, UsageLogs, ChatGPTUsageLogs) are stored under the `/users/{userId}` path to establish clear ownership. AI Tools, Company Intelligence stores, and reusable Metadata Schemas are in separate root collections. This design avoids hierarchical `get()` calls in security rules, enabling atomic operations. Authorization is based on `request.auth.uid` and explicit role/ownership checks."
   }
 }

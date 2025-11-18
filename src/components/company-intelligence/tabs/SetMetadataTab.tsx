@@ -1,10 +1,10 @@
 
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
-import { useCollection, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, query, where, doc, updateDoc } from 'firebase/firestore';
-import type { UserProfile, OperationsArea, CompanyIntelligenceStore } from "@/lib/types";
+import { useState, useMemo } from 'react';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection, query, where, doc, setDoc, updateDoc } from 'firebase/firestore';
+import type { UserProfile, OperationsArea, MetadataSchema, GuardrailSettings } from "@/lib/types";
 import { ALL_OPERATIONS_AREAS } from '@/lib/types';
 import { cn } from "@/lib/utils";
 import { useToast } from '@/hooks/use-toast';
@@ -27,85 +27,63 @@ interface TabProps {
   userProfile: UserProfile;
 }
 
-export interface GuardrailState {
-    topicalAlignment: boolean;
-    jailbreak: boolean;
-    sanitizePII: boolean;
-    keywords: boolean;
-    keywordList: string;
-    nsfw: boolean;
-    secretKeys: boolean;
-    custom: boolean;
-    customRule: string;
-}
+const defaultGuardrails: GuardrailSettings = {
+    topicalAlignment: true,
+    jailbreak: false,
+    sanitizePII: true,
+    keywords: false,
+    keywordList: '',
+    nsfw: false,
+    secretKeys: true,
+    custom: false,
+    customRule: '',
+};
 
-export interface UploadSchema {
-    metadataFields: string[];
-    guardrails: GuardrailState;
-}
-
-
-export default function SetMetadataTab({ userProfile }: TabProps) {
+export default function ManageSchemasTab({ userProfile }: TabProps) {
   const firestore = useFirestore();
   const { toast } = useToast();
-  const [selectedArea, setSelectedArea] = useState<OperationsArea | ''>('');
-  const [selectedFilestoreId, setSelectedFilestoreId] = useState<string | null>(null);
+  
+  const [selectedSchemaId, setSelectedSchemaId] = useState<string | 'new'>('new');
+  const [isSaving, setIsSaving] = useState(false);
 
+  // Form state
+  const [schemaName, setSchemaName] = useState('');
+  const [schemaDescription, setSchemaDescription] = useState('');
+  const [schemaArea, setSchemaArea] = useState<OperationsArea | ''>('');
   const [metadataFields, setMetadataFields] = useState<string[]>([]);
   const [newFieldName, setNewFieldName] = useState('');
-  const [isSaving, setIsSaving] = useState(false);
-  
-  const defaultGuardrails: GuardrailState = {
-      topicalAlignment: true,
-      jailbreak: false,
-      sanitizePII: true,
-      keywords: false,
-      keywordList: '',
-      nsfw: false,
-      secretKeys: true,
-      custom: false,
-      customRule: '',
-  };
-  const [guardrails, setGuardrails] = useState<GuardrailState>(defaultGuardrails);
+  const [guardrails, setGuardrails] = useState<GuardrailSettings>(defaultGuardrails);
 
-  // --- Data Fetching ---
-  const filestoresQuery = useMemoFirebase(() => {
-    if (!firestore || !selectedArea) return null;
-    return query(
-        collection(firestore, 'company_intelligence'),
-        where('operations_area', '==', selectedArea)
-    );
-  }, [firestore, selectedArea]);
-  const { data: filestores, isLoading: isLoadingFilestores } = useCollection<CompanyIntelligenceStore>(filestoresQuery);
-
-  const filestoreDocRef = useMemoFirebase(() => {
-    if (!firestore || !selectedFilestoreId) return null;
-    return doc(firestore, 'company_intelligence', selectedFilestoreId);
-  }, [firestore, selectedFilestoreId]);
-  const { data: selectedFilestore, isLoading: isLoadingSelectedFilestore } = useDoc<CompanyIntelligenceStore>(filestoreDocRef);
+  const schemasQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'metadata_schemas'));
+  }, [firestore]);
+  const { data: schemas, isLoading: isLoadingSchemas } = useCollection<MetadataSchema>(schemasQuery);
   
-  // --- Effects ---
-  // Effect to populate UI when a filestore is selected and its data loads
-  useEffect(() => {
-    if (selectedFilestore && selectedFilestore.upload_schema) {
-        const schema = selectedFilestore.upload_schema as UploadSchema;
-        setMetadataFields(schema.metadataFields || []);
-        // Merge with defaults to ensure new guardrails are present
-        setGuardrails({ ...defaultGuardrails, ...(schema.guardrails || {}) });
+  const selectedSchema = useMemo(() => {
+    if (selectedSchemaId === 'new' || !schemas) return null;
+    return schemas.find(s => s.id === selectedSchemaId);
+  }, [selectedSchemaId, schemas]);
+
+  // Effect to populate form when a schema is selected
+  useMemo(() => {
+    if (selectedSchema) {
+        setSchemaName(selectedSchema.name);
+        setSchemaDescription(selectedSchema.description);
+        setSchemaArea(selectedSchema.operations_area);
+        setMetadataFields(selectedSchema.metadataFields || []);
+        setGuardrails({ ...defaultGuardrails, ...selectedSchema.guardrails });
     } else {
-        // Reset to default when no filestore is selected or it has no schema
+        // Reset form for 'new'
+        setSchemaName('');
+        setSchemaDescription('');
+        setSchemaArea('');
         setMetadataFields([]);
         setGuardrails(defaultGuardrails);
     }
-  }, [selectedFilestore]);
-  
-  // Reset selection when changing operational area
-  useEffect(() => {
-    setSelectedFilestoreId(null);
-  }, [selectedArea]);
+  }, [selectedSchema]);
 
 
-  // --- UI Handlers ---
   const handleAddField = () => {
     if (newFieldName && !metadataFields.includes(newFieldName)) {
         setMetadataFields([...metadataFields, newFieldName]);
@@ -117,30 +95,41 @@ export default function SetMetadataTab({ userProfile }: TabProps) {
     setMetadataFields(metadataFields.filter(field => field !== fieldToRemove));
   };
   
-  const handleGuardrailChange = (key: keyof GuardrailState, value: boolean | string) => {
+  const handleGuardrailChange = (key: keyof GuardrailSettings, value: boolean | string) => {
       setGuardrails(prev => ({...prev, [key]: value}));
   };
 
-  const handleUpdateFilestore = async () => {
-    if (!filestoreDocRef) {
-        toast({ variant: 'destructive', title: 'Error', description: 'No filestore selected.' });
+  const handleSaveSchema = async () => {
+    if (!firestore || !schemaArea || !schemaName) {
+        toast({ variant: 'destructive', title: 'Error', description: 'Schema Name and Operational Area are required.' });
         return;
     }
     
     setIsSaving(true);
     
-    const uploadSchema: UploadSchema = {
+    const isNew = selectedSchemaId === 'new';
+    const schemaRef = isNew 
+        ? doc(collection(firestore, 'metadata_schemas'))
+        : doc(firestore, 'metadata_schemas', selectedSchemaId);
+
+    const schemaData: Omit<MetadataSchema, 'id'> = {
+        name: schemaName,
+        description: schemaDescription,
+        operations_area: schemaArea,
         metadataFields,
         guardrails,
+        creator_uid: userProfile.uid,
+        created_at: selectedSchema?.created_at || new Date().toISOString(),
+        updated_at: new Date().toISOString(),
     };
 
     try {
-        await updateDoc(filestoreDocRef, { upload_schema: uploadSchema, updated_at: new Date().toISOString() })
+        await setDoc(schemaRef, schemaData, { merge: !isNew })
           .catch(serverError => {
             const permissionError = new FirestorePermissionError({
-                path: filestoreDocRef.path,
-                operation: 'update',
-                requestResourceData: { upload_schema: uploadSchema },
+                path: schemaRef.path,
+                operation: isNew ? 'create' : 'update',
+                requestResourceData: schemaData,
             });
             errorEmitter.emit('permission-error', permissionError);
             throw permissionError;
@@ -148,9 +137,11 @@ export default function SetMetadataTab({ userProfile }: TabProps) {
 
         toast({
             title: 'Success!',
-            description: `Schema for "${selectedFilestore?.name}" has been updated.`,
+            description: `Schema "${schemaName}" has been ${isNew ? 'created' : 'updated'}.`,
         });
-
+        if (isNew) {
+            setSelectedSchemaId(schemaRef.id);
+        }
     } catch (error: any) {
          if (error.name !== 'FirebaseError') {
             toast({
@@ -164,7 +155,7 @@ export default function SetMetadataTab({ userProfile }: TabProps) {
     }
   };
   
-  const isConfigDisabled = !selectedFilestoreId || isLoadingSelectedFilestore || isSaving;
+  const isConfigDisabled = isSaving || isLoadingSchemas;
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
@@ -172,55 +163,39 @@ export default function SetMetadataTab({ userProfile }: TabProps) {
         <div className="lg:col-span-1 space-y-6">
             <Card>
                 <CardHeader>
-                    <CardTitle>1. Select a Filestore</CardTitle>
+                    <CardTitle>1. Select a Schema</CardTitle>
                     <CardDescription>
-                        Choose an operational area, then select a single filestore to configure.
+                        Choose an existing schema to edit, or create a new one.
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                    <div className="space-y-2">
-                        <Label>Operational Area</Label>
-                        <Select onValueChange={(value: OperationsArea) => setSelectedArea(value)} value={selectedArea}>
-                            <SelectTrigger>
-                                <SelectValue placeholder="Select an area..." />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {ALL_OPERATIONS_AREAS.map(area => (
-                                    <SelectItem key={area} value={area} className="capitalize">{area}</SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </div>
-
-                    {selectedArea && (
-                        <div className="space-y-2 pt-4">
-                            <Label>Filestores in "{selectedArea}"</Label>
-                            {isLoadingFilestores && <Skeleton className="h-24 w-full" />}
-                            {!isLoadingFilestores && filestores && filestores.length > 0 && (
-                                <div className="border rounded-md p-4 space-y-2 max-h-80 overflow-y-auto">
-                                    {filestores.map(store => (
-                                        <div key={store.id} 
-                                            className={cn(
-                                                "flex items-center space-x-3 p-2 rounded-md transition-colors cursor-pointer",
-                                                selectedFilestoreId === store.id ? "bg-primary/10 border-primary/50 border" : "hover:bg-muted"
-                                            )}
-                                            onClick={() => setSelectedFilestoreId(store.id === selectedFilestoreId ? null : store.id)}
-                                        >
-                                            <div className="flex-1">
-                                                <Label htmlFor={store.id} className="font-semibold cursor-pointer">{store.name}</Label>
-                                                <p className="text-xs text-muted-foreground">{store.id}</p>
-                                            </div>
-                                        </div>
-                                    ))}
+                    {isLoadingSchemas ? <Skeleton className="h-48 w-full" /> : (
+                        <div className="border rounded-md p-2 space-y-1 max-h-96 overflow-y-auto">
+                            <div 
+                                className={cn(
+                                    "flex items-center space-x-3 p-2 rounded-md transition-colors cursor-pointer",
+                                    selectedSchemaId === 'new' ? "bg-primary/10 border-primary/50 border" : "hover:bg-muted"
+                                )}
+                                onClick={() => setSelectedSchemaId('new')}
+                            >
+                                <PlusCircle className="h-5 w-5 text-primary" />
+                                <span className="font-semibold">Create New Schema</span>
+                            </div>
+                            <Separator />
+                            {schemas?.map(schema => (
+                                <div key={schema.id} 
+                                    className={cn(
+                                        "flex items-center space-x-3 p-2 rounded-md transition-colors cursor-pointer",
+                                        selectedSchemaId === schema.id ? "bg-primary/10 border-primary/50 border" : "hover:bg-muted"
+                                    )}
+                                    onClick={() => setSelectedSchemaId(schema.id)}
+                                >
+                                    <div className="flex-1">
+                                        <p className="font-semibold">{schema.name}</p>
+                                        <p className="text-xs text-muted-foreground capitalize">{schema.operations_area}</p>
+                                    </div>
                                 </div>
-                            )}
-                             {!isLoadingFilestores && (!filestores || filestores.length === 0) && (
-                                <Alert>
-                                    <Server className="h-4 w-4" />
-                                    <AlertTitle>No Filestores Found</AlertTitle>
-                                    <AlertDescription>No filestores exist for this operational area.</AlertDescription>
-                                </Alert>
-                             )}
+                            ))}
                         </div>
                     )}
                 </CardContent>
@@ -231,35 +206,37 @@ export default function SetMetadataTab({ userProfile }: TabProps) {
         <div className="lg:col-span-2 space-y-6">
             <Card>
                 <CardHeader>
-                    <CardTitle>2. Configure Metadata & Guardrails</CardTitle>
+                    <CardTitle>2. Configure Schema</CardTitle>
                     <CardDescription>
-                        Define fields and safety rules for the selected filestore.
+                        {selectedSchemaId === 'new' ? 'Define the details for your new schema.' : `Editing schema: ${selectedSchema?.name}`}
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
-                   {!selectedFilestoreId && (
-                        <Alert>
-                           <Info className="h-4 w-4" />
-                            <AlertTitle>Select a Filestore</AlertTitle>
-                            <AlertDescription>
-                                Choose a filestore from the left panel to view or edit its configuration.
-                            </AlertDescription>
-                        </Alert>
-                    )}
-
-                    {isLoadingSelectedFilestore && selectedFilestoreId && (
-                        <div className="space-y-6">
-                            <Skeleton className="h-10 w-1/2" />
-                            <Skeleton className="h-8 w-full" />
-                            <Skeleton className="h-24 w-full" />
-                            <Separator />
-                             <Skeleton className="h-10 w-1/3" />
-                             <Skeleton className="h-32 w-full" />
-                        </div>
-                    )}
-
                     <fieldset disabled={isConfigDisabled} className="disabled:opacity-50 space-y-6">
-                        {/* Metadata Fields */}
+                        <div className="space-y-2">
+                           <Label htmlFor="schema-name">Schema Name</Label>
+                           <Input id="schema-name" placeholder="e.g., CRM Data, Support Tickets" value={schemaName} onChange={e => setSchemaName(e.target.value)} />
+                        </div>
+                        <div className="space-y-2">
+                           <Label htmlFor="schema-desc">Description</Label>
+                           <Textarea id="schema-desc" placeholder="A brief description of this schema..." value={schemaDescription} onChange={e => setSchemaDescription(e.target.value)} />
+                        </div>
+                         <div className="space-y-2">
+                            <Label>Operational Area</Label>
+                            <Select onValueChange={(value: OperationsArea) => setSchemaArea(value)} value={schemaArea}>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select an area..." />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {ALL_OPERATIONS_AREAS.map(area => (
+                                        <SelectItem key={area} value={area} className="capitalize">{area}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        
+                        <Separator />
+
                         <div>
                             <Label className="text-lg font-semibold">Metadata Fields</Label>
                             <p className="text-sm text-muted-foreground mb-2">Define the schema for data uploaded to this filestore.</p>
@@ -270,16 +247,16 @@ export default function SetMetadataTab({ userProfile }: TabProps) {
                                     onChange={e => setNewFieldName(e.target.value)}
                                     onKeyDown={e => e.key === 'Enter' && handleAddField()}
                             />
-                            <Button onClick={handleAddField}><PlusCircle className="mr-2 h-4 w-4" /> Add Field</Button>
+                            <Button onClick={handleAddField} type="button"><PlusCircle className="mr-2 h-4 w-4" /> Add Field</Button>
                             </div>
                             <div className="mt-4 space-y-2">
                                 {metadataFields.length === 0 ? (
-                                    <p className="text-sm text-muted-foreground text-center py-4 border-dashed border-2 rounded-lg">No metadata fields defined for this filestore.</p>
+                                    <p className="text-sm text-muted-foreground text-center py-4 border-dashed border-2 rounded-lg">No metadata fields defined.</p>
                                 ) : (
                                     metadataFields.map(field => (
                                         <div key={field} className="flex items-center justify-between bg-secondary p-2 rounded-md">
                                             <span className="font-mono text-sm">{field}</span>
-                                            <Button variant="ghost" size="icon" onClick={() => handleRemoveField(field)}>
+                                            <Button variant="ghost" size="icon" type="button" onClick={() => handleRemoveField(field)}>
                                                 <Trash2 className="h-4 w-4 text-destructive" />
                                             </Button>
                                         </div>
@@ -290,10 +267,9 @@ export default function SetMetadataTab({ userProfile }: TabProps) {
 
                         <Separator />
 
-                        {/* Guardrails */}
                         <div>
-                            <Label className="text-lg font-semibold">Guardrails</Label>
-                             <p className="text-sm text-muted-foreground mb-2">Set safety and content rules for data processing.</p>
+                            <Label className="text-lg font-semibold">Default Guardrails</Label>
+                             <p className="text-sm text-muted-foreground mb-2">Set default safety rules. These can be overridden per filestore.</p>
                             <div className="space-y-4 mt-2">
                                 <div className="flex items-center justify-between p-3 border rounded-md">
                                     <Label htmlFor="topical-alignment-switch" className="cursor-pointer">Topical Alignment (within Operational Area scope)</Label>
@@ -349,9 +325,9 @@ export default function SetMetadataTab({ userProfile }: TabProps) {
                 </CardContent>
             </Card>
             <div className="flex justify-end">
-                <Button size="lg" disabled={isConfigDisabled} onClick={handleUpdateFilestore}>
+                <Button size="lg" disabled={isConfigDisabled} onClick={handleSaveSchema}>
                     {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                    {isSaving ? 'Updating...' : 'Update Filestore'}
+                    {isSaving ? 'Saving...' : 'Save Schema'}
                 </Button>
             </div>
         </div>

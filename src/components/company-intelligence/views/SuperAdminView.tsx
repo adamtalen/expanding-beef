@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
-import { collection, doc, setDoc } from 'firebase/firestore';
+import { collection, doc, setDoc, query } from 'firebase/firestore';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { createFilestore } from '@/ai/flows/create-filestore-flow';
@@ -20,7 +20,7 @@ import { Button } from '@/components/ui/button';
 import { Loader2, PlusCircle, Server, CheckCircle, AlertCircle, ChevronRight } from 'lucide-react';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 
-import type { UserProfile, OperationsArea, CompanyIntelligenceStore } from "@/lib/types";
+import type { UserProfile, OperationsArea, CompanyIntelligenceStore, MetadataSchema } from "@/lib/types";
 import { ALL_OPERATIONS_AREAS } from '@/lib/types';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -35,6 +35,7 @@ const formSchema = z.object({
   name: z.string().min(3, { message: 'Filestore name must be at least 3 characters.' }),
   description: z.string().min(10, { message: 'Description must be at least 10 characters.' }),
   operations_area: z.enum(ALL_OPERATIONS_AREAS),
+  schemaId: z.string().min(1, { message: "You must select a metadata schema." }),
 });
 
 function FilestoreList() {
@@ -95,12 +96,19 @@ export default function SuperAdminView({ userProfile }: SuperAdminViewProps) {
   const [responseOutput, setResponseOutput] = useState<{ type: 'success' | 'error'; data: CreateFilestoreOutput | null; message: string; } | null>(null);
   const { toast } = useToast();
   const firestore = useFirestore();
+  
+  const schemasQuery = useMemoFirebase(() => {
+      if (!firestore) return null;
+      return query(collection(firestore, 'metadata_schemas'));
+  }, [firestore]);
+  const { data: schemas, isLoading: isLoadingSchemas } = useCollection<MetadataSchema>(schemasQuery);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       name: '',
       description: '',
+      schemaId: '',
     },
   });
 
@@ -132,6 +140,8 @@ export default function SuperAdminView({ userProfile }: SuperAdminViewProps) {
         operations_area: values.operations_area,
         fileSearchStoreId: webhookResponse.fileSearchStoreId,
         fileSearchStoreName: webhookResponse.fileSearchStoreName,
+        schemaId: values.schemaId,
+        // guardrailOverrides can be added later by data managers
         creator_uid: userProfile.uid,
         created_at: now,
         updated_at: now,
@@ -234,6 +244,28 @@ export default function SuperAdminView({ userProfile }: SuperAdminViewProps) {
                                 <SelectContent>
                                   {ALL_OPERATIONS_AREAS.map(area => (
                                     <SelectItem key={area} value={area} className="capitalize">{area}</SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={form.control}
+                          name="schemaId"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Metadata Schema</FormLabel>
+                              <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isLoadingSchemas}>
+                                <FormControl>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder={isLoadingSchemas ? "Loading schemas..." : "Select a schema..."} />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  {schemas?.map(schema => (
+                                    <SelectItem key={schema.id} value={schema.id}>{schema.name}</SelectItem>
                                   ))}
                                 </SelectContent>
                               </Select>

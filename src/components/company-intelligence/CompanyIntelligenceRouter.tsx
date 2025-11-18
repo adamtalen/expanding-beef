@@ -9,7 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 import SuperAdminView from './views/SuperAdminView';
 import AccessDeniedView from './views/AccessDeniedView';
-import SetMetadataTab from './tabs/SetMetadataTab';
+import ManageSchemasTab from './tabs/ManageSchemasTab';
 import ManageMetadataTab from './tabs/ManageMetadataTab';
 import QueryDatastoresTab from './tabs/QueryDatastoresTab';
 
@@ -23,14 +23,14 @@ const TABS_CONFIG = [
   },
   {
     value: 'manage-metadata',
-    label: 'Manage Metadata',
+    label: 'Manage Guardrails',
     component: ManageMetadataTab,
     allowedRoles: ['super-admin', 'data-admin', 'data-manager'],
   },
   {
-    value: 'set-metadata',
-    label: 'Set Metadata Types',
-    component: SetMetadataTab,
+    value: 'manage-schemas',
+    label: 'Manage Schemas',
+    component: ManageSchemasTab,
     allowedRoles: ['super-admin', 'data-admin'],
   },
   {
