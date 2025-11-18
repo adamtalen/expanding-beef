@@ -166,7 +166,7 @@ export default function ManageMetadataTab({ userProfile }: TabProps) {
         <div className="lg:col-span-2 space-y-6">
             <Card>
                 <CardHeader>
-                    <CardTitle>2. Manage Metadata & Guardrails</CardTitle>
+                    <CardTitle>2. Manage Guardrails</CardTitle>
                     <CardDescription>
                         View the schema and request changes to the guardrails for the selected filestore.
                     </CardDescription>
