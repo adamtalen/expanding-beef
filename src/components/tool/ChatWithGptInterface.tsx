@@ -20,6 +20,7 @@ import { Sparkles, Bot, Send, Mail, FileText, Loader2, Coins } from 'lucide-reac
 import { getIcon } from '@/lib/get-icon';
 import { getOperationIcon } from '@/lib/get-operation-icon';
 import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from '../ui/tooltip';
+import { Badge } from '@/components/ui/badge';
 
 interface ToolInterfaceProps {
   tool: Tool;
@@ -285,5 +286,3 @@ export function ChatWithGptInterface({ tool, userProfile }: ToolInterfaceProps) 
         </div>
     );
 }
-
-    
