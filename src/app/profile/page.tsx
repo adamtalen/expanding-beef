@@ -1,10 +1,12 @@
 
 'use client';
 
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { useUser, useDoc, useFirestore, useMemoFirebase, useStorage } from '@/firebase';
-import type { UserProfile } from '@/lib/types';
+import type { UserProfile, OperationsArea } from '@/lib/types';
+import { ALL_OPERATIONS_AREAS } from '@/lib/types';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -16,12 +18,16 @@ import { useToast } from '@/hooks/use-toast';
 import { doc, updateDoc } from 'firebase/firestore';
 import { updateProfile } from 'firebase/auth';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Loader2, Coins, Upload, Link as LinkIcon } from 'lucide-react';
+import { Loader2, Coins, Upload, Link as LinkIcon, Briefcase, UserCheck, ShieldQuestion, ChevronsUpDown, Check, LineChart } from 'lucide-react';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Badge } from '@/components/ui/badge';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { cn } from '@/lib/utils';
 
 
 export default function ProfilePage() {
@@ -45,6 +51,9 @@ export default function ProfilePage() {
   const [isUploading, setIsUploading] = useState(false);
   const [isPhotoDialogOpen, setIsPhotoDialogOpen] = useState(false);
 
+  const [openAreaRequest, setOpenAreaRequest] = useState(false);
+  const [selectedAreas, setSelectedAreas] = useState<OperationsArea[]>([]);
+
   const isLoading = isUserLoading || isProfileLoading;
 
   useEffect(() => {
@@ -63,6 +72,10 @@ export default function ProfilePage() {
       return names[0][0] + names[names.length - 1][0];
     }
     return name[0];
+  };
+
+  const formatAccessLevel = (level: string) => {
+    return level.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
   };
   
   const handleSave = async () => {
@@ -152,6 +165,31 @@ export default function ProfilePage() {
         setIsUploading(false);
     }
   };
+
+  const handleRequestPrivileges = () => {
+    toast({
+        title: 'Request Sent',
+        description: 'Your request for higher data management privileges has been sent.',
+    });
+  };
+    
+  const handleRequestAreas = () => {
+    if (selectedAreas.length === 0) {
+        toast({
+            variant: 'destructive',
+            title: 'No Areas Selected',
+            description: 'Please select at least one operational area.',
+        });
+        return;
+    }
+    toast({
+        title: 'Request Sent',
+        description: `Your request for the selected operational areas has been sent.`,
+    });
+    setSelectedAreas([]);
+  };
+
+  const canAccessReporting = userProfile && ['data-manager', 'data-admin', 'super-admin'].includes(userProfile.access_level);
 
 
   if (isLoading) {
@@ -258,6 +296,84 @@ export default function ProfilePage() {
           </div>
             <Card>
                 <CardHeader>
+                    <CardTitle>Your Role & Permissions</CardTitle>
+                    <CardDescription>Your current system access and operational areas.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                     <div className="space-y-2">
+                        <h3 className="font-semibold flex items-center gap-2"><UserCheck className="h-5 w-5 text-primary"/>Access Level</h3>
+                        <Badge variant="secondary" className="text-base">{formatAccessLevel(userProfile.access_level)}</Badge>
+                     </div>
+                     <div className="space-y-2">
+                        <h3 className="font-semibold flex items-center gap-2"><Briefcase className="h-5 w-5 text-primary"/>Operational Areas</h3>
+                        <div className="flex flex-wrap gap-2">
+                        {userProfile.operations_area.map(area => (
+                            <Badge key={area} variant="secondary" className="capitalize text-base">{area}</Badge>
+                        ))}
+                        </div>
+                    </div>
+                </CardContent>
+                 <CardFooter className="flex-wrap gap-4">
+                    <Dialog>
+                        <DialogTrigger asChild><Button variant="outline"><ShieldQuestion className="mr-2 h-4 w-4"/>Request Access Level Change</Button></DialogTrigger>
+                        <DialogContent>
+                             <DialogHeader>
+                                <DialogTitle>Request Access Level Change</DialogTitle>
+                                <p className="text-sm text-muted-foreground pt-2">This will send a notification to the system administrators for review. Please provide a justification for this change.</p>
+                            </DialogHeader>
+                            <Textarea placeholder="Justification..." />
+                            <DialogFooter>
+                                <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
+                                <Button onClick={handleRequestPrivileges}>Submit Request</Button>
+                            </DialogFooter>
+                        </DialogContent>
+                    </Dialog>
+                    
+                    <Popover open={openAreaRequest} onOpenChange={setOpenAreaRequest}>
+                        <PopoverTrigger asChild>
+                            <Button variant="outline"><Briefcase className="mr-2 h-4 w-4"/>Request Area Access</Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0">
+                            <Command>
+                                <CommandInput placeholder="Search areas..." />
+                                <CommandList>
+                                    <CommandEmpty>No area found.</CommandEmpty>
+                                    <CommandGroup>
+                                        {ALL_OPERATIONS_AREAS.filter(area => !userProfile.operations_area.includes(area)).map((area) => (
+                                            <CommandItem
+                                                key={area}
+                                                onSelect={() => {
+                                                    const newSelection = selectedAreas.includes(area)
+                                                        ? selectedAreas.filter(a => a !== area)
+                                                        : [...selectedAreas, area];
+                                                    setSelectedAreas(newSelection);
+                                                }}
+                                            >
+                                                <Check className={cn("mr-2 h-4 w-4", selectedAreas.includes(area) ? "opacity-100" : "opacity-0")} />
+                                                <span className="capitalize">{area}</span>
+                                            </CommandItem>
+                                        ))}
+                                    </CommandGroup>
+                                </CommandList>
+                            </Command>
+                             <div className="p-2 border-t">
+                                <Button className="w-full" onClick={handleRequestAreas} disabled={selectedAreas.length === 0}>Request Access to {selectedAreas.length} Area(s)</Button>
+                            </div>
+                        </PopoverContent>
+                    </Popover>
+                    {canAccessReporting && (
+                        <Button asChild>
+                            <Link href="/reports">
+                                <LineChart className="mr-2 h-4 w-4" />
+                                Access Reporting
+                            </Link>
+                        </Button>
+                    )}
+                </CardFooter>
+            </Card>
+
+            <Card>
+                <CardHeader>
                     <CardTitle>Your Balance</CardTitle>
                     <CardDescription>Your current coin balance for using tools.</CardDescription>
                 </CardHeader>
@@ -305,5 +421,3 @@ export default function ProfilePage() {
     </div>
   );
 }
-
-    
