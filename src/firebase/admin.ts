@@ -4,39 +4,42 @@ import * as admin from 'firebase-admin';
 // This is a singleton to ensure we only initialize the admin app once.
 let adminApp: admin.app.App;
 
+/**
+ * A robust, singleton-pattern function to get the initialized Firebase Admin App.
+ * This pattern prevents re-initialization errors in hot-reloading environments like Next.js development.
+ */
 function initializeAdminApp(): admin.app.App {
-    // If the default app is already initialized, return it.
+    // If the app is already initialized, return it.
     if (admin.apps.length > 0 && admin.apps[0]) {
         return admin.apps[0];
     }
-
-    // Check if running in a server environment where environment variables are available
+    
+    // Check for credentials in environment variables.
     if (process.env.FIREBASE_ADMIN_SDK_BASE64) {
-        const serviceAccountKeyBase64 = process.env.FIREBASE_ADMIN_SDK_BASE64;
-        
         try {
-            const serviceAccountJson = Buffer.from(serviceAccountKeyBase64, 'base64').toString('utf8');
+            const serviceAccountJson = Buffer.from(process.env.FIREBASE_ADMIN_SDK_BASE64, 'base64').toString('utf8');
             const serviceAccount = JSON.parse(serviceAccountJson);
 
-            adminApp = admin.initializeApp({
+            return admin.initializeApp({
                 credential: admin.credential.cert(serviceAccount),
                 projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-            }); 
-            return adminApp;
-        } catch(e) {
-            console.error("Error initializing Firebase Admin SDK:", e);
+            });
+        } catch (e) {
+            console.error("Error initializing Firebase Admin SDK with credentials:", e);
             throw new Error("Could not initialize Firebase Admin SDK. Service account may be invalid.");
         }
     } else {
-        // Fallback for local development if the main env var isn't set
-        console.warn("FIREBASE_ADMIN_SDK_BASE64 not set. Initializing without credentials for local emulator.")
-         adminApp = admin.initializeApp({
+        // Fallback for local development or environments without explicit credentials
+        console.warn("FIREBASE_ADMIN_SDK_BASE64 not set. Initializing without credentials for local emulator or assumed default environment.");
+        return admin.initializeApp({
             projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
         });
-        return adminApp;
     }
 }
 
+/**
+ * Returns the singleton instance of the Firebase Admin App.
+ */
 export function getAdminApp(): admin.app.App {
   if (!adminApp) {
     adminApp = initializeAdminApp();

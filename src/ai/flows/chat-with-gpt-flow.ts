@@ -13,10 +13,6 @@ import { z } from 'genkit';
 import { getAdminApp } from '@/firebase/admin';
 import { getFirestore } from 'firebase-admin/firestore';
 
-// Initialize Firestore from the Admin SDK for server-side use.
-const adminApp = getAdminApp();
-const firestore = getFirestore(adminApp);
-
 
 // --- Zod Schemas and TypeScript Types ---
 export const ChatWithGptInputSchema = z.object({
@@ -50,6 +46,10 @@ const chatWithGptFlow = ai.defineFlow(
         outputSchema: ChatWithGptOutputSchema,
     },
     async (input) => {
+        // Initialize Firestore inside the flow to prevent module-level initialization issues
+        const adminApp = getAdminApp();
+        const firestore = getFirestore(adminApp);
+
         const { userId, prompt, model, operations_area, conversationId } = input;
         
         // This is a placeholder. In a real scenario, you would call the
