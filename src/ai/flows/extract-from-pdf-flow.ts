@@ -13,6 +13,7 @@ import {
   ExtractFromPdfOutput,
   ExtractFromPdfOutputSchema,
 } from './extract-from-pdf-types';
+import { z } from 'zod';
 
 export async function extractFromPdf(input: ExtractFromPdfInput): Promise<ExtractFromPdfOutput> {
   return extractFromPdfFlow(input);
@@ -22,7 +23,7 @@ const extractFromPdfFlow = ai.defineFlow(
   {
     name: 'extractFromPdfFlow',
     inputSchema: ExtractFromPdfInputSchema,
-    outputSchema: ExtractFromPdfOutputSchema,
+    outputSchema: z.string(), // We expect a string back (text or JSON string)
   },
   async (input) => {
     const webhookUrl = process.env.TOOL_EXTRACT_FROM_PDF_WEBHOOK;
@@ -32,13 +33,29 @@ const extractFromPdfFlow = ai.defineFlow(
 
     console.log(`Sending PDF data to webhook for runId: ${input.runId} with action: ${input.action}`);
     
-    // Send a simple JSON payload to the webhook.
+    // 1. Convert data URI to a Buffer/Blob
+    const base64String = input.pdfDataUri.split(',')[1];
+    if (!base64String) {
+        throw new Error('Invalid PDF data URI format.');
+    }
+    const pdfBuffer = Buffer.from(base64String, 'base64');
+    const pdfBlob = new Blob([pdfBuffer], { type: 'application/pdf' });
+
+    // 2. Create FormData and append the file and other fields
+    const formData = new FormData();
+    formData.append('file', pdfBlob, 'upload.pdf'); // 'file' is the key n8n expects for file uploads
+    formData.append('action', input.action);
+    formData.append('userEmail', input.userEmail || '');
+    formData.append('runId', input.runId);
+    formData.append('toolName', input.toolName);
+    formData.append('timestamp', input.timestamp);
+
+    // 3. Send as multipart/form-data
+    // Note: We do NOT set the 'Content-Type' header manually. 
+    // The browser will automatically set it to 'multipart/form-data' with the correct boundary.
     const response = await fetch(webhookUrl, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(input),
+      body: formData,
     });
 
     if (!response.ok) {
@@ -60,3 +77,5 @@ const extractFromPdfFlow = ai.defineFlow(
     }
   }
 );
+
+    
