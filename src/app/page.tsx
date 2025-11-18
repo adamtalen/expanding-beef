@@ -12,20 +12,20 @@ import Footer from '@/components/layout/Footer';
 const features = [
   {
     icon: <Bot className="w-8 h-8 text-primary" />,
-    title: 'Advanced Text Generation',
-    description: 'Leverage state-of-the-art models to generate creative and contextually relevant text for any application.',
+    title: 'AI-Powered Lead Qualification',
+    description: 'AI analyzes a new lead, based on their needs, scores their potential, and routes high-value leads directly to your calendar for a meeting.',
     image: PlaceHolderImages.find(img => img.id === 'feature-1'),
   },
   {
     icon: <ScanEye className="w-8 h-8 text-primary" />,
-    title: 'Intelligent Image Analysis',
-    description: 'Extract valuable insights from images, from object detection to sentiment analysis, with powerful vision APIs.',
+    title: 'LinkedIn Social Media content strategy',
+    description: 'Automated remixing and reformating of your media and content, into new content tailored for LinkedIn media posts, and scheduled delivery.',
     image: PlaceHolderImages.find(img => img.id === 'feature-2'),
   },
   {
     icon: <Code className="w-8 h-8 text-primary" />,
-    title: 'Efficient Code Helpers',
-    description: 'Boost your development workflow with AI-powered code completion, debugging, and optimization tools.',
+    title: 'Warm Talent outreach',
+    description: "Delivery of AI created industry insights and industry news to talented individuals outside your company who'd make talented team members",
     image: PlaceHolderImages.find(img => img.id === 'feature-3'),
   },
 ];
@@ -119,7 +119,7 @@ export default function Home() {
           <div className="container mx-auto px-4">
             <div className="max-w-4xl mx-auto text-center">
               <h2 className="font-headline text-3xl md:text-4xl font-bold text-foreground">
-                Ready to remove the dull, repetitive parts of your role?
+                Ready to automate the repetitive parts of your role?
               </h2>
               <p className="text-lg text-muted-foreground mt-4 mb-8">
                 Sign up and empower yourself with the power of automations and artificial intelligence.
