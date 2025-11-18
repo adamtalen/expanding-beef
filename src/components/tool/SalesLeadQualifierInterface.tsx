@@ -32,7 +32,7 @@ interface ToolInterfaceProps {
 }
 
 const formSchema = z.object({
-  linkedinUrls: z.array(z.object({ value: z.string().url({ message: 'Please enter a valid LinkedIn URL.' }) })).optional(),
+  linkedinUrls: z.array(z.object({ value: z.string().optional() })).optional(),
   criteria: z.string().min(10, {
     message: 'Qualification criteria must be at least 10 characters.',
   }),
@@ -134,7 +134,7 @@ export function SalesLeadQualifierInterface({ tool, userProfile }: ToolInterface
       return;
     }
 
-    let urls: string[] = values.linkedinUrls?.map(item => item.value).filter(Boolean) || [];
+    let urls: string[] = values.linkedinUrls?.map(item => item.value).filter((value): value is string => !!value) || [];
 
     if (selectedFile) {
         try {
@@ -383,5 +383,3 @@ export function SalesLeadQualifierInterface({ tool, userProfile }: ToolInterface
     </div>
   );
 }
-
-    
