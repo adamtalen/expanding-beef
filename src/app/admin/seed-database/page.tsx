@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { useToast } from '@/hooks/use-toast';
 import type { Tool, UserProfile, Transaction, CompanyIntelligenceStore, OperationsArea } from '@/lib/types';
 import { ALL_OPERATIONS_AREAS } from '@/lib/types';
-import { Loader2, Database, Check, AlertTriangle, Users, Receipt, Server } from 'lucide-react';
+import { Loader2, Database, Check, AlertTriangle, Users, Receipt, Server, MessageSquare } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import { errorEmitter } from '@/firebase/error-emitter';
@@ -27,6 +27,19 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         iconName: 'BrainCircuit',
         apiDetails: 'This tool uses a special interface and does not take simple text input.',
         placeholder: 'Navigate to the Intelligence Hub to use this tool.',
+        creator: 'CompanyAI',
+    },
+    {
+        name: 'Chat with ChatGPT',
+        description: 'An observable gateway to interact with OpenAI models.',
+        longDescription: 'Use ChatGPT models within the company portal. All interactions are logged, providing insights into AI usage, costs, and popular use cases across different operational areas.',
+        category: 'ChatGPT',
+        operations_area: [...ALL_OPERATIONS_AREAS],
+        coin_cost: 1,
+        rating: 4.9,
+        iconName: 'MessageSquare',
+        apiDetails: 'Requires a user prompt. Model selection is optional. Returns a chat response.',
+        placeholder: 'Ask ChatGPT a question...',
         creator: 'CompanyAI',
     },
     {
@@ -127,26 +140,14 @@ const getToolsWithFeatures = (): (Omit<Tool, 'id'> & { id: string })[] => {
     const tools = [...toolsToSeed];
     const featuredIndices = new Set<number>();
     
-    // Always feature the 'Company Intelligence' tool, which we assume is the first one.
-    const companyIntelIndex = tools.findIndex(t => t.name === 'Company Intelligence');
-    if (companyIntelIndex !== -1) {
-        featuredIndices.add(companyIntelIndex);
-    }
+    // Always feature these specific tools
+    const mustFeature = ['Company Intelligence', 'Chat with ChatGPT', 'Extract from PDF'];
     
-    const numAdditionalFeatured = 2; // We want 2 more random tools
-
-    // Create a list of indices that are not the company intelligence tool
-    const otherToolIndices = tools
-        .map((_, index) => index)
-        .filter(index => index !== companyIntelIndex);
-
-    while (featuredIndices.size < numAdditionalFeatured + 1 && otherToolIndices.length > 0) {
-        const randomIndexInOthers = Math.floor(Math.random() * otherToolIndices.length);
-        const originalIndex = otherToolIndices[randomIndexInOthers];
-        featuredIndices.add(originalIndex);
-        // Remove the selected index from the pool to avoid re-selection
-        otherToolIndices.splice(randomIndexInOthers, 1);
-    }
+    tools.forEach((tool, index) => {
+        if (mustFeature.includes(tool.name)) {
+            featuredIndices.add(index);
+        }
+    });
     
     const toolList = tools.map((tool, index) => ({
         ...tool,
@@ -527,6 +528,8 @@ const SuccessButtonContent = ({ text }: { text: string }) => (
         {text}
     </>
 );
+
+    
 
     
 

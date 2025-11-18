@@ -3,7 +3,7 @@ import type { LucideProps } from 'lucide-react';
 import type { ForwardRefExoticComponent, RefAttributes } from 'react';
 import type { User as FirebaseUser } from 'firebase/auth';
 
-export type ToolCategory = 'TextGeneration' | 'ImageAnalysis' | 'CodeHelper' | 'ContentSummarization' | 'LeadGeneration' | 'DocumentProcessing' | 'DataQuery';
+export type ToolCategory = 'TextGeneration' | 'ImageAnalysis' | 'CodeHelper' | 'ContentSummarization' | 'LeadGeneration' | 'DocumentProcessing' | 'DataQuery' | 'ChatGPT';
 export type AccessLevel = 'super-admin' | 'data-admin' | 'data-manager' | 'data-user';
 export const ALL_OPERATIONS_AREAS = ['finance', 'sales', 'marketing', 'engineering', 'delivery', 'human-resources'] as const;
 export type OperationsArea = typeof ALL_OPERATIONS_AREAS[number];
@@ -65,4 +65,16 @@ export interface CompanyIntelligenceStore {
   upload_schema?: object; // To be managed by Data Managers later
   creator_uid: string;
 }
+
+export interface ChatGPTUsageLog {
+    id: string;
+    userId: string;
+    operations_area: OperationsArea;
+    prompt: string;
+    response: string;
+    model: string;
+    timestamp: string;
+}
+    
+
     

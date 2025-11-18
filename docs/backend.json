@@ -341,6 +341,52 @@
         "created_at",
         "updated_at"
       ]
+    },
+    "ChatGPTUsageLog": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "title": "ChatGPTUsageLog",
+        "type": "object",
+        "description": "Represents a log of ChatGPT interactions.",
+        "properties": {
+            "id": {
+                "type": "string",
+                "description": "Unique identifier for the log entry."
+            },
+            "userId": {
+                "type": "string",
+                "description": "Reference to the User who made the prompt."
+            },
+            "operations_area": {
+                "type": "string",
+                "description": "The operational area context for the chat."
+            },
+            "prompt": {
+                "type": "string",
+                "description": "The user's prompt to ChatGPT."
+            },
+            "response": {
+                "type": "string",
+                "description": "The response from ChatGPT."
+            },
+            "model": {
+                "type": "string",
+                "description": "The ChatGPT model used."
+            },
+            "timestamp": {
+                "type": "string",
+                "format": "date-time",
+                "description": "The timestamp of the interaction."
+            }
+        },
+        "required": [
+            "id",
+            "userId",
+            "operations_area",
+            "prompt",
+            "response",
+            "model",
+            "timestamp"
+        ]
     }
   },
   "auth": {
@@ -444,6 +490,26 @@
         }
       },
       {
+        "path": "/users/{userId}/chatgpt_logs/{logId}",
+        "definition": {
+          "entityName": "ChatGPTUsageLog",
+          "schema": {
+            "$ref": "#/backend/entities/ChatGPTUsageLog"
+          },
+          "description": "Stores a history of all ChatGPT interactions for a user.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+                "name": "logId",
+                "description": "The unique identifier for the log entry."
+            }
+          ]
+        }
+      },
+      {
           "path": "/company_intelligence/{filestoreId}",
           "definition": {
               "entityName": "CompanyIntelligenceStore",
@@ -460,6 +526,8 @@
           }
       }
     ],
-    "reasoning": "The Firestore structure is designed to ensure authorization independence, clarity, and scalability. User data and associated entities (Subscriptions, Transactions, UsageLogs) are stored under the `/users/{userId}` path to establish clear ownership. AI Tools and Company Intelligence stores are in separate root collections. This design avoids hierarchical `get()` calls in security rules, enabling atomic operations. Authorization is based on `request.auth.uid` and explicit role/ownership checks."
+    "reasoning": "The Firestore structure is designed to ensure authorization independence, clarity, and scalability. User data and associated entities (Subscriptions, Transactions, UsageLogs, ChatGPTUsageLogs) are stored under the `/users/{userId}` path to establish clear ownership. AI Tools and Company Intelligence stores are in separate root collections. This design avoids hierarchical `get()` calls in security rules, enabling atomic operations. Authorization is based on `request.auth.uid` and explicit role/ownership checks."
   }
 }
+
+    
