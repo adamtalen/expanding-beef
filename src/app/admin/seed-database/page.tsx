@@ -191,7 +191,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         longDescription: 'Submit your Automation workflow for review. If approved, it will be added to our marketplace. Describe its function, expected results, and upload the workflow JSON file.',
         category: 'CustomRequest',
         operations_area: [...ALL_OPERATIONS_AREAS],
-        coin_cost: 0,
+        coin_cost: 10,
         rating: 5.0,
         iconName: 'UploadCloud',
         apiDetails: 'This tool is a submission form.',
@@ -593,5 +593,3 @@ const SuccessButtonContent = ({ text }: { text: string }) => (
         {text}
     </>
 );
-
-    

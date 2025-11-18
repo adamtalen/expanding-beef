@@ -17,7 +17,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { Badge } from '@/components/ui/badge';
-import { Upload, FileUp, Sparkles, CheckCircle } from 'lucide-react';
+import { Upload, FileUp, Sparkles, CheckCircle, Coins } from 'lucide-react';
 
 interface ToolInterfaceProps {
   tool: Tool;
@@ -122,9 +122,10 @@ export function SubmitWorkflowInterface({ tool, userProfile }: ToolInterfaceProp
                         <p className="text-muted-foreground">{tool.longDescription}</p>
                          <div className="mt-4 pt-4 border-t">
                             <div className="flex items-center justify-between text-lg font-semibold">
-                                <span>Cost</span>
-                                <div className="flex items-center gap-2 text-green-600">
-                                    <span>Free to use</span>
+                                <span>User Earns</span>
+                                <div className="flex items-center gap-2">
+                                    <Coins className="h-5 w-5 text-amber-500" />
+                                    <span>{tool.coin_cost} Coins</span>
                                 </div>
                             </div>
                         </div>
