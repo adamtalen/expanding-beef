@@ -286,3 +286,5 @@ export function ChatWithGptInterface({ tool, userProfile }: ToolInterfaceProps) 
         </div>
     );
 }
+
+    

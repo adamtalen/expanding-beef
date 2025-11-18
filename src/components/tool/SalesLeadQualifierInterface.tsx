@@ -1,8 +1,7 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useForm, useFieldArray } from 'react-hook-form';
+import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Coins, Sparkles, Loader2, PlusCircle, Trash2, FileUp, Upload, Mail } from 'lucide-react';
@@ -24,11 +23,12 @@ import { cn } from '@/lib/utils';
 import { Alert, AlertTitle, AlertDescription } from '../ui/alert';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { Skeleton } from '../ui/skeleton';
 
 
 interface ToolInterfaceProps {
   tool: Tool;
-  userProfile: UserProfile;
+  userProfile: UserProfile | null;
 }
 
 const formSchema = z.object({
@@ -72,6 +72,10 @@ export function SalesLeadQualifierInterface({ tool, userProfile }: ToolInterface
         setNotificationEmail(userProfile.email);
     }
   }, [userProfile]);
+  
+  if (!userProfile) {
+    return <Skeleton className="h-96 w-full" />;
+  }
 
   const processFile = (file: File | undefined | null) => {
     if (file) {
@@ -168,10 +172,10 @@ export function SalesLeadQualifierInterface({ tool, userProfile }: ToolInterface
       
       const result = await qualifyLead({
         ...submissionData,
+        userId: user.uid,
         runId,
         toolName: tool.name,
         timestamp,
-        userId: user.uid,
         notificationEmail: emailResults ? notificationEmail : undefined,
       });
 
@@ -383,3 +387,5 @@ export function SalesLeadQualifierInterface({ tool, userProfile }: ToolInterface
     </div>
   );
 }
+
+    

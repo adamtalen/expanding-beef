@@ -342,3 +342,5 @@ export function ExtractFromPdfInterface({ tool, userProfile }: ToolInterfaceProp
     </div>
   );
 }
+
+    
