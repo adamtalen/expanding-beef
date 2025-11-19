@@ -15,7 +15,7 @@ import {
   ChatWithGptOutput,
   ChatWithGptOutputSchema,
 } from './chat-with-gpt-types';
-import { definePrompt, Part } from 'genkit';
+import { Part } from 'genkit';
 
 // --- Main exported function ---
 export async function chatWithGpt(input: ChatWithGptInput): Promise<ChatWithGptOutput> {
@@ -50,6 +50,8 @@ const chatWithGptFlow = ai.defineFlow(
         const timestamp = new Date().toISOString();
         
         const logCollectionRef = firestore.collection(`users/${userId}/chatgpt_logs`);
+        
+        // If a conversationId is provided, use it; otherwise, create a new document ref to get a new ID.
         const logDocRef = conversationId ? logCollectionRef.doc(conversationId) : logCollectionRef.doc();
         const currentConversationId = logDocRef.id;
 
@@ -65,7 +67,22 @@ const chatWithGptFlow = ai.defineFlow(
         };
 
         try {
-            await logDocRef.set(logData, { merge: true });
+            // Using set with merge is safe for both creating new and updating existing logs if needed in future.
+            // For now, it will mostly create new docs grouped by conversationId.
+            // A more robust implementation would fetch previous messages and add to an array.
+            // For this version, we will create a new log entry for each turn.
+            const newTurnRef = logCollectionRef.doc();
+             await newTurnRef.set({
+                id: newTurnRef.id,
+                conversationId: currentConversationId,
+                userId,
+                prompt,
+                response: responseText,
+                model,
+                operations_area,
+                timestamp,
+            });
+
         } catch (e) {
             console.error("Failed to write chat log to Firestore using Admin SDK:", e);
             throw new Error('Failed to log chat interaction.');

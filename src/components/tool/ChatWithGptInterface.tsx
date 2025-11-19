@@ -36,9 +36,9 @@ interface ChatMessage {
 }
 
 const gptModels = [
-    'gpt-4o',
-    'gpt-4-turbo',
-    'gpt-3.5-turbo',
+    'gemini-1.5-flash-latest',
+    'gemini-1.5-pro-latest',
+    'gemini-1.0-pro',
 ];
 
 export function ChatWithGptInterface({ tool, userProfile }: ToolInterfaceProps) {
@@ -62,28 +62,30 @@ export function ChatWithGptInterface({ tool, userProfile }: ToolInterfaceProps) 
     // Fetch conversation history
     const conversationsQuery = useMemoFirebase(() => {
         if (!firestore || !userProfile.uid) return null;
-        // This query needs to be improved in a real app, probably with a dedicated conversations collection
-        // For now, we'll get the latest 20 logs and group them by conversationId
         return query(
             collection(firestore, `users/${userProfile.uid}/chatgpt_logs`),
-            orderBy('timestamp', 'desc'),
-            limit(20)
+            orderBy('timestamp', 'desc')
         );
     }, [firestore, userProfile.uid]);
     const { data: rawLogs, isLoading: isLoadingLogs } = useCollection<ChatGPTUsageLog>(conversationsQuery);
     
     const conversations = useMemo(() => {
         if (!rawLogs) return [];
-        const convos = new Map<string, { prompt: string; timestamp: string }>();
-        rawLogs.forEach(log => {
-            if (log.conversationId && !convos.has(log.conversationId)) {
-                convos.set(log.conversationId, {
+        const convosMap = new Map<string, { prompt: string; timestamp: string }>();
+        // Iterate in reverse to get the first prompt of each conversation
+        for (let i = rawLogs.length - 1; i >= 0; i--) {
+            const log = rawLogs[i];
+            if (log.conversationId && !convosMap.has(log.conversationId)) {
+                convosMap.set(log.conversationId, {
                     prompt: log.prompt,
                     timestamp: log.timestamp,
                 });
             }
-        });
-        return Array.from(convos.entries()).map(([id, data]) => ({ id, ...data }));
+        }
+        // Create an array and sort by timestamp descending to show newest first
+        return Array.from(convosMap.entries())
+            .map(([id, data]) => ({ id, ...data }))
+            .sort((a,b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
     }, [rawLogs]);
 
 
@@ -99,6 +101,7 @@ export function ChatWithGptInterface({ tool, userProfile }: ToolInterfaceProps) 
         const convoLogs = rawLogs?.filter(log => log.conversationId === convoId).sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()) || [];
         const history: ChatMessage[] = [];
         convoLogs.forEach(log => {
+            // We need to handle image URIs if they were part of the log in a real scenario
             history.push({ sender: 'user', text: log.prompt });
             if (log.response) {
                 history.push({ sender: 'bot', text: log.response });
@@ -156,7 +159,7 @@ export function ChatWithGptInterface({ tool, userProfile }: ToolInterfaceProps) 
                 userId: userProfile.uid,
                 userEmail: userProfile.email,
                 prompt: promptText,
-                imageUri: imageUri,
+                imageUri: imageUri || undefined,
                 model: selectedModel,
                 operations_area: selectedArea,
                 conversationId,
@@ -247,7 +250,7 @@ export function ChatWithGptInterface({ tool, userProfile }: ToolInterfaceProps) 
                                     {tool.name}
                                 </CardTitle>
                                 <CardDescription>
-                                    Ask questions and get responses from ChatGPT. Your interactions are logged.
+                                    Ask questions and get responses from your chosen AI model. Your interactions are logged.
                                 </CardDescription>
                             </div>
                             <div className="flex items-center gap-4">
@@ -265,7 +268,7 @@ export function ChatWithGptInterface({ tool, userProfile }: ToolInterfaceProps) 
                                  <div className="space-y-1">
                                     <Label htmlFor="gpt-model" className="text-xs">Model</Label>
                                     <Select onValueChange={setSelectedModel} value={selectedModel}>
-                                        <SelectTrigger id="gpt-model" className="h-8 w-[150px]"><SelectValue /></SelectTrigger>
+                                        <SelectTrigger id="gpt-model" className="h-8 w-[200px]"><SelectValue /></SelectTrigger>
                                         <SelectContent>
                                             {gptModels.map(model => (
                                                 <SelectItem key={model} value={model}>{model}</SelectItem>
@@ -287,7 +290,7 @@ export function ChatWithGptInterface({ tool, userProfile }: ToolInterfaceProps) 
                                     {chatHistory.length === 0 && (
                                         <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground p-8">
                                             <Bot className="h-12 w-12 mb-4" />
-                                            <h3 className="text-lg font-semibold text-foreground">Chat with ChatGPT</h3>
+                                            <h3 className="text-lg font-semibold text-foreground">Chat with AI</h3>
                                             <p>Your conversation will be logged for observability. Ask a question or upload an image to get started.</p>
                                         </div>
                                     )}
