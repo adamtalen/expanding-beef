@@ -56,8 +56,12 @@ export default function ManageSchemasTab({ userProfile }: TabProps) {
 
   const schemasQuery = useMemoFirebase(() => {
     if (!firestore) return null;
-    return query(collection(firestore, 'metadata_schemas'));
-  }, [firestore]);
+    // Data Admins can only see schemas in their area, Super Admins see all
+    if (userProfile.access_level === 'super-admin') {
+      return query(collection(firestore, 'metadata_schemas'));
+    }
+    return query(collection(firestore, 'metadata_schemas'), where('operations_area', 'in', userProfile.operations_area));
+  }, [firestore, userProfile.access_level, userProfile.operations_area]);
   const { data: schemas, isLoading: isLoadingSchemas } = useCollection<MetadataSchema>(schemasQuery);
   
   const selectedSchema = useMemo(() => {
@@ -124,7 +128,7 @@ export default function ManageSchemasTab({ userProfile }: TabProps) {
     };
 
     try {
-        await setDoc(schemaRef, schemaData, { merge: !isNew })
+        await setDoc(schemaRef, { ...schemaData, id: schemaRef.id }, { merge: !isNew })
           .catch(serverError => {
             const permissionError = new FirestorePermissionError({
                 path: schemaRef.path,
