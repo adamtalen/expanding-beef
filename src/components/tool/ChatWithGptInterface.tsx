@@ -32,11 +32,12 @@ interface ChatMessage {
     imageUri?: string | null;
 }
 
-const gptModels = [
-    'gemini-1.5-pro-latest',
-    'gemini-1.5-flash-latest',
-    'gemini-1.0-pro',
+const geminiModels = [
+    { id: 'gemini-1.5-pro-latest', name: 'Gemini 1.5 Pro (Advanced)' },
+    { id: 'gemini-1.5-flash-latest', name: 'Gemini 1.5 Flash (Fast & Efficient)' },
+    { id: 'gemini-pro', name: 'Gemini 1.0 Pro (Standard)' },
 ];
+
 
 export function ChatWithGptInterface({ tool, userProfile }: ToolInterfaceProps) {
     const firestore = useFirestore();
@@ -45,7 +46,7 @@ export function ChatWithGptInterface({ tool, userProfile }: ToolInterfaceProps) 
     const scrollAreaRef = useRef<HTMLDivElement>(null);
 
     const [selectedArea, setSelectedArea] = useState<OperationsArea>(userProfile.operations_area[0] || '');
-    const [selectedModel, setSelectedModel] = useState<string>(gptModels[1]);
+    const [selectedModel, setSelectedModel] = useState<string>(geminiModels[1].id);
     
     const [chatHistory, setChatHistory] = useState<ChatMessage[]>([]);
     const [currentMessage, setCurrentMessage] = useState('');
@@ -273,10 +274,10 @@ export function ChatWithGptInterface({ tool, userProfile }: ToolInterfaceProps) 
                                  <div className="space-y-1">
                                     <Label htmlFor="gpt-model" className="text-xs">Model</Label>
                                     <Select onValueChange={setSelectedModel} value={selectedModel}>
-                                        <SelectTrigger id="gpt-model" className="h-8 w-[200px]"><SelectValue /></SelectTrigger>
+                                        <SelectTrigger id="gpt-model" className="h-8 w-[250px]"><SelectValue /></SelectTrigger>
                                         <SelectContent>
-                                            {gptModels.map(model => (
-                                                <SelectItem key={model} value={model}>{model}</SelectItem>
+                                            {geminiModels.map(model => (
+                                                <SelectItem key={model.id} value={model.id}>{model.name}</SelectItem>
                                             ))}
                                         </SelectContent>
                                     </Select>
