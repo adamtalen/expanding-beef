@@ -2,8 +2,8 @@
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
-import { useCollection, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, query, where, doc, setDoc, updateDoc } from 'firebase/firestore';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection, doc, setDoc } from 'firebase/firestore';
 import type { UserProfile, OperationsArea, MetadataSchema, GuardrailSettings } from "@/lib/types";
 import { ALL_OPERATIONS_AREAS } from '@/lib/types';
 import { cn } from "@/lib/utils";
@@ -19,9 +19,8 @@ import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
-import { PlusCircle, Trash2, Server, Info, Loader2, Save } from 'lucide-react';
+import { PlusCircle, Trash2, Loader2, Save } from 'lucide-react';
 
 interface TabProps {
   userProfile: UserProfile;
@@ -56,12 +55,8 @@ export default function ManageSchemasTab({ userProfile }: TabProps) {
 
   const schemasQuery = useMemoFirebase(() => {
     if (!firestore) return null;
-    // Data Admins can only see schemas in their area, Super Admins see all
-    if (userProfile.access_level === 'super-admin') {
-      return query(collection(firestore, 'metadata_schemas'));
-    }
-    return query(collection(firestore, 'metadata_schemas'), where('operations_area', 'in', userProfile.operations_area));
-  }, [firestore, userProfile.access_level, userProfile.operations_area]);
+    return collection(firestore, 'metadata_schemas');
+  }, [firestore]);
   const { data: schemas, isLoading: isLoadingSchemas } = useCollection<MetadataSchema>(schemasQuery);
   
   const selectedSchema = useMemo(() => {
