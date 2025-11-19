@@ -80,7 +80,7 @@ export default function ManageSchemasTab({ userProfile }: TabProps) {
         setMetadataFields([]);
         setGuardrails(defaultGuardrails);
     }
-  }, [selectedSchema]);
+  }, [selectedSchemaId, selectedSchema]);
 
 
   const handleAddField = () => {
