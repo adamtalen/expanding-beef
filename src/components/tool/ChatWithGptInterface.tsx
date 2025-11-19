@@ -344,7 +344,7 @@ export function ChatWithGptInterface({ tool, userProfile }: ToolInterfaceProps) 
                                             </label>
                                         </Button>
                                         <Input id="image-upload" type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
-                                        <Input placeholder="Ask a question or describe the image..." value={currentMessage} onChange={(e) => setCurrentMessage(e.target.value)} disabled={isLoading} />
+                                        <Input placeholder="Ask a question, optionally, include a file/image in your query" value={currentMessage} onChange={(e) => setCurrentMessage(e.target.value)} disabled={isLoading} />
                                         <Button type="submit" disabled={isLoading || (!currentMessage.trim() && !imageFile)}>
                                             {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                                             <span className="sr-only">Send</span>
