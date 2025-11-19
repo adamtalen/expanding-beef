@@ -429,7 +429,7 @@ export default function ManageSchemasTab({ userProfile }: TabProps) {
                             <Label className="text-lg font-semibold">Metadata Fields</Label>
                              <p className="text-sm text-muted-foreground mb-2">Schema: <span className="font-bold">{schema?.name || 'Unassigned / New'}</span></p>
                             <div className="mt-4 space-y-2">
-                                {isLoadingSchema ? <Skeleton className="h-20 w-full" /> : metadataFields.length === 0 ? <p className="text-sm text-muted-foreground text-center py-4 border-dashed border-2 rounded-lg">No metadata fields defined.</p> : (
+                                {isLoadingSchema ? <Skeleton className="h-20 w-full" /> : metadataFields.length === 0 ? <p className="text-sm text-muted-foreground text-center py-4 border-dashed border-2 rounded-lg">No metadata fields defined. Add one below.</p> : (
                                     metadataFields.map((field, index) => (
                                         <div key={index}>
                                             {editingIndex === index ? (
@@ -490,5 +490,3 @@ export default function ManageSchemasTab({ userProfile }: TabProps) {
     </div>
   );
 }
-
-    
