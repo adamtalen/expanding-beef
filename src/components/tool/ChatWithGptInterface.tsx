@@ -32,10 +32,13 @@ interface ChatMessage {
     imageUri?: string | null;
 }
 
-const geminiModels = [
-    { id: 'gemini-1.5-pro-latest', name: 'Gemini 1.5 Pro (Advanced)' },
-    { id: 'gemini-1.5-flash-latest', name: 'Gemini 1.5 Flash (Fast & Efficient)' },
-    { id: 'gemini-pro', name: 'Gemini 1.0 Pro (Standard)' },
+const models = [
+    { id: 'openai/gpt-4o-mini', name: 'GPT-4o mini (Lightweight, Fast)' },
+    { id: 'google/gemini-2.5-flash-lite', name: 'Gemini 2.5 Flash-Lite (Lightweight & Highly Efficient)' },
+    { id: 'google/gemini-2.5-pro', name: 'Gemini 2.5 Pro (Advanced Reasoning Model)' },
+    { id: 'openai/gpt-4.1', name: 'GPT-4.1 (Strong General Model)' },
+    { id: 'google/gemini-3', name: 'Gemini 3 (Current Flagship - Powerful & Intelligent Model)' },
+    { id: 'openai/gpt-5.1', name: 'GPT-5.1 (Current Flagship General Model)' },
 ];
 
 
@@ -46,7 +49,7 @@ export function ChatWithGptInterface({ tool, userProfile }: ToolInterfaceProps) 
     const scrollAreaRef = useRef<HTMLDivElement>(null);
 
     const [selectedArea, setSelectedArea] = useState<OperationsArea>(userProfile.operations_area[0] || '');
-    const [selectedModel, setSelectedModel] = useState<string>(geminiModels[1].id);
+    const [selectedModel, setSelectedModel] = useState<string>(models[0].id);
     
     const [chatHistory, setChatHistory] = useState<ChatMessage[]>([]);
     const [currentMessage, setCurrentMessage] = useState('');
@@ -276,7 +279,7 @@ export function ChatWithGptInterface({ tool, userProfile }: ToolInterfaceProps) 
                                     <Select onValueChange={setSelectedModel} value={selectedModel}>
                                         <SelectTrigger id="gpt-model" className="h-8 w-[250px]"><SelectValue /></SelectTrigger>
                                         <SelectContent>
-                                            {geminiModels.map(model => (
+                                            {models.map(model => (
                                                 <SelectItem key={model.id} value={model.id}>{model.name}</SelectItem>
                                             ))}
                                         </SelectContent>
