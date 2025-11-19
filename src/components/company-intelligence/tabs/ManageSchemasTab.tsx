@@ -338,5 +338,3 @@ export default function ManageSchemasTab({ userProfile }: TabProps) {
     </div>
   );
 }
-
-    
