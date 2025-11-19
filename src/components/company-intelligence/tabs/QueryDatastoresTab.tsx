@@ -50,7 +50,7 @@ export default function QueryDatastoresTab({ userProfile }: TabProps) {
     longDescription: 'Connect to your internal knowledge bases and get answers from an AI agent that understands your business.',
     category: 'DataQuery',
     operations_area: ['finance', 'sales', 'marketing', 'engineering', 'delivery', 'human resources'],
-    coin_cost: 0,
+    coin_cost: 1,
     rating: 5.0,
     iconName: 'BrainCircuit',
     apiDetails: 'This tool uses a special interface and does not take simple text input.',
@@ -112,7 +112,7 @@ export default function QueryDatastoresTab({ userProfile }: TabProps) {
         
         toast({
             title: 'Response Received',
-            description: `You earned ${companyIntelligenceTool.coin_cost} coins for this query.`,
+            description: `You earned ${companyIntelligenceTool.coin_cost} coin for this query.`,
         });
 
     } catch (error: any) {
@@ -226,10 +226,10 @@ export default function QueryDatastoresTab({ userProfile }: TabProps) {
                     </div>
                      <div className="mt-4 pt-4 border-t">
                         <div className="flex items-center justify-between text-lg font-semibold">
-                            <span>Query Cost</span>
+                            <span>User Earns</span>
                             <div className="flex items-center gap-2">
                                 <Coins className="h-5 w-5 text-amber-500" />
-                                <span>{companyIntelligenceTool.coin_cost} Coins</span>
+                                <span>{companyIntelligenceTool.coin_cost} Coin</span>
                             </div>
                         </div>
                     </div>
@@ -337,5 +337,3 @@ export default function QueryDatastoresTab({ userProfile }: TabProps) {
     </div>
   );
 }
-
-    

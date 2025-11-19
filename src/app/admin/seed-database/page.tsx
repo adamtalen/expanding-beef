@@ -22,7 +22,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         longDescription: 'Connect to your internal knowledge bases and get answers from an AI agent that understands your business. Query across filestores for sales, marketing, finance, and more to make data-driven decisions.',
         category: 'DataQuery',
         operations_area: [...ALL_OPERATIONS_AREAS],
-        coin_cost: 0,
+        coin_cost: 1,
         rating: 5.0,
         iconName: 'BrainCircuit',
         apiDetails: 'This tool uses a special interface and does not take simple text input.',
@@ -603,5 +603,3 @@ const SuccessButtonContent = ({ text }: { text: string }) => (
         {text}
     </>
 );
-
-    
