@@ -1,14 +1,14 @@
 
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import type { Tool, UserProfile, OperationsArea, ChatGPTUsageLog } from '@/lib/types';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { logTransaction } from '@/services/transactions';
 import { chatWithGpt } from '@/ai/flows/chat-with-gpt-flow';
-import { collection, query, orderBy, limit } from 'firebase/firestore';
+import { collection, query, orderBy } from 'firebase/firestore';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -17,11 +17,8 @@ import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Sparkles, Bot, Send, Loader2, Coins, Image as ImageIcon, X, MessageSquare, Plus, PanelLeft, Trash2 } from 'lucide-react';
+import { Sparkles, Bot, Send, Loader2, Coins, Image as ImageIcon, X, Plus, PanelLeft } from 'lucide-react';
 import { getIcon } from '@/lib/get-icon';
-import { getOperationIcon } from '@/lib/get-operation-icon';
-import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from '../ui/tooltip';
-import { Badge } from '@/components/ui/badge';
 import Image from 'next/image';
 
 interface ToolInterfaceProps {
@@ -45,6 +42,7 @@ export function ChatWithGptInterface({ tool, userProfile }: ToolInterfaceProps) 
     const firestore = useFirestore();
     const { toast } = useToast();
     const Icon = getIcon(tool.iconName);
+    const scrollAreaRef = useRef<HTMLDivElement>(null);
 
     const [selectedArea, setSelectedArea] = useState<OperationsArea>(userProfile.operations_area[0] || '');
     const [selectedModel, setSelectedModel] = useState<string>(gptModels[0]);
@@ -56,10 +54,8 @@ export function ChatWithGptInterface({ tool, userProfile }: ToolInterfaceProps) 
     const [imagePreview, setImagePreview] = useState<string | null>(null);
     const [imageFile, setImageFile] = useState<File | null>(null);
 
-    // State for chat history sidebar
     const [isSidebarOpen, setIsSidebarOpen] = useState(true);
 
-    // Fetch conversation history
     const conversationsQuery = useMemoFirebase(() => {
         if (!firestore || !userProfile.uid) return null;
         return query(
@@ -72,8 +68,7 @@ export function ChatWithGptInterface({ tool, userProfile }: ToolInterfaceProps) 
     const conversations = useMemo(() => {
         if (!rawLogs) return [];
         const convosMap = new Map<string, { prompt: string; timestamp: string }>();
-        // Iterate in reverse to get the first prompt of each conversation
-        for (let i = rawLogs.length - 1; i >= 0; i--) {
+        for (let i = 0; i < rawLogs.length; i++) {
             const log = rawLogs[i];
             if (log.conversationId && !convosMap.has(log.conversationId)) {
                 convosMap.set(log.conversationId, {
@@ -82,7 +77,6 @@ export function ChatWithGptInterface({ tool, userProfile }: ToolInterfaceProps) 
                 });
             }
         }
-        // Create an array and sort by timestamp descending to show newest first
         return Array.from(convosMap.entries())
             .map(([id, data]) => ({ id, ...data }))
             .sort((a,b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
@@ -135,6 +129,17 @@ export function ChatWithGptInterface({ tool, userProfile }: ToolInterfaceProps) 
             reader.readAsDataURL(file);
         });
     };
+    
+    useEffect(() => {
+        // Scroll to the bottom of the chat history when it updates
+        if (scrollAreaRef.current) {
+            scrollAreaRef.current.scrollTo({
+                top: scrollAreaRef.current.scrollHeight,
+                behavior: 'smooth'
+            });
+        }
+    }, [chatHistory, isLoading]);
+
 
     const handleSendMessage = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -168,7 +173,7 @@ export function ChatWithGptInterface({ tool, userProfile }: ToolInterfaceProps) 
             const botResponse: ChatMessage = { sender: 'bot', text: result.response };
             setChatHistory(prev => [...prev, botResponse]);
 
-            if (result.conversationId) {
+            if (result.conversationId && !conversationId) {
                 setConversationId(result.conversationId);
             }
             
@@ -198,7 +203,6 @@ export function ChatWithGptInterface({ tool, userProfile }: ToolInterfaceProps) 
 
     return (
         <div className="flex gap-4 h-[calc(100vh-10rem)]">
-            {/* Sidebar for Chat History */}
             <div className={cn("bg-background border-r transition-all duration-300 ease-in-out", isSidebarOpen ? "w-64" : "w-0 overflow-hidden")}>
                 <div className="flex flex-col h-full">
                     <div className="p-4 flex justify-between items-center border-b">
@@ -234,7 +238,6 @@ export function ChatWithGptInterface({ tool, userProfile }: ToolInterfaceProps) 
                 </div>
             </div>
 
-            {/* Main Chat Area */}
             <div className="flex-1 flex flex-col">
                 {!isSidebarOpen && (
                     <Button variant="ghost" size="icon" onClick={() => setIsSidebarOpen(true)} className="absolute top-20 left-4 z-10">
@@ -285,7 +288,7 @@ export function ChatWithGptInterface({ tool, userProfile }: ToolInterfaceProps) 
                     </CardHeader>
                     <CardContent className="flex-1 flex flex-col overflow-hidden">
                         <div className="border rounded-lg overflow-hidden flex-1 flex flex-col">
-                            <ScrollArea className="flex-1 p-4">
+                            <ScrollArea className="flex-1 p-4" ref={scrollAreaRef}>
                                 <div className="space-y-6">
                                     {chatHistory.length === 0 && (
                                         <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground p-8">
@@ -301,7 +304,7 @@ export function ChatWithGptInterface({ tool, userProfile }: ToolInterfaceProps) 
                                             )}
                                             <div className={cn("max-w-xl rounded-xl px-4 py-3 text-sm", message.sender === 'user' ? 'bg-primary text-primary-foreground rounded-br-none' : 'bg-secondary rounded-bl-none')}>
                                                 {message.imageUri && (
-                                                    <Image src={message.imageUri} alt="User upload" width={200} height={200} className="rounded-md mb-2" />
+                                                    <div className="mb-2"><Image src={message.imageUri} alt="User upload" width={200} height={200} className="rounded-md" /></div>
                                                 )}
                                                 <p className="whitespace-pre-wrap">{message.text}</p>
                                             </div>
@@ -323,7 +326,7 @@ export function ChatWithGptInterface({ tool, userProfile }: ToolInterfaceProps) 
                                     {imagePreview && (
                                         <div className="absolute bottom-full left-0 mb-2 p-2 bg-secondary border rounded-lg">
                                             <Image src={imagePreview} alt="Preview" width={80} height={80} className="rounded-md"/>
-                                            <Button variant="ghost" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full bg-destructive text-destructive-foreground" onClick={() => { setImageFile(null); setImagePreview(null); }}>
+                                            <Button variant="ghost" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full bg-destructive text-destructive-foreground hover:bg-destructive/80" onClick={() => { setImageFile(null); setImagePreview(null); }}>
                                                 <X className="h-4 w-4" />
                                             </Button>
                                         </div>

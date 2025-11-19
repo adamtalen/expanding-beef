@@ -94,7 +94,7 @@ export interface CompanyIntelligenceStore {
 
 export interface ChatGPTUsageLog {
     id: string;
-    conversationId?: string; // Add conversationId to group messages
+    conversationId: string; // Add conversationId to group messages
     userId: string;
     operations_area: OperationsArea;
     prompt: string;

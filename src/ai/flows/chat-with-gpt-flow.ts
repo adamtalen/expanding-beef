@@ -55,22 +55,9 @@ const chatWithGptFlow = ai.defineFlow(
         const logDocRef = conversationId ? logCollectionRef.doc(conversationId) : logCollectionRef.doc();
         const currentConversationId = logDocRef.id;
 
-        const logData = {
-            id: currentConversationId,
-            conversationId: currentConversationId,
-            userId,
-            prompt,
-            response: responseText,
-            model,
-            operations_area,
-            timestamp,
-        };
-
         try {
-            // Using set with merge is safe for both creating new and updating existing logs if needed in future.
-            // For now, it will mostly create new docs grouped by conversationId.
-            // A more robust implementation would fetch previous messages and add to an array.
-            // For this version, we will create a new log entry for each turn.
+            // We create a new document for each turn of the conversation.
+            // All turns belonging to the same conversation will share the same `conversationId`.
             const newTurnRef = logCollectionRef.doc();
              await newTurnRef.set({
                 id: newTurnRef.id,
