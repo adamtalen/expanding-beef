@@ -44,7 +44,7 @@ const pitchFeatures = [
   {
     icon: <BarChart3 className="w-8 h-8 text-primary" />,
     title: 'Drive Innovation & ROI',
-    description: 'Rapidly deploy new AI automations by integrating APIs from the tools your team already uses, saving hundreds of man-hours. Then, observe AI usage, manage costs, and identify high-value use cases to measure the impact on productivity and performance.',
+    description: 'Rapidly deploy new AI automations, integrating the APIs from the tools your teams already use, saving hundreds of man-hours. Then, observe AI usage, manage costs, identify high-value use cases, and measure the impact on productivity and performance.',
   },
 ];
 
