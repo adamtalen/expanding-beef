@@ -33,8 +33,8 @@ interface ChatMessage {
 }
 
 const gptModels = [
-    'gemini-1.5-flash-latest',
     'gemini-1.5-pro-latest',
+    'gemini-1.5-flash-latest',
     'gemini-1.0-pro',
 ];
 
@@ -45,7 +45,7 @@ export function ChatWithGptInterface({ tool, userProfile }: ToolInterfaceProps) 
     const scrollAreaRef = useRef<HTMLDivElement>(null);
 
     const [selectedArea, setSelectedArea] = useState<OperationsArea>(userProfile.operations_area[0] || '');
-    const [selectedModel, setSelectedModel] = useState<string>(gptModels[0]);
+    const [selectedModel, setSelectedModel] = useState<string>(gptModels[1]);
     
     const [chatHistory, setChatHistory] = useState<ChatMessage[]>([]);
     const [currentMessage, setCurrentMessage] = useState('');
@@ -68,7 +68,8 @@ export function ChatWithGptInterface({ tool, userProfile }: ToolInterfaceProps) 
     const conversations = useMemo(() => {
         if (!rawLogs) return [];
         const convosMap = new Map<string, { prompt: string; timestamp: string }>();
-        for (let i = 0; i < rawLogs.length; i++) {
+        // Iterate backwards to get the first prompt of each conversation correctly
+        for (let i = rawLogs.length - 1; i >= 0; i--) {
             const log = rawLogs[i];
             if (log.conversationId && !convosMap.has(log.conversationId)) {
                 convosMap.set(log.conversationId, {
@@ -77,6 +78,7 @@ export function ChatWithGptInterface({ tool, userProfile }: ToolInterfaceProps) 
                 });
             }
         }
+        // Create an array and sort it by the most recent timestamp
         return Array.from(convosMap.entries())
             .map(([id, data]) => ({ id, ...data }))
             .sort((a,b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
@@ -95,8 +97,8 @@ export function ChatWithGptInterface({ tool, userProfile }: ToolInterfaceProps) 
         const convoLogs = rawLogs?.filter(log => log.conversationId === convoId).sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()) || [];
         const history: ChatMessage[] = [];
         convoLogs.forEach(log => {
-            // We need to handle image URIs if they were part of the log in a real scenario
-            history.push({ sender: 'user', text: log.prompt });
+            // This is a simplified view; in a real scenario, you'd need to store/retrieve image URIs if they were part of the prompt.
+            history.push({ sender: 'user', text: log.prompt }); 
             if (log.response) {
                 history.push({ sender: 'bot', text: log.response });
             }
@@ -157,7 +159,7 @@ export function ChatWithGptInterface({ tool, userProfile }: ToolInterfaceProps) 
 
         let runId;
         try {
-            const inputData = { prompt: promptText, image: !!imageUri };
+            const inputData = { prompt: promptText, image: !!imageUri, model: selectedModel };
             runId = await logTransaction(firestore, userProfile, tool, inputData, {});
 
             const result = await chatWithGpt({
