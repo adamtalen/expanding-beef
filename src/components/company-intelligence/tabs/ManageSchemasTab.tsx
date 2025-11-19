@@ -3,7 +3,7 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import { useCollection, useFirestore, useMemoFirebase, useDoc } from '@/firebase';
-import { collection, doc, setDoc, query, where, deleteDoc } from 'firebase/firestore';
+import { collection, doc, setDoc, query, where, deleteDoc, runTransaction, updateDoc } from 'firebase/firestore';
 import type { UserProfile, OperationsArea, MetadataSchema, GuardrailSettings, CompanyIntelligenceStore } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useToast } from '@/hooks/use-toast';
@@ -194,24 +194,21 @@ export default function ManageSchemasTab({ userProfile }: TabProps) {
 
   // --- Effects ---
   useEffect(() => {
-    // When a filestore is selected, update the selected schema ID
     setSelectedSchemaId(selectedFilestore?.schemaId || '');
   }, [selectedFilestore]);
 
   useEffect(() => {
-    // When schema data loads, populate the form
     if (schema) {
       setMetadataFields(schema.metadataFields || []);
       setGuardrails({ ...defaultGuardrails, ...schema.guardrails });
     } else {
-      // Reset form if no schema
+      // Reset form if no schema is found or selected
       setMetadataFields([]);
       setGuardrails(defaultGuardrails);
     }
   }, [schema]);
   
   useEffect(() => {
-      // Reset filestore and schema selection when area changes
       setSelectedFilestoreId('');
       setSelectedSchemaId('');
   }, [selectedArea])
@@ -228,29 +225,58 @@ export default function ManageSchemasTab({ userProfile }: TabProps) {
   const handleGuardrailChange = (key: keyof GuardrailSettings, value: boolean | string) => setGuardrails(prev => ({...prev, [key]: value}));
 
   const handleSaveChanges = async () => {
-    if (!firestore || !selectedSchemaId || !schema) {
-        toast({ variant: 'destructive', title: 'Error', description: 'No schema selected or schema data is missing.' });
+    if (!firestore || !selectedFilestoreId) {
+        toast({ variant: 'destructive', title: 'Error', description: 'No filestore selected.' });
         return;
     }
     
     setIsSaving(true);
-    const schemaRef = doc(firestore, 'metadata_schemas', selectedSchemaId);
-
-    const updatedSchemaData = {
-        metadataFields,
-        guardrails,
-        updated_at: new Date().toISOString(),
-    };
 
     try {
-        await setDoc(schemaRef, updatedSchemaData, { merge: true }).catch(serverError => {
-            const permissionError = new FirestorePermissionError({ path: schemaRef.path, operation: 'update', requestResourceData: updatedSchemaData });
-            errorEmitter.emit('permission-error', permissionError);
-            throw permissionError;
-        });
-        toast({ title: 'Success!', description: `Schema "${schema.name}" has been updated.` });
+        if (schema && selectedSchemaId) {
+            // Update existing schema
+            const schemaRef = doc(firestore, 'metadata_schemas', selectedSchemaId);
+            const updatedSchemaData = {
+                metadataFields,
+                guardrails,
+                updated_at: new Date().toISOString(),
+            };
+            await updateDoc(schemaRef, updatedSchemaData);
+            toast({ title: 'Success!', description: `Schema "${schema.name}" has been updated.` });
+
+        } else {
+            // Create a new schema and assign it to the filestore
+            const schemaName = `${selectedFilestore?.name} Schema`; // Create a default name
+            const schemaRef = doc(collection(firestore, 'metadata_schemas'));
+            const newSchemaData: MetadataSchema = {
+                id: schemaRef.id,
+                name: schemaName,
+                description: `Auto-generated schema for ${selectedFilestore?.name}`,
+                operations_area: selectedFilestore.operations_area,
+                metadataFields,
+                guardrails,
+                creator_uid: userProfile.uid,
+                created_at: new Date().toISOString(),
+                updated_at: new Date().toISOString(),
+            };
+            
+            // Atomically create schema and update filestore
+            await runTransaction(firestore, async (transaction) => {
+                const filestoreRef = doc(firestore, 'company_intelligence', selectedFilestoreId);
+                transaction.set(schemaRef, newSchemaData);
+                transaction.update(filestoreRef, { schemaId: schemaRef.id });
+            });
+            
+            toast({ title: 'Success!', description: `New schema created and assigned to "${selectedFilestore.name}".` });
+            // Manually update the selectedSchemaId to trigger a re-fetch of the new schema
+            setSelectedSchemaId(schemaRef.id);
+        }
     } catch (error: any) {
-        if (error.name !== 'FirebaseError') toast({ variant: 'destructive', title: 'Error Saving Schema', description: error.message });
+        if (error.code === 'permission-denied') {
+             errorEmitter.emit('permission-error', new FirestorePermissionError({ path: 'transactions', operation: 'write' }));
+        } else {
+            toast({ variant: 'destructive', title: 'Error Saving Schema', description: error.message });
+        }
     } finally {
         setIsSaving(false);
     }
@@ -262,33 +288,42 @@ export default function ManageSchemasTab({ userProfile }: TabProps) {
             return;
         }
 
-        // Check if schema is in use
+        // Check if schema is in use by OTHER filestores
         const filestoresUsingSchemaQuery = query(collection(firestore, 'company_intelligence'), where('schemaId', '==', selectedSchemaId));
-        const filestoresUsingSchema = (await runTransaction(firestore, async transaction => {
-            const snapshot = await transaction.get(filestoresUsingSchemaQuery);
-            return snapshot.docs.length;
-        }));
         
-        if (filestoresUsingSchema > 0) {
-            toast({
-                variant: 'destructive',
-                title: 'Cannot Delete Schema',
-                description: `This schema is currently being used by ${filestoresUsingSchema} filestore(s). You must reassign them before deleting this schema.`,
-                duration: 7000,
-            });
-            return;
-        }
-
-        if (!window.confirm(`Are you sure you want to permanently delete the "${schema.name}" schema? This action cannot be undone.`)) {
-            return;
-        }
-
-        setIsSaving(true);
         try {
-            await deleteDoc(doc(firestore, 'metadata_schemas', selectedSchemaId));
+            const querySnapshot = await runTransaction(firestore, async transaction => {
+                return await transaction.get(filestoresUsingSchemaQuery);
+            });
+            
+            const filestoreCount = querySnapshot.docs.length;
+
+            if (filestoreCount > 1) {
+                toast({
+                    variant: 'destructive',
+                    title: 'Cannot Delete Schema',
+                    description: `This schema is used by ${filestoreCount} filestores. You must reassign them before deleting.`,
+                    duration: 7000,
+                });
+                return;
+            }
+
+            if (!window.confirm(`Are you sure you want to permanently delete the "${schema.name}" schema? This action cannot be undone.`)) {
+                return;
+            }
+
+            setIsSaving(true);
+            
+            // Atomically delete the schema and remove the reference from the filestore
+             await runTransaction(firestore, async (transaction) => {
+                const schemaRef = doc(firestore, 'metadata_schemas', selectedSchemaId);
+                const filestoreRef = doc(firestore, 'company_intelligence', selectedFilestoreId);
+                transaction.delete(schemaRef);
+                transaction.update(filestoreRef, { schemaId: '' }); // or delete(field) if you prefer
+            });
+            
             toast({ title: 'Schema Deleted', description: `The "${schema.name}" schema has been deleted.` });
             setSelectedSchemaId('');
-            setSelectedFilestoreId('');
         } catch (error: any) {
             toast({ variant: 'destructive', title: 'Error Deleting Schema', description: error.message });
         } finally {
@@ -306,7 +341,6 @@ export default function ManageSchemasTab({ userProfile }: TabProps) {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-        {/* Left Column: Selection */}
         <div className="lg:col-span-1 space-y-6">
             <Card>
                 <CardHeader>
@@ -322,7 +356,7 @@ export default function ManageSchemasTab({ userProfile }: TabProps) {
                     </div>
                     <Separator/>
                     <div className="space-y-2">
-                        <Label>Edit a schema</Label>
+                        <Label className='font-semibold'>Edit a Schema</Label>
                         <Select onValueChange={(value: OperationsArea) => setSelectedArea(value)} value={selectedArea}>
                             <SelectTrigger><SelectValue placeholder="Select an Operational Area..." /></SelectTrigger>
                             <SelectContent>{userProfile.operations_area.map(area => (<SelectItem key={area} value={area} className="capitalize">{area}</SelectItem>))}</SelectContent>
@@ -330,6 +364,7 @@ export default function ManageSchemasTab({ userProfile }: TabProps) {
                     </div>
                     {selectedArea && (
                         <div className="space-y-2">
+                            <Label>Filestores in '{selectedArea}'</Label>
                             {isLoadingFilestores ? <Skeleton className="h-10 w-full" /> : (
                                 <Select onValueChange={setSelectedFilestoreId} value={selectedFilestoreId} disabled={!filestores || filestores.length === 0}>
                                     <SelectTrigger><SelectValue placeholder="Select a Filestore..." /></SelectTrigger>
@@ -342,7 +377,6 @@ export default function ManageSchemasTab({ userProfile }: TabProps) {
             </Card>
         </div>
         
-        {/* Right Column: Configuration */}
         <div className="lg:col-span-2 space-y-6">
             <Card>
                 <CardHeader>
@@ -350,15 +384,14 @@ export default function ManageSchemasTab({ userProfile }: TabProps) {
                     <CardDescription>{selectedFilestore ? `Editing schema for filestore: ${selectedFilestore.name}` : 'Select a filestore to begin editing its schema.'}</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
-                    <fieldset disabled={!selectedSchemaId || isSaving || isLoadingSchema} className="disabled:opacity-50 space-y-6">
+                    <fieldset disabled={!selectedFilestoreId || isSaving || isLoadingSchema} className="disabled:opacity-50 space-y-6">
                          {!selectedFilestoreId ? <Alert><Info className="h-4 w-4" /><AlertTitle>Select a Filestore</AlertTitle><AlertDescription>Choose a filestore from the left panel to edit its schema.</AlertDescription></Alert> 
                          : isLoadingSchema ? <div className="flex justify-center items-center p-8"><Loader2 className="h-8 w-8 animate-spin"/></div>
-                         : !schema ? <Alert variant="destructive"><Server className="h-4 w-4" /><AlertTitle>Schema Not Found</AlertTitle><AlertDescription>This filestore does not have a valid schema associated with it.</AlertDescription></Alert>
                          : (
                         <>
                         <div>
                             <Label className="text-lg font-semibold">Metadata Fields</Label>
-                             <p className="text-sm text-muted-foreground mb-2">This filestore uses the <span className="font-bold">{schema?.name}</span> schema.</p>
+                             <p className="text-sm text-muted-foreground mb-2">This filestore uses the <span className="font-bold">{schema?.name || 'Unassigned'}</span> schema.</p>
                             <div className="flex items-center gap-2 mt-2">
                                 <Input placeholder="e.g., client_id" value={newFieldName} onChange={e => setNewFieldName(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleAddField()}/>
                                 <Button onClick={handleAddField} type="button"><PlusCircle className="mr-2 h-4 w-4" /> Add</Button>
@@ -391,15 +424,15 @@ export default function ManageSchemasTab({ userProfile }: TabProps) {
                     </fieldset>
                 </CardContent>
             </Card>
-            {schema && (
+            {selectedFilestoreId && (
             <div className="flex justify-between items-center">
                  <Button variant="destructive" size="lg" disabled={!selectedSchemaId || isSaving || isLoadingSchema} onClick={handleDeleteSchema}>
                     {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
                     Delete Schema
                 </Button>
-                <Button size="lg" disabled={!selectedSchemaId || isSaving || isLoadingSchema} onClick={handleSaveChanges}>
+                <Button size="lg" disabled={!selectedFilestoreId || isSaving || isLoadingSchema} onClick={handleSaveChanges}>
                     {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                    {isSaving ? 'Saving Changes...' : 'Save Schema Changes'}
+                    {isSaving ? 'Saving...' : 'Save Schema Changes'}
                 </Button>
             </div>
             )}
@@ -407,4 +440,3 @@ export default function ManageSchemasTab({ userProfile }: TabProps) {
     </div>
   );
 }
-
