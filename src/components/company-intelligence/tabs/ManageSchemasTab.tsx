@@ -2,10 +2,9 @@
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, doc, setDoc } from 'firebase/firestore';
-import type { UserProfile, OperationsArea, MetadataSchema, GuardrailSettings } from "@/lib/types";
-import { ALL_OPERATIONS_AREAS } from '@/lib/types';
+import { useCollection, useFirestore, useMemoFirebase, useDoc } from '@/firebase';
+import { collection, doc, setDoc, query, where } from 'firebase/firestore';
+import type { UserProfile, OperationsArea, MetadataSchema, GuardrailSettings, CompanyIntelligenceStore } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useToast } from '@/hooks/use-toast';
 import { errorEmitter } from '@/firebase/error-emitter';
@@ -20,7 +19,9 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Separator } from '@/components/ui/separator';
-import { PlusCircle, Trash2, Loader2, Save } from 'lucide-react';
+import { PlusCircle, Trash2, Loader2, Save, Info, Server } from 'lucide-react';
+import { ALL_OPERATIONS_AREAS } from '@/lib/types';
+
 
 interface TabProps {
   userProfile: UserProfile;
@@ -38,51 +39,183 @@ const defaultGuardrails: GuardrailSettings = {
     customRule: '',
 };
 
+// Separate component for the new schema creation UI
+function CreateNewSchema({ userProfile, onSchemaCreated }: { userProfile: UserProfile, onSchemaCreated: (newSchemaId: string) => void }) {
+    const firestore = useFirestore();
+    const { toast } = useToast();
+    const [isSaving, setIsSaving] = useState(false);
+    
+    // Form state for new schema
+    const [schemaName, setSchemaName] = useState('');
+    const [schemaDescription, setSchemaDescription] = useState('');
+    const [schemaArea, setSchemaArea] = useState<OperationsArea | ''>('');
+    const [metadataFields, setMetadataFields] = useState<string[]>([]);
+    const [newFieldName, setNewFieldName] = useState('');
+    const [guardrails, setGuardrails] = useState<GuardrailSettings>(defaultGuardrails);
+
+    const handleAddField = () => {
+        if (newFieldName && !metadataFields.includes(newFieldName)) {
+            setMetadataFields([...metadataFields, newFieldName]);
+            setNewFieldName('');
+        }
+    };
+    const handleRemoveField = (fieldToRemove: string) => setMetadataFields(metadataFields.filter(field => field !== fieldToRemove));
+    const handleGuardrailChange = (key: keyof GuardrailSettings, value: boolean | string) => setGuardrails(prev => ({...prev, [key]: value}));
+
+    const handleSaveSchema = async () => {
+        if (!firestore || !schemaArea || !schemaName) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Schema Name and Operational Area are required.' });
+            return;
+        }
+        setIsSaving(true);
+        const schemaRef = doc(collection(firestore, 'metadata_schemas'));
+        const schemaData: Omit<MetadataSchema, 'id'> = {
+            name: schemaName,
+            description: schemaDescription,
+            operations_area: schemaArea,
+            metadataFields,
+            guardrails,
+            creator_uid: userProfile.uid,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+        };
+
+        try {
+            await setDoc(schemaRef, { ...schemaData, id: schemaRef.id }).catch(serverError => {
+                const permissionError = new FirestorePermissionError({ path: schemaRef.path, operation: 'create', requestResourceData: schemaData });
+                errorEmitter.emit('permission-error', permissionError);
+                throw permissionError;
+            });
+            toast({ title: 'Success!', description: `Schema "${schemaName}" has been created.` });
+            onSchemaCreated(schemaRef.id);
+        } catch (error: any) {
+            if (error.name !== 'FirebaseError') toast({ variant: 'destructive', title: 'Error Saving Schema', description: error.message || 'An unexpected error occurred.' });
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>Configure New Schema</CardTitle>
+                <CardDescription>Define the details for your new schema.</CardDescription>
+            </CardHeader>
+            <CardContent as="fieldset" disabled={isSaving} className="disabled:opacity-50 space-y-6">
+                <div className="space-y-2">
+                   <Label htmlFor="schema-name">Schema Name</Label>
+                   <Input id="schema-name" placeholder="e.g., CRM Data, Support Tickets" value={schemaName} onChange={e => setSchemaName(e.target.value)} />
+                </div>
+                <div className="space-y-2">
+                   <Label htmlFor="schema-desc">Description</Label>
+                   <Textarea id="schema-desc" placeholder="A brief description of this schema..." value={schemaDescription} onChange={e => setSchemaDescription(e.target.value)} />
+                </div>
+                 <div className="space-y-2">
+                    <Label>Operational Area</Label>
+                    <Select onValueChange={(value: OperationsArea) => setSchemaArea(value)} value={schemaArea}>
+                        <SelectTrigger><SelectValue placeholder="Select an area..." /></SelectTrigger>
+                        <SelectContent>{ALL_OPERATIONS_AREAS.map(area => (<SelectItem key={area} value={area} className="capitalize">{area}</SelectItem>))}</SelectContent>
+                    </Select>
+                </div>
+                <Separator />
+                <div>
+                    <Label className="text-lg font-semibold">Metadata Fields</Label>
+                    <div className="flex items-center gap-2 mt-2">
+                    <Input placeholder="e.g., client_id" value={newFieldName} onChange={e => setNewFieldName(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleAddField()} />
+                    <Button onClick={handleAddField} type="button"><PlusCircle className="mr-2 h-4 w-4" /> Add Field</Button>
+                    </div>
+                    <div className="mt-4 space-y-2">
+                        {metadataFields.length === 0 ? (<p className="text-sm text-muted-foreground text-center py-4 border-dashed border-2 rounded-lg">No metadata fields defined.</p>) : (
+                            metadataFields.map(field => (
+                                <div key={field} className="flex items-center justify-between bg-secondary p-2 rounded-md">
+                                    <span className="font-mono text-sm">{field}</span>
+                                    <Button variant="ghost" size="icon" type="button" onClick={() => handleRemoveField(field)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                                </div>)))}
+                    </div>
+                </div>
+                <Separator />
+                <div>
+                    <Label className="text-lg font-semibold">Default Guardrails</Label>
+                     <p className="text-sm text-muted-foreground mb-2">Set default safety rules.</p>
+                    <div className="space-y-4 mt-2">
+                        <div className="flex items-center justify-between p-3 border rounded-md"><Label htmlFor="topical-alignment-switch" className="cursor-pointer">Topical Alignment (within Operational Area scope)</Label><Switch id="topical-alignment-switch" checked={guardrails.topicalAlignment} onCheckedChange={(val) => handleGuardrailChange('topicalAlignment', val)} /></div>
+                        <div className="flex items-center justify-between p-3 border rounded-md"><Label htmlFor="jailbreak-switch" className="cursor-pointer">Jailbreak/Prompt Injection Guard</Label><Switch id="jailbreak-switch" checked={guardrails.jailbreak} onCheckedChange={(val) => handleGuardrailChange('jailbreak', val)} /></div>
+                        <div className="flex items-center justify-between p-3 border rounded-md"><Label htmlFor="pii-switch" className="cursor-pointer">Sanitize PII</Label><Switch id="pii-switch" checked={guardrails.sanitizePII} onCheckedChange={(val) => handleGuardrailChange('sanitizePII', val)} /></div>
+                        <div className="flex items-center justify-between p-3 border rounded-md"><Label htmlFor="nsfw-switch" className="cursor-pointer">Block NSFW Content</Label><Switch id="nsfw-switch" checked={guardrails.nsfw} onCheckedChange={(val) => handleGuardrailChange('nsfw', val)} /></div>
+                        <div className="flex items-center justify-between p-3 border rounded-md"><Label htmlFor="keys-switch" className="cursor-pointer">Block Secret Keys / Credentials</Label><Switch id="keys-switch" checked={guardrails.secretKeys} onCheckedChange={(val) => handleGuardrailChange('secretKeys', val)} /></div>
+                        <div className="p-3 border rounded-md space-y-2"><div className="flex items-center justify-between"><Label htmlFor="keywords-switch" className="cursor-pointer">Block Specific Keywords</Label><Switch id="keywords-switch" checked={guardrails.keywords} onCheckedChange={(val) => handleGuardrailChange('keywords', val)} /></div>{guardrails.keywords && (<Textarea placeholder="Enter comma-separated keywords..." value={guardrails.keywordList} onChange={(e) => handleGuardrailChange('keywordList', e.target.value)} className="mt-2 bg-background"/>)}</div>
+                        <div className="p-3 border rounded-md space-y-2"><div className="flex items-center justify-between"><Label htmlFor="custom-switch" className="cursor-pointer">Enable Custom Guardrails</Label><Switch id="custom-switch" checked={guardrails.custom} onCheckedChange={(val) => handleGuardrailChange('custom', val)} /></div>{guardrails.custom && (<Textarea placeholder="Define custom rules or instructions..." value={guardrails.customRule} onChange={(e) => handleGuardrailChange('customRule', e.target.value)} className="mt-2 bg-background"/>)}</div>
+                    </div>
+                </div>
+                 <div className="flex justify-end">
+                    <Button size="lg" onClick={handleSaveSchema}>
+                        {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                        Create Schema
+                    </Button>
+                </div>
+            </CardContent>
+        </Card>
+    )
+}
+
+
 export default function ManageSchemasTab({ userProfile }: TabProps) {
   const firestore = useFirestore();
   const { toast } = useToast();
   
-  const [selectedSchemaId, setSelectedSchemaId] = useState<string | 'new'>('new');
+  const [view, setView] = useState<'edit' | 'create'>('edit');
   const [isSaving, setIsSaving] = useState(false);
 
+  // State for the editor
+  const [selectedArea, setSelectedArea] = useState<OperationsArea | ''>('');
+  const [selectedFilestoreId, setSelectedFilestoreId] = useState<string>('');
+  const [selectedSchemaId, setSelectedSchemaId] = useState<string>('');
+
   // Form state
-  const [schemaName, setSchemaName] = useState('');
-  const [schemaDescription, setSchemaDescription] = useState('');
-  const [schemaArea, setSchemaArea] = useState<OperationsArea | ''>('');
   const [metadataFields, setMetadataFields] = useState<string[]>([]);
   const [newFieldName, setNewFieldName] = useState('');
   const [guardrails, setGuardrails] = useState<GuardrailSettings>(defaultGuardrails);
 
-  const schemasQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return collection(firestore, 'metadata_schemas');
-  }, [firestore]);
-  const { data: schemas, isLoading: isLoadingSchemas } = useCollection<MetadataSchema>(schemasQuery);
+  // --- Data Fetching ---
+  const filestoresQuery = useMemoFirebase(() => {
+    if (!firestore || !selectedArea) return null;
+    return query(collection(firestore, 'company_intelligence'), where('operations_area', '==', selectedArea));
+  }, [firestore, selectedArea]);
+  const { data: filestores, isLoading: isLoadingFilestores } = useCollection<CompanyIntelligenceStore>(filestoresQuery);
   
-  const selectedSchema = useMemo(() => {
-    if (selectedSchemaId === 'new' || !schemas) return null;
-    return schemas.find(s => s.id === selectedSchemaId);
-  }, [selectedSchemaId, schemas]);
+  const selectedFilestore = useMemo(() => filestores?.find(fs => fs.id === selectedFilestoreId), [filestores, selectedFilestoreId]);
 
-  // Effect to populate form when a schema is selected
+  const schemaDocRef = useMemoFirebase(() => {
+    if (!firestore || !selectedSchemaId) return null;
+    return doc(firestore, 'metadata_schemas', selectedSchemaId);
+  }, [firestore, selectedSchemaId]);
+  const { data: schema, isLoading: isLoadingSchema } = useDoc<MetadataSchema>(schemaDocRef);
+
+  // --- Effects ---
   useEffect(() => {
-    if (selectedSchema) {
-        setSchemaName(selectedSchema.name);
-        setSchemaDescription(selectedSchema.description);
-        setSchemaArea(selectedSchema.operations_area);
-        setMetadataFields(selectedSchema.metadataFields || []);
-        setGuardrails({ ...defaultGuardrails, ...selectedSchema.guardrails });
+    // When a filestore is selected, update the selected schema ID
+    setSelectedSchemaId(selectedFilestore?.schemaId || '');
+  }, [selectedFilestore]);
+
+  useEffect(() => {
+    // When schema data loads, populate the form
+    if (schema) {
+      setMetadataFields(schema.metadataFields || []);
+      setGuardrails({ ...defaultGuardrails, ...schema.guardrails });
     } else {
-        // Reset form for 'new'
-        setSchemaName('');
-        setSchemaDescription('');
-        setSchemaArea('');
-        setMetadataFields([]);
-        setGuardrails(defaultGuardrails);
+      // Reset form if no schema
+      setMetadataFields([]);
+      setGuardrails(defaultGuardrails);
     }
-  }, [selectedSchemaId, selectedSchema]);
+  }, [schema]);
+  
+  useEffect(() => {
+      // Reset filestore and schema selection when area changes
+      setSelectedFilestoreId('');
+      setSelectedSchemaId('');
+  }, [selectedArea])
 
-
+  // --- Handlers ---
   const handleAddField = () => {
     if (newFieldName && !metadataFields.includes(newFieldName)) {
         setMetadataFields([...metadataFields, newFieldName]);
@@ -90,71 +223,44 @@ export default function ManageSchemasTab({ userProfile }: TabProps) {
     }
   };
 
-  const handleRemoveField = (fieldToRemove: string) => {
-    setMetadataFields(metadataFields.filter(field => field !== fieldToRemove));
-  };
-  
-  const handleGuardrailChange = (key: keyof GuardrailSettings, value: boolean | string) => {
-      setGuardrails(prev => ({...prev, [key]: value}));
-  };
+  const handleRemoveField = (fieldToRemove: string) => setMetadataFields(metadataFields.filter(field => field !== fieldToRemove));
+  const handleGuardrailChange = (key: keyof GuardrailSettings, value: boolean | string) => setGuardrails(prev => ({...prev, [key]: value}));
 
-  const handleSaveSchema = async () => {
-    if (!firestore || !schemaArea || !schemaName) {
-        toast({ variant: 'destructive', title: 'Error', description: 'Schema Name and Operational Area are required.' });
+  const handleSaveChanges = async () => {
+    if (!firestore || !selectedSchemaId || !schema) {
+        toast({ variant: 'destructive', title: 'Error', description: 'No schema selected or schema data is missing.' });
         return;
     }
     
     setIsSaving(true);
-    
-    const isNew = selectedSchemaId === 'new';
-    const schemaRef = isNew 
-        ? doc(collection(firestore, 'metadata_schemas'))
-        : doc(firestore, 'metadata_schemas', selectedSchemaId);
+    const schemaRef = doc(firestore, 'metadata_schemas', selectedSchemaId);
 
-    const schemaData: Omit<MetadataSchema, 'id'> = {
-        name: schemaName,
-        description: schemaDescription,
-        operations_area: schemaArea,
+    const updatedSchemaData = {
         metadataFields,
         guardrails,
-        creator_uid: userProfile.uid,
-        created_at: selectedSchema?.created_at || new Date().toISOString(),
         updated_at: new Date().toISOString(),
     };
 
     try {
-        await setDoc(schemaRef, { ...schemaData, id: schemaRef.id }, { merge: !isNew })
-          .catch(serverError => {
-            const permissionError = new FirestorePermissionError({
-                path: schemaRef.path,
-                operation: isNew ? 'create' : 'update',
-                requestResourceData: schemaData,
-            });
+        await setDoc(schemaRef, updatedSchemaData, { merge: true }).catch(serverError => {
+            const permissionError = new FirestorePermissionError({ path: schemaRef.path, operation: 'update', requestResourceData: updatedSchemaData });
             errorEmitter.emit('permission-error', permissionError);
             throw permissionError;
         });
-
-        toast({
-            title: 'Success!',
-            description: `Schema "${schemaName}" has been ${isNew ? 'created' : 'updated'}.`,
-        });
-        if (isNew) {
-            setSelectedSchemaId(schemaRef.id);
-        }
+        toast({ title: 'Success!', description: `Schema "${schema.name}" has been updated.` });
     } catch (error: any) {
-         if (error.name !== 'FirebaseError') {
-            toast({
-                variant: 'destructive',
-                title: 'Error Saving Schema',
-                description: error.message || 'An unexpected error occurred.',
-            });
-        }
+        if (error.name !== 'FirebaseError') toast({ variant: 'destructive', title: 'Error Saving Schema', description: error.message });
     } finally {
         setIsSaving(false);
     }
   };
-  
-  const isConfigDisabled = isSaving || isLoadingSchemas;
+
+  if (view === 'create') {
+      return <CreateNewSchema userProfile={userProfile} onSchemaCreated={(newId) => {
+          setSelectedSchemaId(newId);
+          setView('edit');
+      }} />;
+  }
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
@@ -162,39 +268,31 @@ export default function ManageSchemasTab({ userProfile }: TabProps) {
         <div className="lg:col-span-1 space-y-6">
             <Card>
                 <CardHeader>
-                    <CardTitle>1. Select a Schema</CardTitle>
-                    <CardDescription>
-                        Choose an existing schema to edit, or create a new one.
-                    </CardDescription>
+                    <CardTitle>1. Find a Schema</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                    {isLoadingSchemas ? <Skeleton className="h-48 w-full" /> : (
-                        <div className="border rounded-md p-2 space-y-1 max-h-96 overflow-y-auto">
-                            <div 
-                                className={cn(
-                                    "flex items-center space-x-3 p-2 rounded-md transition-colors cursor-pointer",
-                                    selectedSchemaId === 'new' ? "bg-primary/10 border-primary/50 border" : "hover:bg-muted"
-                                )}
-                                onClick={() => setSelectedSchemaId('new')}
-                            >
-                                <PlusCircle className="h-5 w-5 text-primary" />
-                                <span className="font-semibold">Create New Schema</span>
-                            </div>
-                            <Separator />
-                            {schemas?.map(schema => (
-                                <div key={schema.id} 
-                                    className={cn(
-                                        "flex items-center space-x-3 p-2 rounded-md transition-colors cursor-pointer",
-                                        selectedSchemaId === schema.id ? "bg-primary/10 border-primary/50 border" : "hover:bg-muted"
-                                    )}
-                                    onClick={() => setSelectedSchemaId(schema.id)}
-                                >
-                                    <div className="flex-1">
-                                        <p className="font-semibold">{schema.name}</p>
-                                        <p className="text-xs text-muted-foreground capitalize">{schema.operations_area}</p>
-                                    </div>
-                                </div>
-                            ))}
+                    <div className="space-y-2">
+                        <Button className="w-full" onClick={() => setView('create')}>
+                            <PlusCircle className="mr-2 h-4 w-4"/>
+                            Create New Schema
+                        </Button>
+                    </div>
+                    <Separator/>
+                    <div className="space-y-2">
+                        <Label>Or edit by finding a filestore:</Label>
+                        <Select onValueChange={(value: OperationsArea) => setSelectedArea(value)} value={selectedArea}>
+                            <SelectTrigger><SelectValue placeholder="Select an Operational Area..." /></SelectTrigger>
+                            <SelectContent>{userProfile.operations_area.map(area => (<SelectItem key={area} value={area} className="capitalize">{area}</SelectItem>))}</SelectContent>
+                        </Select>
+                    </div>
+                    {selectedArea && (
+                        <div className="space-y-2">
+                            {isLoadingFilestores ? <Skeleton className="h-10 w-full" /> : (
+                                <Select onValueChange={setSelectedFilestoreId} value={selectedFilestoreId} disabled={!filestores || filestores.length === 0}>
+                                    <SelectTrigger><SelectValue placeholder="Select a Filestore..." /></SelectTrigger>
+                                    <SelectContent>{filestores?.map(store => (<SelectItem key={store.id} value={store.id}>{store.name}</SelectItem>))}</SelectContent>
+                                </Select>
+                            )}
                         </div>
                     )}
                 </CardContent>
@@ -205,131 +303,60 @@ export default function ManageSchemasTab({ userProfile }: TabProps) {
         <div className="lg:col-span-2 space-y-6">
             <Card>
                 <CardHeader>
-                    <CardTitle>2. Configure Schema</CardTitle>
-                    <CardDescription>
-                        {selectedSchemaId === 'new' ? 'Define the details for your new schema.' : `Editing schema: ${selectedSchema?.name}`}
-                    </CardDescription>
+                    <CardTitle>2. Edit Schema</CardTitle>
+                    <CardDescription>{selectedFilestore ? `Editing schema for filestore: ${selectedFilestore.name}` : 'Select a filestore to begin editing its schema.'}</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
-                    <fieldset disabled={isConfigDisabled} className="disabled:opacity-50 space-y-6">
-                        <div className="space-y-2">
-                           <Label htmlFor="schema-name">Schema Name</Label>
-                           <Input id="schema-name" placeholder="e.g., CRM Data, Support Tickets" value={schemaName} onChange={e => setSchemaName(e.target.value)} />
-                        </div>
-                        <div className="space-y-2">
-                           <Label htmlFor="schema-desc">Description</Label>
-                           <Textarea id="schema-desc" placeholder="A brief description of this schema..." value={schemaDescription} onChange={e => setSchemaDescription(e.target.value)} />
-                        </div>
-                         <div className="space-y-2">
-                            <Label>Operational Area</Label>
-                            <Select onValueChange={(value: OperationsArea) => setSchemaArea(value)} value={schemaArea}>
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Select an area..." />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {ALL_OPERATIONS_AREAS.map(area => (
-                                        <SelectItem key={area} value={area} className="capitalize">{area}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </div>
-                        
-                        <Separator />
-
+                    <fieldset disabled={!selectedSchemaId || isSaving || isLoadingSchema} className="disabled:opacity-50 space-y-6">
+                         {!selectedFilestoreId ? <Alert><Info className="h-4 w-4" /><AlertTitle>Select a Filestore</AlertTitle><AlertDescription>Choose a filestore from the left panel to edit its schema.</AlertDescription></Alert> 
+                         : isLoadingSchema ? <div className="flex justify-center items-center p-8"><Loader2 className="h-8 w-8 animate-spin"/></div>
+                         : !schema ? <Alert variant="destructive"><Server className="h-4 w-4" /><AlertTitle>Schema Not Found</AlertTitle><AlertDescription>This filestore does not have a valid schema associated with it.</AlertDescription></Alert>
+                         : (
+                        <>
                         <div>
                             <Label className="text-lg font-semibold">Metadata Fields</Label>
-                            <p className="text-sm text-muted-foreground mb-2">Define the schema for data uploaded to this filestore.</p>
+                             <p className="text-sm text-muted-foreground mb-2">This filestore uses the <span className="font-bold">{schema?.name}</span> schema.</p>
                             <div className="flex items-center gap-2 mt-2">
-                            <Input 
-                                    placeholder="e.g., client_id"
-                                    value={newFieldName}
-                                    onChange={e => setNewFieldName(e.target.value)}
-                                    onKeyDown={e => e.key === 'Enter' && handleAddField()}
-                            />
-                            <Button onClick={handleAddField} type="button"><PlusCircle className="mr-2 h-4 w-4" /> Add Field</Button>
+                                <Input placeholder="e.g., client_id" value={newFieldName} onChange={e => setNewFieldName(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleAddField()}/>
+                                <Button onClick={handleAddField} type="button"><PlusCircle className="mr-2 h-4 w-4" /> Add</Button>
                             </div>
                             <div className="mt-4 space-y-2">
-                                {metadataFields.length === 0 ? (
-                                    <p className="text-sm text-muted-foreground text-center py-4 border-dashed border-2 rounded-lg">No metadata fields defined.</p>
-                                ) : (
+                                {metadataFields.length === 0 ? <p className="text-sm text-muted-foreground text-center py-4 border-dashed border-2 rounded-lg">No metadata fields defined.</p> : (
                                     metadataFields.map(field => (
                                         <div key={field} className="flex items-center justify-between bg-secondary p-2 rounded-md">
                                             <span className="font-mono text-sm">{field}</span>
-                                            <Button variant="ghost" size="icon" type="button" onClick={() => handleRemoveField(field)}>
-                                                <Trash2 className="h-4 w-4 text-destructive" />
-                                            </Button>
-                                        </div>
-                                    ))
-                                )}
+                                            <Button variant="ghost" size="icon" type="button" onClick={() => handleRemoveField(field)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                                        </div>)))}
                             </div>
                         </div>
-
                         <Separator />
-
                         <div>
-                            <Label className="text-lg font-semibold">Default Guardrails</Label>
-                             <p className="text-sm text-muted-foreground mb-2">Set default safety rules. These can be overridden per filestore.</p>
+                            <Label className="text-lg font-semibold">Guardrails</Label>
+                             <p className="text-sm text-muted-foreground mb-2">Toggle the settings below to change the defaults for this schema.</p>
                             <div className="space-y-4 mt-2">
-                                <div className="flex items-center justify-between p-3 border rounded-md">
-                                    <Label htmlFor="topical-alignment-switch" className="cursor-pointer">Topical Alignment (within Operational Area scope)</Label>
-                                    <Switch id="topical-alignment-switch" checked={guardrails.topicalAlignment} onCheckedChange={(val) => handleGuardrailChange('topicalAlignment', val)} />
-                                </div>
-                                <div className="flex items-center justify-between p-3 border rounded-md">
-                                    <Label htmlFor="jailbreak-switch" className="cursor-pointer">Jailbreak/Prompt Injection Guard</Label>
-                                    <Switch id="jailbreak-switch" checked={guardrails.jailbreak} onCheckedChange={(val) => handleGuardrailChange('jailbreak', val)} />
-                                </div>
-                                <div className="flex items-center justify-between p-3 border rounded-md">
-                                    <Label htmlFor="pii-switch" className="cursor-pointer">Sanitize PII</Label>
-                                    <Switch id="pii-switch" checked={guardrails.sanitizePII} onCheckedChange={(val) => handleGuardrailChange('sanitizePII', val)} />
-                                </div>
-                                <div className="flex items-center justify-between p-3 border rounded-md">
-                                    <Label htmlFor="nsfw-switch" className="cursor-pointer">Block NSFW Content</Label>
-                                    <Switch id="nsfw-switch" checked={guardrails.nsfw} onCheckedChange={(val) => handleGuardrailChange('nsfw', val)} />
-                                </div>
-                                <div className="flex items-center justify-between p-3 border rounded-md">
-                                    <Label htmlFor="keys-switch" className="cursor-pointer">Block Secret Keys / Credentials</Label>
-                                    <Switch id="keys-switch" checked={guardrails.secretKeys} onCheckedChange={(val) => handleGuardrailChange('secretKeys', val)} />
-                                </div>
-                                <div className="p-3 border rounded-md space-y-2">
-                                    <div className="flex items-center justify-between">
-                                        <Label htmlFor="keywords-switch" className="cursor-pointer">Block Specific Keywords</Label>
-                                        <Switch id="keywords-switch" checked={guardrails.keywords} onCheckedChange={(val) => handleGuardrailChange('keywords', val)} />
-                                    </div>
-                                    {guardrails.keywords && (
-                                        <Textarea 
-                                            placeholder="Enter comma-separated keywords..."
-                                            value={guardrails.keywordList}
-                                            onChange={(e) => handleGuardrailChange('keywordList', e.target.value)}
-                                            className="mt-2 bg-background"
-                                        />
-                                    )}
-                                </div>
-                                <div className="p-3 border rounded-md space-y-2">
-                                    <div className="flex items-center justify-between">
-                                        <Label htmlFor="custom-switch" className="cursor-pointer">Enable Custom Guardrails</Label>
-                                        <Switch id="custom-switch" checked={guardrails.custom} onCheckedChange={(val) => handleGuardrailChange('custom', val)} />
-                                    </div>
-                                    {guardrails.custom && (
-                                        <Textarea 
-                                            placeholder="Define custom rules or instructions..."
-                                            value={guardrails.customRule}
-                                            onChange={(e) => handleGuardrailChange('customRule', e.target.value)}
-                                            className="mt-2 bg-background"
-                                        />
-                                    )}
-                                </div>
+                                <div className="flex items-center justify-between p-3 border rounded-md"><Label htmlFor="topical-alignment-switch-edit" className="cursor-pointer">Topical Alignment (within Operational Area scope)</Label><Switch id="topical-alignment-switch-edit" checked={guardrails.topicalAlignment} onCheckedChange={(val) => handleGuardrailChange('topicalAlignment', val)} /></div>
+                                <div className="flex items-center justify-between p-3 border rounded-md"><Label htmlFor="jailbreak-switch-edit" className="cursor-pointer">Jailbreak/Prompt Injection Guard</Label><Switch id="jailbreak-switch-edit" checked={guardrails.jailbreak} onCheckedChange={(val) => handleGuardrailChange('jailbreak', val)} /></div>
+                                <div className="flex items-center justify-between p-3 border rounded-md"><Label htmlFor="pii-switch-edit" className="cursor-pointer">Sanitize PII</Label><Switch id="pii-switch-edit" checked={guardrails.sanitizePII} onCheckedChange={(val) => handleGuardrailChange('sanitizePII', val)} /></div>
+                                <div className="flex items-center justify-between p-3 border rounded-md"><Label htmlFor="nsfw-switch-edit" className="cursor-pointer">Block NSFW Content</Label><Switch id="nsfw-switch-edit" checked={guardrails.nsfw} onCheckedChange={(val) => handleGuardrailChange('nsfw', val)} /></div>
+                                <div className="flex items-center justify-between p-3 border rounded-md"><Label htmlFor="keys-switch-edit" className="cursor-pointer">Block Secret Keys / Credentials</Label><Switch id="keys-switch-edit" checked={guardrails.secretKeys} onCheckedChange={(val) => handleGuardrailChange('secretKeys', val)} /></div>
+                                <div className="p-3 border rounded-md space-y-2"><div className="flex items-center justify-between"><Label htmlFor="keywords-switch-edit" className="cursor-pointer">Block Specific Keywords</Label><Switch id="keywords-switch-edit" checked={guardrails.keywords} onCheckedChange={(val) => handleGuardrailChange('keywords', val)} /></div>{guardrails.keywords && (<Textarea placeholder="Enter comma-separated keywords..." value={guardrails.keywordList} onChange={(e) => handleGuardrailChange('keywordList', e.target.value)} className="mt-2 bg-background"/>)}</div>
+                                <div className="p-3 border rounded-md space-y-2"><div className="flex items-center justify-between"><Label htmlFor="custom-switch-edit" className="cursor-pointer">Enable Custom Guardrails</Label><Switch id="custom-switch-edit" checked={guardrails.custom} onCheckedChange={(val) => handleGuardrailChange('custom', val)} /></div>{guardrails.custom && (<Textarea placeholder="Define custom rules or instructions..." value={guardrails.customRule} onChange={(e) => handleGuardrailChange('customRule', e.target.value)} className="mt-2 bg-background"/>)}</div>
                             </div>
                         </div>
+                        </>
+                        )}
                     </fieldset>
                 </CardContent>
             </Card>
             <div className="flex justify-end">
-                <Button size="lg" disabled={isConfigDisabled} onClick={handleSaveSchema}>
+                <Button size="lg" disabled={!selectedSchemaId || isSaving || isLoadingSchema} onClick={handleSaveChanges}>
                     {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                    {isSaving ? 'Saving...' : 'Save Schema'}
+                    {isSaving ? 'Saving Changes...' : 'Save Schema Changes'}
                 </Button>
             </div>
         </div>
     </div>
   );
 }
+
+    
