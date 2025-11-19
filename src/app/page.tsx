@@ -44,7 +44,7 @@ const pitchFeatures = [
   {
     icon: <BarChart3 className="w-8 h-8 text-primary" />,
     title: 'Drive Innovation & ROI',
-    description: 'Observe AI usage, manage costs, and identify high-value use cases. Foster an AI-driven culture and measure the impact on productivity and performance.',
+    description: 'Rapidly deploy new AI automations by integrating APIs from the tools your team already uses, saving hundreds of man-hours. Then, observe AI usage, manage costs, and identify high-value use cases to measure the impact on productivity and performance.',
   },
 ];
 
@@ -140,7 +140,7 @@ export default function Home() {
                 A Strategic Asset For Your Business
               </h2>
               <p className="text-lg text-muted-foreground mt-2 max-w-3xl mx-auto">
-                The Company AI Portal is more than a collection of tools—it's a secure, observable, and intelligent platform designed to transform how your organization leverages artificial intelligence.
+                The Company AI Portal is more than a collection of AI and automation tools to power your workflows—it's a secure, observable, and intelligent platform designed to transform how your organization leverages artificial intelligence.
               </p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
