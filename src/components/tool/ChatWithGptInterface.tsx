@@ -1,13 +1,14 @@
 
 'use client';
 
-import { useState, useMemo } from 'react';
-import type { Tool, UserProfile, OperationsArea } from '@/lib/types';
-import { useUser, useFirestore } from '@/firebase';
+import { useState, useMemo, useEffect } from 'react';
+import type { Tool, UserProfile, OperationsArea, ChatGPTUsageLog } from '@/lib/types';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { logTransaction } from '@/services/transactions';
 import { chatWithGpt } from '@/ai/flows/chat-with-gpt-flow';
+import { collection, query, orderBy, limit } from 'firebase/firestore';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -16,11 +17,12 @@ import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Sparkles, Bot, Send, Mail, FileText, Loader2, Coins } from 'lucide-react';
+import { Sparkles, Bot, Send, Loader2, Coins, Image as ImageIcon, X, MessageSquare, Plus, PanelLeft, Trash2 } from 'lucide-react';
 import { getIcon } from '@/lib/get-icon';
 import { getOperationIcon } from '@/lib/get-operation-icon';
 import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from '../ui/tooltip';
 import { Badge } from '@/components/ui/badge';
+import Image from 'next/image';
 
 interface ToolInterfaceProps {
   tool: Tool;
@@ -30,6 +32,7 @@ interface ToolInterfaceProps {
 interface ChatMessage {
     sender: 'user' | 'bot';
     text: string;
+    imageUri?: string | null;
 }
 
 const gptModels = [
@@ -50,27 +53,110 @@ export function ChatWithGptInterface({ tool, userProfile }: ToolInterfaceProps) 
     const [currentMessage, setCurrentMessage] = useState('');
     const [conversationId, setConversationId] = useState<string | undefined>(undefined);
     const [isLoading, setIsLoading] = useState(false);
+    const [imagePreview, setImagePreview] = useState<string | null>(null);
+    const [imageFile, setImageFile] = useState<File | null>(null);
+
+    // State for chat history sidebar
+    const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+
+    // Fetch conversation history
+    const conversationsQuery = useMemoFirebase(() => {
+        if (!firestore || !userProfile.uid) return null;
+        // This query needs to be improved in a real app, probably with a dedicated conversations collection
+        // For now, we'll get the latest 20 logs and group them by conversationId
+        return query(
+            collection(firestore, `users/${userProfile.uid}/chatgpt_logs`),
+            orderBy('timestamp', 'desc'),
+            limit(20)
+        );
+    }, [firestore, userProfile.uid]);
+    const { data: rawLogs, isLoading: isLoadingLogs } = useCollection<ChatGPTUsageLog>(conversationsQuery);
     
+    const conversations = useMemo(() => {
+        if (!rawLogs) return [];
+        const convos = new Map<string, { prompt: string; timestamp: string }>();
+        rawLogs.forEach(log => {
+            if (log.conversationId && !convos.has(log.conversationId)) {
+                convos.set(log.conversationId, {
+                    prompt: log.prompt,
+                    timestamp: log.timestamp,
+                });
+            }
+        });
+        return Array.from(convos.entries()).map(([id, data]) => ({ id, ...data }));
+    }, [rawLogs]);
+
+
+    const handleNewChat = () => {
+        setConversationId(undefined);
+        setChatHistory([]);
+        setCurrentMessage('');
+        setImageFile(null);
+        setImagePreview(null);
+    };
+
+    const loadConversation = (convoId: string) => {
+        const convoLogs = rawLogs?.filter(log => log.conversationId === convoId).sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()) || [];
+        const history: ChatMessage[] = [];
+        convoLogs.forEach(log => {
+            history.push({ sender: 'user', text: log.prompt });
+            if (log.response) {
+                history.push({ sender: 'bot', text: log.response });
+            }
+        });
+        setChatHistory(history);
+        setConversationId(convoId);
+    };
+
+    const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (file) {
+            if (file.size > 4 * 1024 * 1024) { // 4MB limit
+                toast({ variant: "destructive", title: "Image too large", description: "Please upload an image smaller than 4MB."});
+                return;
+            }
+            setImageFile(file);
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                setImagePreview(reader.result as string);
+            };
+            reader.readAsDataURL(file);
+        }
+    };
+    
+    const fileToDataUri = (file: File): Promise<string> => {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result as string);
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+        });
+    };
+
     const handleSendMessage = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!currentMessage.trim() || isLoading || !userProfile.uid || !userProfile.email) return;
+        if ((!currentMessage.trim() && !imageFile) || isLoading || !userProfile.uid || !userProfile.email) return;
 
-        const userMessage: ChatMessage = { sender: 'user', text: currentMessage };
+        const imageUri = imageFile ? await fileToDataUri(imageFile) : null;
+        const userMessage: ChatMessage = { sender: 'user', text: currentMessage, imageUri };
         setChatHistory(prev => [...prev, userMessage]);
+        
         const promptText = currentMessage;
         setCurrentMessage('');
+        setImageFile(null);
+        setImagePreview(null);
         setIsLoading(true);
 
         let runId;
         try {
-            // Log initial transaction (without output) and get coins
-            runId = await logTransaction(firestore, userProfile, tool, { prompt: promptText }, {});
+            const inputData = { prompt: promptText, image: !!imageUri };
+            runId = await logTransaction(firestore, userProfile, tool, inputData, {});
 
-            // Call the AI flow
             const result = await chatWithGpt({
                 userId: userProfile.uid,
                 userEmail: userProfile.email,
                 prompt: promptText,
+                imageUri: imageUri,
                 model: selectedModel,
                 operations_area: selectedArea,
                 conversationId,
@@ -79,29 +165,23 @@ export function ChatWithGptInterface({ tool, userProfile }: ToolInterfaceProps) 
             const botResponse: ChatMessage = { sender: 'bot', text: result.response };
             setChatHistory(prev => [...prev, botResponse]);
 
-            // Update conversation ID for subsequent messages
             if (result.conversationId) {
                 setConversationId(result.conversationId);
             }
             
-            // Update transaction with the output from the AI
             if (runId) {
-                await logTransaction(firestore, userProfile, tool, { prompt: promptText }, { response: result.response }, runId);
+                await logTransaction(firestore, userProfile, tool, inputData, { response: result.response }, runId);
             }
 
             toast({
                 title: 'Response Received',
-                description: `You earned ${tool.coin_cost} coins for this interaction.`,
+                description: `You earned ${tool.coin_cost} coins.`,
             });
         } catch (error: any) {
             console.error("Chat Error:", error);
             const errorMessage: ChatMessage = { sender: 'bot', text: `Sorry, an error occurred: ${error.message}`};
             setChatHistory(prev => [...prev, errorMessage]);
-            toast({
-                variant: 'destructive',
-                title: 'An Error Occurred',
-                description: error.message || "Failed to get a response from the AI.",
-            });
+            toast({ variant: "destructive", title: 'An Error Occurred', description: error.message || "Failed to get a response." });
         } finally {
             setIsLoading(false);
         }
@@ -114,169 +194,150 @@ export function ChatWithGptInterface({ tool, userProfile }: ToolInterfaceProps) 
     };
 
     return (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-            {/* Left Column: Configuration */}
-            <div className="lg:col-span-1 space-y-6 sticky top-24">
-                 <Card>
-                    <CardHeader className="flex flex-row items-start gap-4">
-                        <div className="bg-primary/10 p-3 rounded-lg">
-                        {Icon ? <Icon className="h-8 w-8 text-primary" /> : null}
+        <div className="flex gap-4 h-[calc(100vh-10rem)]">
+            {/* Sidebar for Chat History */}
+            <div className={cn("bg-background border-r transition-all duration-300 ease-in-out", isSidebarOpen ? "w-64" : "w-0 overflow-hidden")}>
+                <div className="flex flex-col h-full">
+                    <div className="p-4 flex justify-between items-center border-b">
+                        <h2 className="text-lg font-semibold">History</h2>
+                        <Button variant="ghost" size="icon" onClick={() => setIsSidebarOpen(false)}>
+                            <PanelLeft className="h-5 w-5"/>
+                        </Button>
+                    </div>
+                     <div className="p-2">
+                        <Button variant="outline" className="w-full" onClick={handleNewChat}>
+                            <Plus className="mr-2 h-4 w-4"/>
+                            New Chat
+                        </Button>
+                    </div>
+                    <ScrollArea className="flex-1">
+                        <div className="p-2 space-y-1">
+                            {isLoadingLogs ? (
+                                <p className="text-sm text-muted-foreground p-2">Loading history...</p>
+                            ) : (
+                                conversations.map(convo => (
+                                    <Button
+                                        key={convo.id}
+                                        variant={convo.id === conversationId ? "secondary" : "ghost"}
+                                        className="w-full justify-start h-auto py-2 px-3 text-left"
+                                        onClick={() => loadConversation(convo.id)}
+                                    >
+                                        <p className="text-sm truncate">{convo.prompt || "Chat"}</p>
+                                    </Button>
+                                ))
+                            )}
                         </div>
-                        <div className="flex-1">
-                            <CardTitle className="text-2xl font-headline">{tool.name}</CardTitle>
-                                <div className="flex flex-wrap items-center gap-2 mt-2">
-                                <TooltipProvider>
-                                {tool.operations_area.map(area => {
-                                    const OpIcon = getOperationIcon(area);
-                                    return (
-                                    <Tooltip key={area}>
-                                        <TooltipTrigger>
-                                            <Badge variant="outline" className="flex items-center gap-1.5 capitalize">
-                                                <OpIcon className="h-3.5 w-3.5" />
-                                                <span>{area}</span>
-                                            </Badge>
-                                        </TooltipTrigger>
-                                        <TooltipContent>
-                                            <p className="capitalize">{area}</p>
-                                        </TooltipContent>
-                                    </Tooltip>
-                                    );
-                                })}
-                                </TooltipProvider>
-                            </div>
-                        </div>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                        <p className="text-muted-foreground">{tool.longDescription}</p>
-                        <div className="mt-4 pt-4 border-t">
-                            <div className="flex items-center justify-between text-lg font-semibold">
-                                <span>User Earns</span>
-                                <div className="flex items-center gap-2">
-                                    <Coins className="h-5 w-5 text-amber-500" />
-                                    <span>{tool.coin_cost} Coins</span>
-                                </div>
-                            </div>
-                        </div>
-                    </CardContent>
-                </Card>
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Configuration</CardTitle>
-                        <CardDescription>Set the context for your chat session.</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                        <div className="space-y-2">
-                            <Label htmlFor="op-area">Operational Area</Label>
-                            <Select onValueChange={(value: OperationsArea) => setSelectedArea(value)} value={selectedArea}>
-                                <SelectTrigger id="op-area">
-                                    <SelectValue placeholder="Select an area..." />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {userProfile.operations_area.map(area => (
-                                        <SelectItem key={area} value={area} className="capitalize">{area}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </div>
-                         <div className="space-y-2">
-                            <Label htmlFor="gpt-model">ChatGPT Model</Label>
-                            <Select onValueChange={setSelectedModel} value={selectedModel}>
-                                <SelectTrigger id="gpt-model">
-                                    <SelectValue placeholder="Select a model..." />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {gptModels.map(model => (
-                                        <SelectItem key={model} value={model}>{model}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </div>
-                    </CardContent>
-                </Card>
+                    </ScrollArea>
+                </div>
             </div>
 
-            {/* Right Column: Chat Interface */}
-            <div className="lg:col-span-2 space-y-6">
-                <Card>
+            {/* Main Chat Area */}
+            <div className="flex-1 flex flex-col">
+                {!isSidebarOpen && (
+                    <Button variant="ghost" size="icon" onClick={() => setIsSidebarOpen(true)} className="absolute top-20 left-4 z-10">
+                        <PanelLeft className="h-5 w-5"/>
+                    </Button>
+                )}
+                <Card className="flex-1 flex flex-col">
                     <CardHeader>
                         <div className="flex justify-between items-center">
                             <div className='space-y-1'>
                                 <CardTitle className="font-headline text-2xl flex items-center gap-2">
-                                    <Sparkles className="h-6 w-6 text-primary" />
-                                    Chat Agent
+                                    {Icon ? <Icon className="h-6 w-6 text-primary" /> : null}
+                                    {tool.name}
                                 </CardTitle>
                                 <CardDescription>
-                                    Ask questions and get responses from ChatGPT.
+                                    Ask questions and get responses from ChatGPT. Your interactions are logged.
                                 </CardDescription>
                             </div>
-                            <div className="flex items-center gap-2">
-                                <Button variant="outline" size="sm" disabled>
-                                    <Mail className="mr-2 h-4 w-4" />
-                                    Email Conversation
-                                </Button>
-                                <Button variant="outline" size="sm" disabled>
-                                    <FileText className="mr-2 h-4 w-4" />
-                                    Email Summary
-                                </Button>
+                            <div className="flex items-center gap-4">
+                                <div className="space-y-1">
+                                    <Label htmlFor="op-area" className="text-xs">Operational Area</Label>
+                                    <Select onValueChange={(value: OperationsArea) => setSelectedArea(value)} value={selectedArea}>
+                                        <SelectTrigger id="op-area" className="h-8 w-[150px]"><SelectValue /></SelectTrigger>
+                                        <SelectContent>
+                                            {userProfile.operations_area.map(area => (
+                                                <SelectItem key={area} value={area} className="capitalize">{area}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                                 <div className="space-y-1">
+                                    <Label htmlFor="gpt-model" className="text-xs">Model</Label>
+                                    <Select onValueChange={setSelectedModel} value={selectedModel}>
+                                        <SelectTrigger id="gpt-model" className="h-8 w-[150px]"><SelectValue /></SelectTrigger>
+                                        <SelectContent>
+                                            {gptModels.map(model => (
+                                                <SelectItem key={model} value={model}>{model}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                                <div className="flex items-center gap-2 bg-secondary text-secondary-foreground rounded-full px-3 py-1 text-sm font-medium">
+                                    <Coins className="h-4 w-4 text-amber-500" />
+                                    <span>{tool.coin_cost} / query</span>
+                                </div>
                             </div>
                         </div>
                     </CardHeader>
-                    <CardContent>
-                        <div className={cn("border rounded-lg overflow-hidden")}>
-                            <ScrollArea className="h-96 w-full p-4">
+                    <CardContent className="flex-1 flex flex-col overflow-hidden">
+                        <div className="border rounded-lg overflow-hidden flex-1 flex flex-col">
+                            <ScrollArea className="flex-1 p-4">
                                 <div className="space-y-6">
                                     {chatHistory.length === 0 && (
                                         <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground p-8">
                                             <Bot className="h-12 w-12 mb-4" />
                                             <h3 className="text-lg font-semibold text-foreground">Chat with ChatGPT</h3>
-                                            <p>Your conversation will be logged for observability. Ask a question to get started.</p>
+                                            <p>Your conversation will be logged for observability. Ask a question or upload an image to get started.</p>
                                         </div>
                                     )}
                                     {chatHistory.map((message, index) => (
                                         <div key={index} className={cn("flex items-start gap-3", message.sender === 'user' ? 'justify-end' : '')}>
                                             {message.sender === 'bot' && (
-                                                <Avatar className="h-8 w-8 bg-primary text-primary-foreground">
-                                                    <AvatarFallback><Bot className="h-5 w-5"/></AvatarFallback>
-                                                </Avatar>
+                                                <Avatar className="h-8 w-8 bg-primary text-primary-foreground"><AvatarFallback><Bot className="h-5 w-5"/></AvatarFallback></Avatar>
                                             )}
-                                            <div className={cn(
-                                                "max-w-md rounded-xl px-4 py-3 text-sm",
-                                                message.sender === 'user' ? 'bg-primary text-primary-foreground rounded-br-none' : 'bg-secondary rounded-bl-none'
-                                            )}>
+                                            <div className={cn("max-w-xl rounded-xl px-4 py-3 text-sm", message.sender === 'user' ? 'bg-primary text-primary-foreground rounded-br-none' : 'bg-secondary rounded-bl-none')}>
+                                                {message.imageUri && (
+                                                    <Image src={message.imageUri} alt="User upload" width={200} height={200} className="rounded-md mb-2" />
+                                                )}
                                                 <p className="whitespace-pre-wrap">{message.text}</p>
                                             </div>
                                             {message.sender === 'user' && (
-                                                <Avatar className="h-8 w-8">
-                                                    <AvatarImage src={userProfile.photoURL || undefined} />
-                                                    <AvatarFallback>{getInitials(userProfile.displayName)}</AvatarFallback>
-                                                </Avatar>
+                                                <Avatar className="h-8 w-8"><AvatarImage src={userProfile.photoURL || undefined} /><AvatarFallback>{getInitials(userProfile.displayName)}</AvatarFallback></Avatar>
                                             )}
                                         </div>
                                     ))}
                                     {isLoading && (
                                         <div className="flex items-start gap-3">
-                                            <Avatar className="h-8 w-8 bg-primary text-primary-foreground">
-                                                <AvatarFallback><Bot className="h-5 w-5"/></AvatarFallback>
-                                            </Avatar>
-                                            <div className="bg-secondary rounded-xl px-4 py-3 rounded-bl-none flex items-center">
-                                                <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-                                            </div>
+                                            <Avatar className="h-8 w-8 bg-primary text-primary-foreground"><AvatarFallback><Bot className="h-5 w-5"/></AvatarFallback></Avatar>
+                                            <div className="bg-secondary rounded-xl px-4 py-3 rounded-bl-none flex items-center"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
                                         </div>
                                     )}
                                 </div>
                             </ScrollArea>
                             <div className="p-4 border-t bg-background">
-                                <form onSubmit={handleSendMessage} className="flex items-center gap-2">
-                                    <Input 
-                                        placeholder="Ask a question..."
-                                        value={currentMessage}
-                                        onChange={(e) => setCurrentMessage(e.target.value)}
-                                        disabled={isLoading}
-                                    />
-                                    <Button type="submit" disabled={isLoading || !currentMessage.trim()}>
-                                        {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                                        <span className="sr-only">Send</span>
-                                    </Button>
+                                <form onSubmit={handleSendMessage} className="relative">
+                                    {imagePreview && (
+                                        <div className="absolute bottom-full left-0 mb-2 p-2 bg-secondary border rounded-lg">
+                                            <Image src={imagePreview} alt="Preview" width={80} height={80} className="rounded-md"/>
+                                            <Button variant="ghost" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full bg-destructive text-destructive-foreground" onClick={() => { setImageFile(null); setImagePreview(null); }}>
+                                                <X className="h-4 w-4" />
+                                            </Button>
+                                        </div>
+                                    )}
+                                    <div className="flex items-center gap-2">
+                                        <Button asChild variant="ghost" size="icon" className="shrink-0">
+                                            <label htmlFor="image-upload" className="cursor-pointer">
+                                                <ImageIcon className="h-5 w-5 text-muted-foreground" />
+                                            </label>
+                                        </Button>
+                                        <Input id="image-upload" type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
+                                        <Input placeholder="Ask a question or describe the image..." value={currentMessage} onChange={(e) => setCurrentMessage(e.target.value)} disabled={isLoading} />
+                                        <Button type="submit" disabled={isLoading || (!currentMessage.trim() && !imageFile)}>
+                                            {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                                            <span className="sr-only">Send</span>
+                                        </Button>
+                                    </div>
                                 </form>
                             </div>
                         </div>
@@ -286,5 +347,3 @@ export function ChatWithGptInterface({ tool, userProfile }: ToolInterfaceProps) 
         </div>
     );
 }
-
-    

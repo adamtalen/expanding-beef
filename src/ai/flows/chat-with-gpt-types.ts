@@ -13,6 +13,7 @@ export const ChatWithGptInputSchema = z.object({
   userId: z.string().describe("The user's unique ID."),
   userEmail: z.string().email().describe("The user's email address."),
   prompt: z.string().describe('The user prompt to send to the model.'),
+  imageUri: z.string().optional().describe("An image file encoded as a data URI. Expected format: 'data:<mimetype>;base64,<encoded_data>'."),
   model: z.string().optional().default('gpt-4o').describe('The OpenAI model to use.'),
   operations_area: z.string().describe('The operational area for context.'),
   conversationId: z.string().optional().describe('The existing conversation ID to continue a thread.'),
