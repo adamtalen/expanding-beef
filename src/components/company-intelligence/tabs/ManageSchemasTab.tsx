@@ -3,7 +3,7 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import { useCollection, useFirestore, useMemoFirebase, useDoc } from '@/firebase';
-import { collection, doc, setDoc, query, where } from 'firebase/firestore';
+import { collection, doc, setDoc, query, where, deleteDoc } from 'firebase/firestore';
 import type { UserProfile, OperationsArea, MetadataSchema, GuardrailSettings, CompanyIntelligenceStore } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useToast } from '@/hooks/use-toast';
@@ -19,6 +19,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Separator } from '@/components/ui/separator';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { PlusCircle, Trash2, Loader2, Save, Info, Server } from 'lucide-react';
 import { ALL_OPERATIONS_AREAS } from '@/lib/types';
 
@@ -254,6 +255,47 @@ export default function ManageSchemasTab({ userProfile }: TabProps) {
         setIsSaving(false);
     }
   };
+  
+    const handleDeleteSchema = async () => {
+        if (!firestore || !selectedSchemaId || !schema) {
+            toast({ variant: 'destructive', title: 'Error', description: 'No schema selected.' });
+            return;
+        }
+
+        // Check if schema is in use
+        const filestoresUsingSchemaQuery = query(collection(firestore, 'company_intelligence'), where('schemaId', '==', selectedSchemaId));
+        const filestoresUsingSchema = (await runTransaction(firestore, async transaction => {
+            const snapshot = await transaction.get(filestoresUsingSchemaQuery);
+            return snapshot.docs.length;
+        }));
+        
+        if (filestoresUsingSchema > 0) {
+            toast({
+                variant: 'destructive',
+                title: 'Cannot Delete Schema',
+                description: `This schema is currently being used by ${filestoresUsingSchema} filestore(s). You must reassign them before deleting this schema.`,
+                duration: 7000,
+            });
+            return;
+        }
+
+        if (!window.confirm(`Are you sure you want to permanently delete the "${schema.name}" schema? This action cannot be undone.`)) {
+            return;
+        }
+
+        setIsSaving(true);
+        try {
+            await deleteDoc(doc(firestore, 'metadata_schemas', selectedSchemaId));
+            toast({ title: 'Schema Deleted', description: `The "${schema.name}" schema has been deleted.` });
+            setSelectedSchemaId('');
+            setSelectedFilestoreId('');
+        } catch (error: any) {
+            toast({ variant: 'destructive', title: 'Error Deleting Schema', description: error.message });
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
 
   if (view === 'create') {
       return <CreateNewSchema userProfile={userProfile} onSchemaCreated={(newId) => {
@@ -268,7 +310,8 @@ export default function ManageSchemasTab({ userProfile }: TabProps) {
         <div className="lg:col-span-1 space-y-6">
             <Card>
                 <CardHeader>
-                    <CardTitle>1. Find a Schema</CardTitle>
+                    <CardTitle>1. Select a Schema</CardTitle>
+                     <CardDescription>Choose an existing schema to edit, or create a new one.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                     <div className="space-y-2">
@@ -279,7 +322,7 @@ export default function ManageSchemasTab({ userProfile }: TabProps) {
                     </div>
                     <Separator/>
                     <div className="space-y-2">
-                        <Label>Or edit by finding a filestore:</Label>
+                        <Label>Edit a schema</Label>
                         <Select onValueChange={(value: OperationsArea) => setSelectedArea(value)} value={selectedArea}>
                             <SelectTrigger><SelectValue placeholder="Select an Operational Area..." /></SelectTrigger>
                             <SelectContent>{userProfile.operations_area.map(area => (<SelectItem key={area} value={area} className="capitalize">{area}</SelectItem>))}</SelectContent>
@@ -348,15 +391,20 @@ export default function ManageSchemasTab({ userProfile }: TabProps) {
                     </fieldset>
                 </CardContent>
             </Card>
-            <div className="flex justify-end">
+            {schema && (
+            <div className="flex justify-between items-center">
+                 <Button variant="destructive" size="lg" disabled={!selectedSchemaId || isSaving || isLoadingSchema} onClick={handleDeleteSchema}>
+                    {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
+                    Delete Schema
+                </Button>
                 <Button size="lg" disabled={!selectedSchemaId || isSaving || isLoadingSchema} onClick={handleSaveChanges}>
                     {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                     {isSaving ? 'Saving Changes...' : 'Save Schema Changes'}
                 </Button>
             </div>
+            )}
         </div>
     </div>
   );
 }
 
-    
