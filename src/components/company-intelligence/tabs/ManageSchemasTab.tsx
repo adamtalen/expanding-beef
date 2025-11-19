@@ -3,7 +3,7 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import { useCollection, useFirestore, useMemoFirebase, useDoc } from '@/firebase';
-import { collection, doc, setDoc, query, where, deleteDoc, runTransaction, updateDoc } from 'firebase/firestore';
+import { collection, doc, setDoc, query, where, deleteDoc, runTransaction, updateDoc, getDocs } from 'firebase/firestore';
 import type { UserProfile, OperationsArea, MetadataSchema, GuardrailSettings, CompanyIntelligenceStore } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useToast } from '@/hooks/use-toast';
@@ -311,19 +311,19 @@ export default function ManageSchemasTab({ userProfile }: TabProps) {
         const filestoresUsingSchemaQuery = query(collection(firestore, 'company_intelligence'), where('schemaId', '==', selectedSchemaId));
         
         try {
-             const querySnapshot = await runTransaction(firestore, async transaction => {
-                const filestoreDocs = await transaction.get(filestoresUsingSchemaQuery);
-                return filestoreDocs;
-            });
-            
-            if (querySnapshot.docs.length > 1) {
-                toast({
-                    variant: 'destructive',
-                    title: 'Cannot Delete Schema',
-                    description: `This schema is used by ${querySnapshot.docs.length} filestores. You must reassign them before deleting.`,
-                    duration: 7000,
-                });
-                return;
+            const querySnapshot = await getDocs(filestoresUsingSchemaQuery);
+
+            if (querySnapshot.docs.length > 0 && !(querySnapshot.docs.length === 1 && querySnapshot.docs[0].id === selectedFilestoreId)) {
+                const otherFilestores = querySnapshot.docs.filter(doc => doc.id !== selectedFilestoreId);
+                if (otherFilestores.length > 0) {
+                  toast({
+                      variant: 'destructive',
+                      title: 'Cannot Delete Schema',
+                      description: `This schema is also used by ${otherFilestores.length} other filestore(s). You must reassign them before deleting.`,
+                      duration: 7000,
+                  });
+                  return;
+                }
             }
 
             if (!window.confirm(`Are you sure you want to permanently delete the "${schema.name}" schema? This action cannot be undone.`)) {
@@ -335,9 +335,10 @@ export default function ManageSchemasTab({ userProfile }: TabProps) {
              await runTransaction(firestore, async (transaction) => {
                 const schemaRef = doc(firestore, 'metadata_schemas', selectedSchemaId);
                 transaction.delete(schemaRef);
-                if (selectedFilestoreId) {
+                // Also disassociate from the currently selected filestore if it's the one using it
+                if (selectedFilestoreId && selectedFilestore?.schemaId === selectedSchemaId) {
                     const filestoreRef = doc(firestore, 'company_intelligence', selectedFilestoreId);
-                    transaction.update(filestoreRef, { schemaId: '' });
+                    transaction.update(filestoreRef, { schemaId: "" });
                 }
             });
             
@@ -352,10 +353,20 @@ export default function ManageSchemasTab({ userProfile }: TabProps) {
 
 
   if (view === 'create') {
-      return <CreateNewSchema userProfile={userProfile} onSchemaCreated={(newId) => {
-          setSelectedSchemaId(newId);
-          setView('edit');
-      }} />;
+      return (
+        <div>
+            <Button onClick={() => setView('edit')} variant="outline" className="mb-4">
+                &larr; Back to Edit Schema
+            </Button>
+            <CreateNewSchema userProfile={userProfile} onSchemaCreated={(newId) => {
+                if (selectedFilestoreId && firestore) {
+                    updateDoc(doc(firestore, 'company_intelligence', selectedFilestoreId), { schemaId: newId });
+                    setSelectedSchemaId(newId);
+                }
+                setView('edit');
+            }} />
+        </div>
+      );
   }
 
   return (
@@ -404,22 +415,21 @@ export default function ManageSchemasTab({ userProfile }: TabProps) {
                 </CardHeader>
                 <CardContent className="space-y-6">
                     <fieldset disabled={!selectedFilestoreId || isSaving || isLoadingFilestores} className="disabled:opacity-50 space-y-6">
-                        {isLoadingFilestores && selectedArea && (
+                        {isLoadingFilestores && selectedArea ? (
                              <div className="flex justify-center items-center p-8"><Loader2 className="h-8 w-8 animate-spin"/></div>
-                        )}
-                        {!selectedFilestoreId && selectedArea ? (
+                        ) : !selectedFilestoreId && selectedArea ? (
                             <Alert>
                                 <Info className="h-4 w-4" />
                                 <AlertTitle>Select a Filestore</AlertTitle>
                                 <AlertDescription>Choose a filestore from the dropdown above to edit its schema.</AlertDescription>
                             </Alert>
-                        ) : selectedFilestoreId && (
+                        ) : selectedFilestoreId ? (
                         <>
                         <div>
                             <Label className="text-lg font-semibold">Metadata Fields</Label>
                              <p className="text-sm text-muted-foreground mb-2">Schema: <span className="font-bold">{schema?.name || 'Unassigned / New'}</span></p>
                             <div className="mt-4 space-y-2">
-                                {metadataFields.length === 0 ? <p className="text-sm text-muted-foreground text-center py-4 border-dashed border-2 rounded-lg">No metadata fields defined.</p> : (
+                                {isLoadingSchema ? <Skeleton className="h-20 w-full" /> : metadataFields.length === 0 ? <p className="text-sm text-muted-foreground text-center py-4 border-dashed border-2 rounded-lg">No metadata fields defined.</p> : (
                                     metadataFields.map((field, index) => (
                                         <div key={index}>
                                             {editingIndex === index ? (
@@ -431,9 +441,9 @@ export default function ManageSchemasTab({ userProfile }: TabProps) {
                                             ) : (
                                                 <div className="flex items-center justify-between bg-secondary p-2 rounded-md group">
                                                     <span className="font-mono text-sm">{field}</span>
-                                                    <div className="flex items-center">
-                                                        <Button variant="ghost" size="icon" type="button" className="opacity-0 group-hover:opacity-100" onClick={() => handleEditField(index)}><Edit className="h-4 w-4 text-blue-600" /></Button>
-                                                        <Button variant="ghost" size="icon" type="button" className="opacity-0 group-hover:opacity-100" onClick={() => handleRemoveField(index)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                                                    <div className="flex items-center opacity-0 group-hover:opacity-100 transition-opacity">
+                                                        <Button variant="ghost" size="icon" type="button" onClick={() => handleEditField(index)}><Edit className="h-4 w-4 text-blue-600" /></Button>
+                                                        <Button variant="ghost" size="icon" type="button" onClick={() => handleRemoveField(index)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                                                     </div>
                                                 </div>
                                             )}
@@ -460,7 +470,7 @@ export default function ManageSchemasTab({ userProfile }: TabProps) {
                             </div>
                         </div>
                         </>
-                        )}
+                        ) : null}
                     </fieldset>
                 </CardContent>
             </Card>
