@@ -1,20 +1,35 @@
 
-import { Wrench } from 'lucide-react';
+'use client';
+
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { useUser } from '@/firebase';
+import { Loader2 } from 'lucide-react';
 import { Logo } from '@/components/Logo';
 
-export default function MaintenancePage() {
+export default function HomePage() {
+  const { user, isLoading } = useUser();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!isLoading) {
+      if (user) {
+        router.push('/dashboard');
+      } else {
+        router.push('/login');
+      }
+    }
+  }, [user, isLoading, router]);
+
   return (
     <div className="flex flex-col min-h-screen items-center justify-center bg-background text-foreground text-center p-4">
-        <div className="mb-8">
-            <Logo />
+      <div className="space-y-4">
+        <Logo />
+        <div className="flex items-center justify-center text-muted-foreground pt-4">
+          <Loader2 className="h-6 w-6 animate-spin mr-2" />
+          <p>Loading your experience...</p>
         </div>
-        <div className="p-8 border rounded-lg bg-card max-w-lg">
-            <Wrench className="h-12 w-12 text-primary mx-auto mb-4" />
-            <h1 className="text-3xl font-headline font-bold mb-2">Site Under Maintenance</h1>
-            <p className="text-muted-foreground">
-                We are currently performing updates to improve your experience. The site will be back online shortly.
-            </p>
-        </div>
+      </div>
     </div>
   );
 }
