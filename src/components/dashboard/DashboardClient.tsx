@@ -23,7 +23,7 @@ export default function DashboardClient() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<ToolCategory | 'all' | 'Personal'>('all');
   const firestore = useFirestore();
-  const { user } = useUser();
+  const { user, isLoading: isUserLoading } = useUser();
 
   // Fetch marketplace tools
   const toolsCollectionRef = useMemoFirebase(() => {
@@ -39,7 +39,7 @@ export default function DashboardClient() {
   }, [firestore, user]);
   const { data: personalTools, isLoading: isLoadingPersonal } = useCollection<Tool>(personalToolsCollectionRef);
 
-  const isLoading = isLoadingMarketplace || isLoadingPersonal;
+  const isLoading = isUserLoading || isLoadingMarketplace || isLoadingPersonal;
 
   const categories = useMemo((): ('all' | ToolCategory | 'Personal')[] => {
     const hasPersonalTools = personalTools && personalTools.length > 0;
@@ -67,7 +67,7 @@ export default function DashboardClient() {
   
   const filteredTools = useMemo(() => {
     const term = searchTerm.toLowerCase();
-
+    
     // If "Personal" category is selected, only filter personal tools
     if (selectedCategory === 'Personal') {
         return personalTools?.filter(tool => 
@@ -77,13 +77,14 @@ export default function DashboardClient() {
     }
     
     // Otherwise, filter marketplace tools
-    return marketplaceTools?.filter((tool) => {
+    const toolsToFilter = marketplaceTools || [];
+    return toolsToFilter.filter((tool) => {
       const matchesSearch = tool.name.toLowerCase().includes(term) || 
                             tool.description.toLowerCase().includes(term);
       const matchesCategory = selectedCategory === 'all' || tool.category === selectedCategory;
       
       return matchesSearch && matchesCategory;
-    }) || [];
+    });
   }, [searchTerm, selectedCategory, marketplaceTools, personalTools]);
   
   const handleClearFilters = () => {
