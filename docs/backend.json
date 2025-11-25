@@ -549,3 +549,5 @@
     "reasoning": "The Firestore structure is designed to ensure authorization independence, clarity, and scalability. User data and associated entities (Subscriptions, Transactions, UsageLogs, ChatGPTUsageLogs, PersonalTools) are stored under the `/users/{userId}` path to establish clear ownership. AI Tools, Company Intelligence stores, and reusable Metadata Schemas are in separate root collections. This design avoids hierarchical `get()` calls in security rules, enabling atomic operations. Authorization is based on `request.auth.uid` and explicit role/ownership checks."
   }
 }
+
+    
