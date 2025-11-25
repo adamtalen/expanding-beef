@@ -52,24 +52,20 @@ export default function DashboardClient() {
   }, [marketplaceTools, personalTools]);
 
 
-  const categories = useMemo((): (ToolCategory | 'Personal')[] => {
-    if (!allTools) return [];
-    const uniqueCategories = new Set(allTools.map(tool => tool.category));
-    const sortedCategories = Array.from(uniqueCategories).sort();
+  const categories = useMemo((): ('all' | ToolCategory | 'Personal')[] => {
+    if (isLoading) return ['all'];
+    // Get all unique categories from the public marketplace tools
+    const uniqueMarketplaceCategories = new Set(marketplaceTools?.map(tool => tool.category) || []);
+    const sortedMarketplaceCategories = Array.from(uniqueMarketplaceCategories).sort() as ToolCategory[];
     
-    // Ensure 'Personal' is always present if the user has personal tools, and move it to the front
+    // If the user has personal tools, add 'Personal' to the front of the list
     if (personalTools && personalTools.length > 0) {
-        const personalIndex = sortedCategories.indexOf('Personal');
-        if (personalIndex > -1) {
-            sortedCategories.splice(personalIndex, 1);
-        }
-        return ['Personal', ...sortedCategories.filter(c => c !== 'Personal') as ToolCategory[]];
+        return ['all', 'Personal', ...sortedMarketplaceCategories];
     }
     
-    return sortedCategories.filter(c => c !== 'Personal') as ToolCategory[];
-  }, [allTools, personalTools]);
-
-  const allCategoriesForFilter: ('all' | ToolCategory | 'Personal')[] = ['all', ...categories];
+    // Otherwise, just show public categories
+    return ['all', ...sortedMarketplaceCategories];
+  }, [isLoading, marketplaceTools, personalTools]);
 
 
   const featuredTools = useMemo(() => {
@@ -118,7 +114,7 @@ export default function DashboardClient() {
                         <Skeleton className="h-8 w-20 rounded-full" />
                     </>
                 ) : (
-                    allCategoriesForFilter.map((category) => (
+                    categories.map((category) => (
                       <Button
                         key={category}
                         variant={selectedCategory === category ? 'default' : 'outline'}
@@ -210,5 +206,3 @@ export default function DashboardClient() {
     </>
   );
 }
-
-    
