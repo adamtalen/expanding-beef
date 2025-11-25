@@ -1,23 +1,31 @@
+'use client';
 
-export default function MaintenancePage() {
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { useUser } from '@/firebase/auth/use-user';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Logo } from '@/components/Logo';
+
+export default function HomePage() {
+  const { user, isLoading } = useUser();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!isLoading) {
+      if (user) {
+        router.replace('/dashboard');
+      } else {
+        router.replace('/login');
+      }
+    }
+  }, [user, isLoading, router]);
+
   return (
-    <div style={{
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'center',
-      height: '100vh',
-      fontFamily: 'sans-serif',
-      backgroundColor: '#f8f9fa',
-      color: '#343a40',
-      textAlign: 'center',
-      padding: '20px'
-    }}>
-      <h1 style={{ fontSize: '2.5rem', marginBottom: '1rem' }}>Site Offline for Maintenance</h1>
-      <p style={{ fontSize: '1.2rem', maxWidth: '600px' }}>
-        This application is temporarily unavailable while we perform updates.
-        Please check back later.
-      </p>
+    <div className="flex flex-col min-h-screen items-center justify-center bg-background text-foreground">
+        <div className="flex items-center gap-4 text-2xl font-headline mb-8">
+            <Logo />
+        </div>
+        <Skeleton className="h-6 w-64" />
     </div>
   );
 }
