@@ -541,7 +541,8 @@ export default function SeedDatabasePage() {
 
         const promises = personalToolsToSeed.map((toolData) => {
             const toolId = toolData.name.toLowerCase().replace(/\s+/g, '-');
-            const docRef = doc(firestore, `users/${toolData.userId}/personal_tools`, toolId);
+            // CORRECTED PATH: Use `collection` and `doc` to build the subcollection reference
+            const personalToolRef = doc(collection(firestore, 'users', toolData.userId, 'personal_tools'), toolId);
             
             // eslint-disable-next-line @typescript-eslint/no-unused-vars
             const { userId, ...restOfToolData } = toolData;
@@ -553,9 +554,9 @@ export default function SeedDatabasePage() {
                 category: 'Personal'
             };
 
-            return setDoc(docRef, newTool, { merge: true }).catch(serverError => {
+            return setDoc(personalToolRef, newTool, { merge: true }).catch(serverError => {
                  const permissionError = new FirestorePermissionError({
-                    path: docRef.path,
+                    path: personalToolRef.path,
                     operation: 'create',
                     requestResourceData: newTool,
                 });
