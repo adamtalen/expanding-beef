@@ -30,7 +30,7 @@ const MOCK_API_USAGE_DATA = [
   { name: 'Apify', executions: 70 },
   { name: 'SalesForce', executions: 55 },
   { name: 'Google Studio', executions: 40 },
-  { name: 'Microsoft Teams', executions: 30 },
+  { name: 'MS Teams', executions: 30 },
   { name: 'Slack', executions: 25 },
   { name: 'Airtable', executions: 20 },
   { name: 'ElevenLabs', executions: 15 },
