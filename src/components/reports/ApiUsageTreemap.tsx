@@ -19,29 +19,29 @@ const CustomTooltip = ({ active, payload }: any) => {
   return null;
 };
 
-// Hardcoded demo data as requested
+// Hardcoded demo data with emphasis on business app integrations
 const MOCK_API_USAGE_DATA = [
-  { name: 'OpenAI', executions: 420 },
-  { name: 'Google Gemini', executions: 310 },
-  { name: 'Anthropic - Claude', executions: 180 },
-  { name: 'Google Workplace', executions: 150 },
-  { name: 'LinkedIn', executions: 120 },
+  { name: 'Google Workplace', executions: 450 },
+  { name: 'SalesForce', executions: 420 },
+  { name: 'LinkedIn', executions: 380 },
+  { name: 'OpenAI', executions: 280 },
+  { name: 'Google Gemini', executions: 250 },
+  { name: 'Anthropic - Claude', executions: 150 },
+  { name: 'Apify', executions: 110 },
   { name: 'OCR', executions: 95 },
-  { name: 'Apify', executions: 70 },
-  { name: 'SalesForce', executions: 55 },
-  { name: 'Google Studio', executions: 40 },
-  { name: 'MS Teams', executions: 35 },
-  { name: 'Slack', executions: 25 },
-  { name: 'Airtable', executions: 20 },
-  { name: 'ElevenLabs', executions: 15 },
-  { name: 'Tavily', executions: 12 },
-  { name: 'Meta', executions: 9 },
+  { name: 'MS Teams', executions: 85 },
+  { name: 'Slack', executions: 70 },
+  { name: 'Airtable', executions: 60 },
+  { name: 'Google Studio', executions: 50 },
+  { name: 'Tavily', executions: 40 },
+  { name: 'ElevenLabs', executions: 30 },
+  { name: 'Meta', executions: 25 },
 ];
 
 const COLORS = [
-  '#8884d8', '#82ca9d', '#ffc658', '#ff8042', '#0088fe', '#00c49f',
-  '#ffbb28', '#ff82a9', '#d0ed57', '#a4de6c', '#8dd1e1', '#83a6ed',
-  '#f4a261', '#e76f51', '#2a9d8f', '#264653', '#e9c46a'
+  '#2a9d8f', '#e9c46a', '#f4a261', '#e76f51', '#8884d8', '#82ca9d', 
+  '#ffc658', '#ff8042', '#0088fe', '#00c49f', '#ffbb28', '#d0ed57',
+  '#8dd1e1', '#83a6ed', '#a4de6c'
 ];
 
 // Custom content renderer for the treemap cells
@@ -75,7 +75,7 @@ const CustomizedContent = (props: any) => {
 };
 
 
-export default function ApiUsageTreemap() {
+export default function ApiUsageTreemap({ timeRange }: { timeRange: string }) {
 
   return (
     <Card>
@@ -99,4 +99,3 @@ export default function ApiUsageTreemap() {
     </Card>
   );
 }
-
