@@ -309,14 +309,46 @@ const usersToSeed: Omit<UserProfile, 'created_at' | 'updated_at'>[] = [
     }
 ];
 
-const transactionsToSeed: (Omit<Transaction, 'tool_run_id' | 'created_at' | 'updated_at' | 'tool_id'> & { tool_name: string })[] = [
-  { user_id: 'user-tony-danza', tool_name: 'AI Content Generator', input_data: 'A blog post about Italian food', output_data: 'Mock output for Italian food blog post.', coins_earned: 3 },
-  { user_id: 'user-tony-danza', tool_name: 'Text Summarizer', input_data: 'A long article about acting.', output_data: 'Mock summary about acting.', coins_earned: 2},
-  { user_id: 'user-kurt-cobain', tool_name: 'Vision API', input_data: 'image_url_of_guitar.jpg', output_data: '{ "labels": ["guitar", "music"] }', coins_earned: 5 },
-  { user_id: 'user-audrey-hepburn', tool_name: 'Code Assistant', input_data: 'print("hello world")', output_data: 'print("Hello, World!")', coins_earned: 4 },
-  { user_id: 'user-audrey-hepburn', tool_name: 'AI Content Generator', input_data: 'A script for a classic film', output_data: 'Mock script output.', coins_earned: 3 },
-  { user_id: 'A8MS9C31wPV7ZONh7ilqdvCL5cb2', tool_name: 'Company Intelligence', input_data: '{ "prompt": "What were the sales in Q4?", "datastore": "all" }', output_data: '{ "response": "Sales in Q4 were $1.2M." }', coins_earned: 1 },
-];
+const generateTransactions = (tools: (Omit<Tool, 'id'> & { id: string })[]): (Omit<Transaction, 'tool_run_id' | 'created_at' | 'updated_at' | 'tool_id'> & { tool_name: string, date: Date })[] => {
+    const transactions: (Omit<Transaction, 'tool_run_id' | 'created_at' | 'updated_at' | 'tool_id'> & { tool_name: string, date: Date })[] = [];
+    const startDate = new Date('2025-05-01T00:00:00Z');
+    const now = new Date(); // Use current date for dynamic calculation
+    const userIds = usersToSeed.map(u => u.uid);
+
+    const monthlyGrowth = [
+        0.1, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5 // Approx 16 months
+    ];
+
+    let monthIndex = 0;
+    for (let d = new Date(startDate); d <= now; d.setMonth(d.getMonth() + 1)) {
+        const growthFactor = monthlyGrowth[monthIndex] || 1.5;
+        const numTransactions = Math.floor((Math.random() * 5 + 5) * growthFactor); // Base 5-10 transactions, scaled by growth
+
+        for (let i = 0; i < numTransactions; i++) {
+            const randomTool = tools[Math.floor(Math.random() * tools.length)];
+            const randomUser = userIds[Math.floor(Math.random() * userIds.length)];
+
+            const dayInMonth = Math.floor(Math.random() * 28) + 1;
+            const transactionDate = new Date(d.getFullYear(), d.getMonth(), dayInMonth);
+
+            if (transactionDate > now) continue;
+
+            transactions.push({
+                user_id: randomUser,
+                tool_name: randomTool.name,
+                input_data: `Mock input for ${randomTool.name}`,
+                output_data: `Mock output for ${randomTool.name}`,
+                coins_earned: randomTool.coin_cost,
+                date: transactionDate,
+            });
+        }
+        monthIndex++;
+    }
+
+    return transactions;
+};
+
+
 
 const filestoreToSeed: Omit<CompanyIntelligenceStore, 'id' | 'created_at' | 'updated_at'> = {
     name: "Initial Test Filestore",
@@ -440,11 +472,11 @@ export default function SeedDatabasePage() {
             setIsTransactionLoading(false);
             return;
         }
-
+        
+        const transactionsToSeed = generateTransactions(toolsToSeedWithFeatures);
         const toolIdMap = new Map(toolsToSeedWithFeatures.map(t => [t.name, t.id]));
         const promises = transactionsToSeed.map((transData, index) => {
-            const now = new Date();
-            const transactionTime = new Date(now.getTime() - index * 1000 * 60 * 60).toISOString(); 
+            const transactionTime = transData.date.toISOString();
             const collectionRef = collection(firestore, `users/${transData.user_id}/transactions`);
             const docRef = doc(collectionRef);
             const toolId = toolIdMap.get(transData.tool_name);
@@ -454,7 +486,7 @@ export default function SeedDatabasePage() {
                 return Promise.resolve();
             }
 
-            const { tool_name, ...restOfTransData } = transData;
+            const { tool_name, date, ...restOfTransData } = transData;
             const transactionWithDetails: Transaction = {
                 ...restOfTransData,
                 tool_id: toolId,

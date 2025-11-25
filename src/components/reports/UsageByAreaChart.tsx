@@ -1,9 +1,11 @@
+
 'use client';
 
 import { useMemo } from 'react';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection, collectionGroup, query } from 'firebase/firestore';
 import type { Transaction, Tool } from '@/lib/types';
+import type { TimeRange } from '@/app/reports/page';
 
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis, ResponsiveContainer } from 'recharts';
 import {
@@ -14,7 +16,11 @@ import {
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 
-export default function UsageByAreaChart() {
+interface UsageByAreaChartProps {
+    timeRange: TimeRange;
+}
+
+export default function UsageByAreaChart({ timeRange }: UsageByAreaChartProps) {
   const firestore = useFirestore();
 
   const transactionsQuery = useMemoFirebase(() => {
@@ -41,11 +47,27 @@ export default function UsageByAreaChart() {
   const chartData = useMemo(() => {
     if (!transactions || !marketplaceTools) return [];
 
+    const now = new Date();
+    const getTimeLimit = (range: TimeRange): Date => {
+        const limit = new Date(now);
+        switch (range) {
+            case 'day': limit.setDate(now.getDate() - 1); break;
+            case 'week': limit.setDate(now.getDate() - 7); break;
+            case 'month': limit.setMonth(now.getMonth() - 1); break;
+            case 'year': limit.setFullYear(now.getFullYear() - 1); break;
+            case 'all': return new Date('2025-05-01T00:00:00Z'); // All time start date
+        }
+        return limit;
+    };
+    const timeLimit = getTimeLimit(timeRange);
+
+    const filteredTransactions = transactions.filter(t => new Date(t.created_at) >= timeLimit);
+
     const allTools = [...(marketplaceTools || []), ...(personalTools || [])];
     const toolMap = new Map(allTools.map(tool => [tool.id, tool]));
     const areaCounts: { [key: string]: number } = {};
 
-    transactions.forEach(transaction => {
+    filteredTransactions.forEach(transaction => {
       const tool = toolMap.get(transaction.tool_id);
       if (tool) {
         tool.operations_area.forEach(area => {
@@ -59,7 +81,7 @@ export default function UsageByAreaChart() {
       executions: count,
     })).sort((a, b) => b.executions - a.executions);
 
-  }, [transactions, marketplaceTools, personalTools]);
+  }, [transactions, marketplaceTools, personalTools, timeRange]);
   
   const chartConfig = {
       executions: {
@@ -113,3 +135,5 @@ export default function UsageByAreaChart() {
     </Card>
   );
 }
+
+    
