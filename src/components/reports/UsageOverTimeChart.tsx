@@ -6,7 +6,7 @@ import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collectionGroup, query } from 'firebase/firestore';
 import type { Transaction } from '@/lib/types';
 
-import { Line, LineChart, CartesianGrid, XAxis, YAxis, ResponsiveContainer } from 'recharts';
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis, ResponsiveContainer } from 'recharts';
 import {
   ChartContainer,
   ChartTooltip,
@@ -86,7 +86,7 @@ export default function UsageOverTimeChart() {
       <CardContent>
         <ChartContainer config={chartConfig} className="h-80 w-full">
             <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={chartData} margin={{ top: 20, right: 40, bottom: 20, left: 10 }}>
+                <BarChart data={chartData} margin={{ top: 20, right: 40, bottom: 20, left: 10 }}>
                     <CartesianGrid vertical={false} />
                     <XAxis 
                         dataKey="name"
@@ -103,19 +103,12 @@ export default function UsageOverTimeChart() {
                         cursor={true}
                         content={<ChartTooltipContent indicator="dot" />}
                     />
-                    <Line
+                    <Bar
                         dataKey="executions"
-                        type="monotone"
-                        stroke="var(--color-executions)"
-                        strokeWidth={2}
-                        dot={{
-                            fill: "var(--color-executions)",
-                        }}
-                        activeDot={{
-                            r: 6,
-                        }}
+                        fill="var(--color-executions)"
+                        radius={4}
                     />
-                </LineChart>
+                </BarChart>
             </ResponsiveContainer>
         </ChartContainer>
       </CardContent>
