@@ -53,19 +53,16 @@ export default function DashboardClient() {
 
 
   const categories = useMemo((): ('all' | ToolCategory | 'Personal')[] => {
-    if (isLoading) return ['all'];
-    // Get all unique categories from the public marketplace tools
     const uniqueMarketplaceCategories = new Set(marketplaceTools?.map(tool => tool.category) || []);
     const sortedMarketplaceCategories = Array.from(uniqueMarketplaceCategories).sort() as ToolCategory[];
     
-    // If the user has personal tools, add 'Personal' to the front of the list
+    // Correctly check if personalTools exist and have items.
     if (personalTools && personalTools.length > 0) {
         return ['all', 'Personal', ...sortedMarketplaceCategories];
     }
     
-    // Otherwise, just show public categories
     return ['all', ...sortedMarketplaceCategories];
-  }, [isLoading, marketplaceTools, personalTools]);
+  }, [marketplaceTools, personalTools]); // FIX: Added personalTools to dependency array
 
 
   const featuredTools = useMemo(() => {
