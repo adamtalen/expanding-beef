@@ -17,6 +17,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Skeleton } from '@/components/ui/skeleton';
 
 const formatCategoryName = (category: string) => {
+    if (category === 'ChatGPT') return 'ChatGPT';
     return category.replace(/([A-Z])/g, ' $1').trim();
 };
 
@@ -33,21 +34,29 @@ export default function UsageByCategoryChart() {
     return query(collection(firestore, 'tools'));
   }, [firestore]);
 
+  const personalToolsQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'personal-tools'));
+  }, [firestore]);
+
   const { data: transactions, isLoading: isLoadingTransactions } = useCollection<Transaction>(transactionsQuery);
-  const { data: tools, isLoading: isLoadingTools } = useCollection<Tool>(toolsQuery);
+  const { data: marketplaceTools, isLoading: isLoadingTools } = useCollection<Tool>(toolsQuery);
+  const { data: personalTools, isLoading: isLoadingPersonalTools } = useCollection<Tool>(personalToolsQuery);
   
-  const isLoading = isLoadingTransactions || isLoadingTools;
+  const isLoading = isLoadingTransactions || isLoadingTools || isLoadingPersonalTools;
 
   const { chartData, chartConfig } = useMemo(() => {
-    if (!transactions || !tools) return { chartData: [], chartConfig: {} };
+    if (!transactions || !marketplaceTools) return { chartData: [], chartConfig: {} };
 
-    const toolMap = new Map(tools.map(tool => [tool.id, tool]));
-    const categoryCounts: { [key in ToolCategory]?: number } = {};
+    const allTools = [...(marketplaceTools || []), ...(personalTools || [])];
+    const toolMap = new Map(allTools.map(tool => [tool.id, tool]));
+    const categoryCounts: { [key in ToolCategory | 'Personal']?: number } = {};
 
     transactions.forEach(transaction => {
       const tool = toolMap.get(transaction.tool_id);
       if (tool) {
-        categoryCounts[tool.category] = (categoryCounts[tool.category] || 0) + 1;
+        const category = tool.category || 'Personal';
+        categoryCounts[category] = (categoryCounts[category] || 0) + 1;
       }
     });
     
@@ -76,10 +85,10 @@ export default function UsageByCategoryChart() {
 
     return { chartData: finalChartData, chartConfig: config };
 
-  }, [transactions, tools]);
+  }, [transactions, marketplaceTools, personalTools]);
 
   if (isLoading) {
-    return <Skeleton className="h-96 w-full" />;
+    return <Skeleton className="h-[450px] w-full" />;
   }
 
   return (

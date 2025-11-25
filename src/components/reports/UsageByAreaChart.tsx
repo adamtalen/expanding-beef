@@ -10,8 +10,6 @@ import {
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
-  ChartLegend,
-  ChartLegendContent,
 } from '@/components/ui/chart';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -29,15 +27,22 @@ export default function UsageByAreaChart() {
     return query(collection(firestore, 'tools'));
   }, [firestore]);
 
+  const personalToolsQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'personal-tools'));
+  }, [firestore]);
+
   const { data: transactions, isLoading: isLoadingTransactions } = useCollection<Transaction>(transactionsQuery);
-  const { data: tools, isLoading: isLoadingTools } = useCollection<Tool>(toolsQuery);
+  const { data: marketplaceTools, isLoading: isLoadingTools } = useCollection<Tool>(toolsQuery);
+  const { data: personalTools, isLoading: isLoadingPersonalTools } = useCollection<Tool>(personalToolsQuery);
   
-  const isLoading = isLoadingTransactions || isLoadingTools;
+  const isLoading = isLoadingTransactions || isLoadingTools || isLoadingPersonalTools;
 
   const chartData = useMemo(() => {
-    if (!transactions || !tools) return [];
+    if (!transactions || !marketplaceTools) return [];
 
-    const toolMap = new Map(tools.map(tool => [tool.id, tool]));
+    const allTools = [...(marketplaceTools || []), ...(personalTools || [])];
+    const toolMap = new Map(allTools.map(tool => [tool.id, tool]));
     const areaCounts: { [key: string]: number } = {};
 
     transactions.forEach(transaction => {
@@ -50,11 +55,11 @@ export default function UsageByAreaChart() {
     });
 
     return Object.entries(areaCounts).map(([area, count]) => ({
-      name: area.charAt(0).toUpperCase() + area.slice(1).replace(/ /g, '\n'), // Capitalize and add newline for long names
+      name: area,
       executions: count,
     })).sort((a, b) => b.executions - a.executions);
 
-  }, [transactions, tools]);
+  }, [transactions, marketplaceTools, personalTools]);
   
   const chartConfig = {
       executions: {
@@ -63,8 +68,16 @@ export default function UsageByAreaChart() {
       },
   };
 
+  const formatLabel = (value: string) => {
+    if (value === 'human resources') {
+      return 'Human\nResources';
+    }
+    return value.charAt(0).toUpperCase() + value.slice(1);
+  };
+
+
   if (isLoading) {
-    return <Skeleton className="h-96 w-full" />;
+    return <Skeleton className="h-[450px] w-full" />;
   }
 
   return (
@@ -76,14 +89,16 @@ export default function UsageByAreaChart() {
       <CardContent>
         <ChartContainer config={chartConfig} className="h-80 w-full">
             <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chartData} margin={{ top: 20, right: 20, bottom: 5, left: 0 }}>
+                <BarChart data={chartData} margin={{ top: 20, right: 20, bottom: 20, left: 0 }}>
                     <CartesianGrid vertical={false} />
                     <XAxis 
                         dataKey="name"
                         tickLine={false}
                         tickMargin={10}
                         axisLine={false}
-                        tickFormatter={(value) => value.replace('\n', ' ')}
+                        interval={0}
+                        tickFormatter={formatLabel}
+                        style={{ textTransform: 'capitalize' }}
                     />
                     <YAxis />
                     <ChartTooltip
