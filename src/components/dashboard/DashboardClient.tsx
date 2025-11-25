@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import { Input } from '@/components/ui/input';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { collection } from 'firebase/firestore';
 import type { Tool, ToolCategory } from '@/lib/types';
 import { ToolCard } from './ToolCard';
@@ -12,55 +12,86 @@ import { Button } from '../ui/button';
 import { Separator } from '../ui/separator';
 
 // Helper function to format category names for display
-const formatCategoryName = (category: ToolCategory): string => {
+const formatCategoryName = (category: string): string => {
   if (!category) return '';
+  if (category === 'Personal') return 'Personal'; // Keep 'Personal' as is
   return category.replace(/([A-Z])/g, ' $1').trim();
 };
 
 export default function DashboardClient() {
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<ToolCategory | 'all'>('all');
+  const [selectedCategory, setSelectedCategory] = useState<ToolCategory | 'all' | 'Personal'>('all');
   const firestore = useFirestore();
+  const { user } = useUser();
 
+  // Fetch marketplace tools
   const toolsCollectionRef = useMemoFirebase(() => {
     if (!firestore) return null;
     return collection(firestore, 'tools');
   }, [firestore]);
+  const { data: marketplaceTools, isLoading: isLoadingMarketplace } = useCollection<Tool>(toolsCollectionRef);
 
-  const { data: tools, isLoading } = useCollection<Tool>(toolsCollectionRef);
+  // Fetch personal tools
+  const personalToolsCollectionRef = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return collection(firestore, `users/${user.uid}/personal_tools`);
+  }, [firestore, user]);
+  const { data: personalTools, isLoading: isLoadingPersonal } = useCollection<Tool>(personalToolsCollectionRef);
 
-  const categories = useMemo((): ToolCategory[] => {
-    if (!tools) return [];
-    // Create a Set of unique categories from the tools data
-    const uniqueCategories = new Set(tools.map(tool => tool.category));
-    return Array.from(uniqueCategories).sort(); // Sort categories alphabetically
-  }, [tools]);
+  const isLoading = isLoadingMarketplace || isLoadingPersonal;
 
-  const allCategories: ('all' | ToolCategory)[] = ['all', ...categories];
+  const allTools = useMemo(() => {
+    const tools = [...(marketplaceTools || [])];
+    if (personalTools) {
+        // Add a 'category' to personal tools for filtering purposes
+        const categorizedPersonalTools = personalTools.map(tool => ({ ...tool, category: 'Personal' as const }));
+        tools.push(...categorizedPersonalTools);
+    }
+    return tools;
+  }, [marketplaceTools, personalTools]);
+
+
+  const categories = useMemo((): (ToolCategory | 'Personal')[] => {
+    if (!allTools) return [];
+    const uniqueCategories = new Set(allTools.map(tool => tool.category));
+    const sortedCategories = Array.from(uniqueCategories).sort();
+    
+    // Ensure 'Personal' is always present if the user has personal tools, and move it to the front
+    if (personalTools && personalTools.length > 0) {
+        const personalIndex = sortedCategories.indexOf('Personal');
+        if (personalIndex > -1) {
+            sortedCategories.splice(personalIndex, 1);
+        }
+        return ['Personal', ...sortedCategories.filter(c => c !== 'Personal') as ToolCategory[]];
+    }
+    
+    return sortedCategories.filter(c => c !== 'Personal') as ToolCategory[];
+  }, [allTools, personalTools]);
+
+  const allCategoriesForFilter: ('all' | ToolCategory | 'Personal')[] = ['all', ...categories];
+
 
   const featuredTools = useMemo(() => {
-    if (!tools) return [];
-    // Sort to ensure 'company-intelligence' is always first if it's featured
-    return tools
+    if (!marketplaceTools) return [];
+    return marketplaceTools
       .filter((tool) => tool.is_featured)
       .sort((a, b) => {
         if (a.id === 'company-intelligence') return -1;
         if (b.id === 'company-intelligence') return 1;
         return 0;
       });
-  }, [tools]);
+  }, [marketplaceTools]);
 
   const filteredTools = useMemo(() => {
-    if (!tools) return [];
+    if (!allTools) return [];
     
-    // Always filter from the complete list of tools.
-    return tools.filter((tool) => {
+    return allTools.filter((tool) => {
       const matchesSearch = tool.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
                             tool.description.toLowerCase().includes(searchTerm.toLowerCase());
       const matchesCategory = selectedCategory === 'all' || tool.category === selectedCategory;
       return matchesSearch && matchesCategory;
     });
-  }, [searchTerm, selectedCategory, tools]);
+  }, [searchTerm, selectedCategory, allTools]);
   
   const handleClearFilters = () => {
     setSearchTerm('');
@@ -68,7 +99,6 @@ export default function DashboardClient() {
   }
 
   const showClearButton = searchTerm || selectedCategory !== 'all';
-  
   const isFiltered = searchTerm || selectedCategory !== 'all';
 
   return (
@@ -87,7 +117,7 @@ export default function DashboardClient() {
                         <Skeleton className="h-8 w-20 rounded-full" />
                     </>
                 ) : (
-                    allCategories.map((category) => (
+                    allCategoriesForFilter.map((category) => (
                       <Button
                         key={category}
                         variant={selectedCategory === category ? 'default' : 'outline'}
@@ -95,7 +125,7 @@ export default function DashboardClient() {
                         onClick={() => setSelectedCategory(category)}
                         className="rounded-full capitalize"
                       >
-                        {category === 'all' ? 'All' : formatCategoryName(category)}
+                        {formatCategoryName(category)}
                       </Button>
                     ))
                 )}
@@ -123,13 +153,6 @@ export default function DashboardClient() {
                 <Skeleton className="h-8 w-64" />
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                     <Skeleton className="h-56 w-full" />
-                    <Skeleton className="h-56 w-full" />
-                    <Skeleton className="h-56 w-full" />
-                </div>
-            </div>
-            <div className="space-y-4">
-                <Skeleton className="h-8 w-48" />
-                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                     <Skeleton className="h-56 w-full" />
                     <Skeleton className="h-56 w-full" />
                 </div>
@@ -163,16 +186,9 @@ export default function DashboardClient() {
                 </h2>
                 {filteredTools.length > 0 ? (
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {/* Render only non-featured tools if no filter is active */}
-                    {isFiltered ? (
-                        filteredTools.map((tool) => (
-                          <ToolCard key={tool.id} tool={tool} />
-                        ))
-                    ) : (
-                        tools?.filter(tool => !tool.is_featured).map((tool) => (
-                          <ToolCard key={tool.id} tool={tool} />
-                        ))
-                    )}
+                    {filteredTools.map((tool) => (
+                        <ToolCard key={tool.id} tool={tool} />
+                    ))}
                   </div>
                 ) : (
                   <div className="text-center py-16 border-2 border-dashed rounded-lg flex flex-col items-center justify-center">
