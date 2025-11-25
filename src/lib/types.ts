@@ -23,6 +23,7 @@ export type Tool = {
   placeholder: string; // Placeholder for input
   is_featured?: boolean;
   creator: string;
+  apiProvider?: string; // The underlying API provider (e.g., 'OpenAI', 'Google Gemini')
 };
 
 export interface UserProfile {

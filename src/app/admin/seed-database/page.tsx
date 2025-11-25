@@ -28,6 +28,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         apiDetails: 'This tool uses a special interface and does not take simple text input.',
         placeholder: 'Navigate to the Intelligence Hub to use this tool.',
         creator: 'CompanyAI',
+        apiProvider: 'Google Gemini',
     },
     {
         name: 'Chat with ChatGPT',
@@ -41,6 +42,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         apiDetails: 'Requires a user prompt. Model selection is optional. Returns a chat response.',
         placeholder: 'ask a question, optionally, include a file/image in your query',
         creator: 'CompanyAI',
+        apiProvider: 'OpenAI',
     },
     {
         name: 'AI Content Generator',
@@ -54,6 +56,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         apiDetails: 'API requires a topic (string) and desired length (short, medium, long). Returns a JSON object with the generated text.',
         placeholder: 'e.g., "Write a short blog post about the benefits of AI in marketing."',
         creator: 'CompanyAI',
+        apiProvider: 'Anthropic - Claude',
     },
     {
         name: 'Vision API',
@@ -67,6 +70,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         apiDetails: 'API requires an image URL. Returns a JSON object with detected labels, text, and object coordinates.',
         placeholder: 'Provide an image URL to analyze...',
         creator: 'CompanyAI',
+        apiProvider: 'Google Studio',
     },
     {
         name: 'Code Assistant',
@@ -80,6 +84,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         apiDetails: 'API requires a code snippet (string) and the programming language. Specify the action (complete, debug, translate). Returns the modified code snippet.',
         placeholder: 'Enter your code snippet here and describe what you need help with...',
         creator: 'CompanyAI',
+        apiProvider: 'OpenAI',
     },
     {
         name: 'Text Summarizer',
@@ -93,6 +98,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         apiDetails: 'API requires a block of text (string). Returns a JSON object containing the summarized text.',
         placeholder: 'Paste your article, report, or any long text here to summarize it...',
         creator: 'CompanyAI',
+        apiProvider: 'Anthropic - Claude',
     },
     {
         name: 'Sales Lead Qualifier',
@@ -106,6 +112,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         apiDetails: 'API requires a LinkedIn profile URL (string) and qualification criteria (string).',
         placeholder: 'e.g., "Must be a decision-maker in a tech company with over 50 employees."',
         creator: 'CompanyAI',
+        apiProvider: 'LinkedIn',
     },
     {
         name: 'Extract from PDF',
@@ -119,6 +126,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         apiDetails: 'API requires a PDF file upload and an action (extract, summarize, both). Returns the extracted text or summary.',
         placeholder: 'Upload your PDF file.',
         creator: 'CompanyAI',
+        apiProvider: 'OCR',
     },
     {
         name: 'Generic Webhook Tool',
@@ -132,6 +140,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         apiDetails: 'API requires a simple text input (string). It calls the GENERIC_WEBHOOK_URL environment variable.',
         placeholder: 'Enter your text input here...',
         creator: 'CompanyAI',
+        apiProvider: 'Apify',
     },
     {
         name: 'Request: Lead Qualification Build',
@@ -145,6 +154,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         apiDetails: 'This tool is a request form. It does not have a direct API.',
         placeholder: 'Describe your desired process flow and outcome.',
         creator: 'Automation Team',
+        apiProvider: 'Internal',
     },
     {
         name: 'Request: Social Media Strategy Build',
@@ -158,6 +168,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         apiDetails: 'This tool is a request form. It does not have a direct API.',
         placeholder: 'Describe the process flow you want to automate and the outcome you want to achieve.',
         creator: 'Automation Team',
+        apiProvider: 'Internal',
     },
     {
         name: 'Request: Warm Talent Outreach Build',
@@ -171,6 +182,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         apiDetails: 'This tool is a request form. It does not have a direct API.',
         placeholder: 'Describe the project, what content you want to deliver, and the general outcome.',
         creator: 'Automation Team',
+        apiProvider: 'Internal',
     },
     {
         name: 'General Request: AI Automation',
@@ -184,6 +196,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         apiDetails: 'This tool is a request form. It does not have a direct API.',
         placeholder: 'Describe the process you want to automate and the desired outcome.',
         creator: 'Automation Team',
+        apiProvider: 'Internal',
     },
     {
         name: 'Submit Workflow Tool',
@@ -197,6 +210,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         apiDetails: 'This tool is a submission form.',
         placeholder: 'Fill out the workflow details.',
         creator: 'Community',
+        apiProvider: 'Internal',
     }
 ];
 
@@ -213,6 +227,7 @@ const personalToolsToSeed: (Omit<Tool, 'id' | 'is_featured' | 'category'> & { ow
         apiDetails: 'This tool is a custom automation. The interface provides a dropdown to select a project.',
         placeholder: 'Select a project to generate a report.',
         creator: 'Company Demo User',
+        apiProvider: 'Google Workplace',
     },
     {
         ownerId: 'A8MS9C31wPV7ZONh7ilqdvCL5cb2',
@@ -226,6 +241,7 @@ const personalToolsToSeed: (Omit<Tool, 'id' | 'is_featured' | 'category'> & { ow
         apiDetails: 'This tool is a custom automation. The interface provides a dropdown to select a project.',
         placeholder: 'Select a project to generate a report.',
         creator: 'InternalAI User',
+        apiProvider: 'Google Workplace',
     }
 ];
 
@@ -757,5 +773,3 @@ const SuccessButtonContent = ({ text }: { text: string }) => (
         {text}
     </>
 );
-
-    

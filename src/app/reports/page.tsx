@@ -15,6 +15,7 @@ import UsageByAreaChart from '@/components/reports/UsageByAreaChart';
 import UsageByCategoryChart from '@/components/reports/UsageByCategoryChart';
 import UsageOverTimeChart from '@/components/reports/UsageOverTimeChart';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import ApiUsageTreemap from '@/components/reports/ApiUsageTreemap';
 
 export type TimeRange = 'day' | 'week' | 'month' | 'year' | 'all';
 
@@ -114,8 +115,9 @@ export default function ReportsPage() {
                         <UsageByAreaChart timeRange={timeRange} />
                         <UsageByCategoryChart timeRange={timeRange} />
                     </div>
-                    <div>
-                        <UsageOverTimeChart />
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                         <UsageOverTimeChart />
+                         <ApiUsageTreemap timeRange={timeRange} />
                     </div>
                 </div>
             </main>
