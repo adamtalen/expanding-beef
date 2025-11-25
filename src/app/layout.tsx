@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
-import { Inter, Space_Grotesk } from 'next/font/google';
 import './globals.css';
+import { Inter, Space_Grotesk } from 'next/font/google';
 import { cn } from '@/lib/utils';
+import { FirebaseClientProvider } from '@/firebase/client-provider';
+import { Toaster } from '@/components/ui/toaster';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -14,8 +16,8 @@ const spaceGrotesk = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
-  title: 'Site Under Maintenance',
-  description: 'We are currently performing scheduled maintenance and will be back shortly.',
+  title: 'CompanyAI | AI Tool Marketplace',
+  description: 'An internal marketplace for AI tools and automations.',
 };
 
 export default function RootLayout({
@@ -32,7 +34,10 @@ export default function RootLayout({
           spaceGrotesk.variable
         )}
       >
-        {children}
+        <FirebaseClientProvider>
+          {children}
+          <Toaster />
+        </FirebaseClientProvider>
       </body>
     </html>
   );
