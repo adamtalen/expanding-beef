@@ -42,11 +42,11 @@ export default function DashboardClient() {
   const isLoading = isLoadingMarketplace || isLoadingPersonal;
 
   const categories = useMemo((): ('all' | ToolCategory | 'Personal')[] => {
+    const hasPersonalTools = personalTools && personalTools.length > 0;
     const uniqueMarketplaceCategories = new Set(marketplaceTools?.map(tool => tool.category) || []);
     const sortedMarketplaceCategories = Array.from(uniqueMarketplaceCategories).sort() as ToolCategory[];
     
-    // Prepend 'Personal' category if personal tools exist and are not empty
-    if (personalTools && personalTools.length > 0) {
+    if (hasPersonalTools) {
         return ['all', 'Personal', ...sortedMarketplaceCategories];
     }
     
@@ -66,18 +66,20 @@ export default function DashboardClient() {
   }, [marketplaceTools]);
   
   const filteredTools = useMemo(() => {
-    // If Personal is selected, only show personal tools matching search term
+    const term = searchTerm.toLowerCase();
+
+    // If "Personal" category is selected, only filter personal tools
     if (selectedCategory === 'Personal') {
         return personalTools?.filter(tool => 
-            tool.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-            tool.description.toLowerCase().includes(searchTerm.toLowerCase())
+            tool.name.toLowerCase().includes(term) || 
+            tool.description.toLowerCase().includes(term)
         ) || [];
     }
     
     // Otherwise, filter marketplace tools
     return marketplaceTools?.filter((tool) => {
-      const matchesSearch = tool.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-                            tool.description.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchesSearch = tool.name.toLowerCase().includes(term) || 
+                            tool.description.toLowerCase().includes(term);
       const matchesCategory = selectedCategory === 'all' || tool.category === selectedCategory;
       
       return matchesSearch && matchesCategory;
@@ -89,7 +91,6 @@ export default function DashboardClient() {
     setSelectedCategory('all');
   }
 
-  const showClearButton = searchTerm || selectedCategory !== 'all';
   const isFiltered = searchTerm || selectedCategory !== 'all';
 
   return (
@@ -178,14 +179,14 @@ export default function DashboardClient() {
                 {filteredTools.length > 0 ? (
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                     {filteredTools.map((tool) => (
-                        <ToolCard key={tool.id} tool={tool} />
+                        <ToolCard key={tool.id} tool={tool} isPersonal={selectedCategory === 'Personal'} />
                     ))}
                   </div>
                 ) : (
                   <div className="text-center py-16 border-2 border-dashed rounded-lg flex flex-col items-center justify-center">
                     <h3 className="text-xl font-semibold text-foreground">No Tools Found</h3>
                     <p className="text-muted-foreground mt-2 mb-4">Try adjusting your search or filter criteria.</p>
-                    {showClearButton && (
+                    {isFiltered && (
                         <Button variant="outline" onClick={handleClearFilters}>
                             <X className="mr-2 h-4 w-4" />
                             Clear Filters
@@ -200,5 +201,3 @@ export default function DashboardClient() {
     </>
   );
 }
-
-    

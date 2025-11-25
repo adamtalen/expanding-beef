@@ -1,3 +1,4 @@
+
 import Link from 'next/link';
 import { Star } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -9,13 +10,17 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/
 
 interface ToolCardProps {
   tool: Tool;
+  isPersonal?: boolean;
 }
 
-export function ToolCard({ tool }: ToolCardProps) {
+export function ToolCard({ tool, isPersonal }: ToolCardProps) {
   const Icon = getIcon(tool.iconName);
   
   // Special case for the Company Intelligence tool
-  const href = tool.id === 'company-intelligence' ? '/company-intelligence' : `/tool/${tool.id}`;
+  let href = tool.id === 'company-intelligence' ? '/company-intelligence' : `/tool/${tool.id}`;
+  if (isPersonal) {
+    href += '?personal=true';
+  }
 
   return (
     <Link href={href} className="group block">

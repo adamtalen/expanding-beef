@@ -4,8 +4,8 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { useUser, useDoc, useFirestore, useMemoFirebase, useStorage } from '@/firebase';
-import type { UserProfile, OperationsArea } from '@/lib/types';
+import { useUser, useDoc, useFirestore, useMemoFirebase, useStorage, useCollection } from '@/firebase';
+import type { UserProfile, OperationsArea, Tool } from '@/lib/types';
 import { ALL_OPERATIONS_AREAS } from '@/lib/types';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
@@ -15,10 +15,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { doc, updateDoc } from 'firebase/firestore';
+import { doc, updateDoc, collection } from 'firebase/firestore';
 import { updateProfile } from 'firebase/auth';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Loader2, Coins, Upload, Link as LinkIcon, Briefcase, UserCheck, ShieldQuestion, ChevronsUpDown, Check, LineChart } from 'lucide-react';
+import { Loader2, Coins, Upload, Link as LinkIcon, Briefcase, UserCheck, ShieldQuestion, ChevronsUpDown, Check, LineChart, ChevronRight, UserCog } from 'lucide-react';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
@@ -45,6 +45,13 @@ export default function ProfilePage() {
 
   const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
   
+  // Fetch personal tools
+  const personalToolsCollectionRef = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return collection(firestore, `users/${user.uid}/personal_tools`);
+  }, [firestore, user]);
+  const { data: personalTools, isLoading: isLoadingPersonal } = useCollection<Tool>(personalToolsCollectionRef);
+
   const [displayName, setDisplayName] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [newPhotoUrl, setNewPhotoUrl] = useState('');
@@ -198,7 +205,7 @@ export default function ProfilePage() {
       <div className="flex flex-col min-h-screen">
         <Header />
         <main className="flex-grow container mx-auto px-4 py-8 md:py-12">
-            <div className="max-w-2xl mx-auto">
+            <div className="max-w-4xl mx-auto space-y-8">
                 <div className="flex items-center space-x-4 mb-8">
                     <Skeleton className="h-24 w-24 rounded-full" />
                     <div className="space-y-2">
@@ -207,6 +214,7 @@ export default function ProfilePage() {
                     </div>
                 </div>
                 <Skeleton className="h-64 w-full" />
+                <Skeleton className="h-48 w-full" />
             </div>
         </main>
         <Footer />
@@ -223,7 +231,7 @@ export default function ProfilePage() {
     <div className="flex flex-col min-h-screen">
       <Header />
       <main className="flex-grow container mx-auto px-4 py-8 md:py-12">
-        <div className="max-w-2xl mx-auto space-y-8">
+        <div className="max-w-4xl mx-auto space-y-8">
           <div className="flex flex-col sm:flex-row sm:items-center space-y-4 sm:space-y-0 sm:space-x-6">
             <div className="relative group">
                 <Avatar className="h-24 w-24">
@@ -375,6 +383,39 @@ export default function ProfilePage() {
 
             <Card>
                 <CardHeader>
+                    <CardTitle className="flex items-center gap-2"><UserCog className="h-5 w-5 text-primary" /> My Personal Automations</CardTitle>
+                    <CardDescription>Automations you have created or customized for your personal workflow.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    {isLoadingPersonal ? (
+                         <div className="space-y-3">
+                            <Skeleton className="h-10 w-full" />
+                            <Skeleton className="h-10 w-full" />
+                        </div>
+                    ) : personalTools && personalTools.length > 0 ? (
+                        <div className="space-y-3">
+                            {personalTools.map(tool => (
+                                <Link key={tool.id} href={`/tool/${tool.id}?personal=true`} className="block group">
+                                    <div className="border rounded-lg p-3 flex justify-between items-center transition-colors hover:bg-muted/50 hover:border-primary/50">
+                                        <div>
+                                            <p className="font-semibold">{tool.name}</p>
+                                            <p className="text-sm text-muted-foreground">{tool.description}</p>
+                                        </div>
+                                        <ChevronRight className="h-5 w-5 text-muted-foreground group-hover:translate-x-1 transition-transform" />
+                                    </div>
+                                </Link>
+                            ))}
+                        </div>
+                    ) : (
+                        <p className="text-sm text-muted-foreground text-center py-4 border-2 border-dashed rounded-lg">
+                            You haven't created any personal automations yet.
+                        </p>
+                    )}
+                </CardContent>
+            </Card>
+
+            <Card>
+                <CardHeader>
                     <CardTitle>Your Balance</CardTitle>
                     <CardDescription>Your current coin balance for using tools.</CardDescription>
                 </CardHeader>
@@ -422,5 +463,3 @@ export default function ProfilePage() {
     </div>
   );
 }
-
-    

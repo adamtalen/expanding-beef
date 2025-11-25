@@ -34,6 +34,7 @@ import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from '../ui/
 
 interface ToolInterfaceProps {
   tool: Tool;
+  isPersonal?: boolean;
 }
 
 const formSchema = z.object({
@@ -51,7 +52,7 @@ const hasAccess = (userAreas: string[], toolAreas: string[]): boolean => {
 };
 
 // This component acts as a router for different tool UIs.
-export default function ToolInterface({ tool }: ToolInterfaceProps) {
+export default function ToolInterface({ tool, isPersonal }: ToolInterfaceProps) {
   const { user, isLoading: isUserLoading } = useUser();
   const firestore = useFirestore();
 
@@ -89,7 +90,8 @@ export default function ToolInterface({ tool }: ToolInterfaceProps) {
       );
   }
   
-  if (!hasAccess(userProfile.operations_area, tool.operations_area)) {
+  // Personal tools bypass the operational area check
+  if (!isPersonal && !hasAccess(userProfile.operations_area, tool.operations_area)) {
     return (
         <Alert variant="destructive">
             <ShieldAlert className="h-4 w-4" />
@@ -333,5 +335,3 @@ function DefaultToolInterface({ tool, userProfile }: { tool: Tool, userProfile: 
     </div>
   );
 }
-
-    
