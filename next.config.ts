@@ -34,6 +34,16 @@ const nextConfig: NextConfig = {
   serverActions: {
     bodySizeLimit: '15mb',
   },
+  async rewrites() {
+    return {
+      beforeFiles: [
+        {
+          source: '/api/flows/:path*',
+          destination: 'http://127.0.0.1:3400/api/flows/:path*',
+        },
+      ],
+    };
+  },
 };
 
 export default nextConfig;
