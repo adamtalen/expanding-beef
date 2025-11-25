@@ -42,13 +42,16 @@ export default function DashboardClient() {
   const isLoading = isLoadingMarketplace || isLoadingPersonal;
 
   const allTools = useMemo(() => {
-    const tools = [...(marketplaceTools || [])];
+    const combinedTools: Tool[] = [];
+    if (marketplaceTools) {
+      combinedTools.push(...marketplaceTools);
+    }
     if (personalTools) {
         // Add a 'category' to personal tools for filtering purposes
         const categorizedPersonalTools = personalTools.map(tool => ({ ...tool, category: 'Personal' as const }));
-        tools.push(...categorizedPersonalTools);
+        combinedTools.push(...categorizedPersonalTools);
     }
-    return tools;
+    return combinedTools;
   }, [marketplaceTools, personalTools]);
 
 
@@ -62,7 +65,7 @@ export default function DashboardClient() {
     }
     
     return ['all', ...sortedMarketplaceCategories];
-  }, [marketplaceTools, personalTools]); // FIX: Added personalTools to dependency array
+  }, [marketplaceTools, personalTools]);
 
 
   const featuredTools = useMemo(() => {
