@@ -70,7 +70,7 @@ export default function UsageByAreaChart() {
 
   const formatLabel = (value: string) => {
     if (value === 'human resources') {
-      return 'Human\nResources';
+      return 'HR';
     }
     return value.charAt(0).toUpperCase() + value.slice(1);
   };
@@ -98,7 +98,7 @@ export default function UsageByAreaChart() {
                         axisLine={false}
                         interval={0}
                         tickFormatter={formatLabel}
-                        style={{ textTransform: 'capitalize' }}
+                        style={{ textTransform: 'capitalize', fontSize: '11px' }}
                     />
                     <YAxis />
                     <ChartTooltip
