@@ -6,7 +6,7 @@ import { ChevronLeft } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import ToolInterface from '@/components/tool/ToolInterface';
-import { useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
+import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import type { Tool } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { doc } from 'firebase/firestore';
@@ -15,19 +15,15 @@ export default function ToolPage() {
   const params = useParams();
   const searchParams = useSearchParams();
   const firestore = useFirestore();
-  const { user } = useUser();
   
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
   const isPersonal = searchParams.get('personal') === 'true';
 
   const toolDocRef = useMemoFirebase(() => {
       if (!firestore || !id) return null;
-      if (isPersonal) {
-          if (!user) return null; // Wait for user to be available for personal tools
-          return doc(firestore, `users/${user.uid}/personal_tools`, id);
-      }
-      return doc(firestore, 'tools', id);
-  }, [firestore, id, isPersonal, user]);
+      const collectionName = isPersonal ? 'personal-tools' : 'tools';
+      return doc(firestore, collectionName, id);
+  }, [firestore, id, isPersonal]);
 
   const { data: tool, isLoading } = useDoc<Tool>(toolDocRef);
 

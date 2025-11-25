@@ -15,7 +15,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { doc, updateDoc, collection } from 'firebase/firestore';
+import { doc, updateDoc, collection, query, where } from 'firebase/firestore';
 import { updateProfile } from 'firebase/auth';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Loader2, Coins, Upload, Link as LinkIcon, Briefcase, UserCheck, ShieldQuestion, ChevronsUpDown, Check, LineChart, ChevronRight, UserCog } from 'lucide-react';
@@ -46,11 +46,11 @@ export default function ProfilePage() {
   const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
   
   // Fetch personal tools
-  const personalToolsCollectionRef = useMemoFirebase(() => {
+  const personalToolsQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
-    return collection(firestore, `users/${user.uid}/personal_tools`);
+    return query(collection(firestore, 'personal-tools'), where('ownerId', '==', user.uid));
   }, [firestore, user]);
-  const { data: personalTools, isLoading: isLoadingPersonal } = useCollection<Tool>(personalToolsCollectionRef);
+  const { data: personalTools, isLoading: isLoadingPersonal } = useCollection<Tool>(personalToolsQuery);
 
   const [displayName, setDisplayName] = useState('');
   const [isSaving, setIsSaving] = useState(false);

@@ -200,34 +200,22 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
     }
 ];
 
-const personalToolsToSeed: (Omit<Tool, 'id' | 'is_featured' | 'category'> & { userId: string })[] = [
+const personalToolsToSeed: (Omit<Tool, 'id' | 'is_featured' | 'category'> & { ownerId: string })[] = [
     {
-        userId: 'user-audrey-hepburn',
-        name: 'Audrey\'s Personal Code Refactor',
-        description: 'A personalized code refactoring tool for my projects.',
-        longDescription: 'This is a custom version of the Code Assistant, fine-tuned with my personal coding style and preferences. It helps refactor Python scripts for clarity and performance.',
-        operations_area: ['engineering'],
-        coin_cost: 1,
-        rating: 5.0,
-        iconName: 'Code',
-        apiDetails: 'API requires a code snippet (string). It automatically applies my preferred refactoring rules.',
-        placeholder: 'Paste your Python script here for refactoring...',
-        creator: 'Audrey Hepburn',
-    },
-    {
-        userId: 'demo-user-talent-assoc',
-        name: 'Weekly Project Update',
-        description: 'Generates a weekly project status update from raw notes.',
-        longDescription: 'This tool takes bullet points, meeting notes, and task updates, and formats them into a standardized weekly project update email to be sent to stakeholders.',
+        ownerId: 'demo-user-talent-assoc',
+        name: 'Weekly Project Report',
+        description: "Weekly progress report, pulling in KANBAN from Asana and team members updates. From Project Team Leads, pulls in company emails to clients regarding assigned projects and internal company chats and emails, from team leads and team members and summarizes chronologically to find supporting patterns.",
+        longDescription: "Weekly progress report, pulling in KANBAN from Asana and team members updates. From Project Team Leads, pulls in company emails to clients regarding assigned projects and internal company chats and emails, from team leads and team members and summarizes chronologically to find supporting patterns.",
         operations_area: ['delivery'],
         coin_cost: 2,
         rating: 5.0,
         iconName: 'FileText',
-        apiDetails: 'API requires bullet points or raw text notes.',
-        placeholder: 'Paste your weekly notes here to generate a formatted update...',
+        apiDetails: 'This tool is a custom automation. The interface provides a dropdown to select a project.',
+        placeholder: 'Select a project to generate a report.',
         creator: 'Company Demo User',
     }
 ];
+
 
 // Function to add 'is_featured' to a random subset of tools
 const getToolsWithFeatures = (): (Omit<Tool, 'id'> & { id: string })[] => {
@@ -541,13 +529,10 @@ export default function SeedDatabasePage() {
 
         const promises = personalToolsToSeed.map((toolData) => {
             const toolId = toolData.name.toLowerCase().replace(/\s+/g, '-');
-            const personalToolRef = doc(firestore, 'users', toolData.userId, 'personal_tools', toolId);
+            const personalToolRef = doc(firestore, 'personal-tools', toolId);
             
-            // eslint-disable-next-line @typescript-eslint/no-unused-vars
-            const { userId, ...restOfToolData } = toolData;
-            
-            const newTool: Omit<Tool, 'id' | 'is_featured'> & {id: string, is_featured: boolean, category: string} = {
-                ...restOfToolData,
+            const newTool: Omit<Tool, 'is_featured' | 'category'> & {id: string, is_featured: boolean, category: string, ownerId: string} = {
+                ...toolData,
                 id: toolId,
                 is_featured: false, // Personal tools are not featured
                 category: 'Personal'
@@ -619,10 +604,10 @@ export default function SeedDatabasePage() {
                     <Card>
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2 font-headline"><UserCog className="h-6 w-6" />Seed Personal Tools</CardTitle>
-                            <CardDescription>Populate 'personal_tools'.</CardDescription>
+                            <CardDescription>Populate 'personal-tools' collection.</CardDescription>
                         </CardHeader>
                         <CardContent>
-                            {isPersonalToolSuccess ? <SeedingSuccessMessage /> : <SeedingWarningMessage message="Adds a custom tool for a specific user." />}
+                            {isPersonalToolSuccess ? <SeedingSuccessMessage /> : <SeedingWarningMessage message="Adds tools to the root personal-tools collection." />}
                         </CardContent>
                         <CardFooter>
                              <Button onClick={handleSeedPersonalTools} disabled={isPersonalToolLoading || isPersonalToolSuccess} size="lg" className="w-full">
@@ -697,5 +682,3 @@ const SuccessButtonContent = ({ text }: { text: string }) => (
         {text}
     </>
 );
-
-    

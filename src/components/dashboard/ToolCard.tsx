@@ -13,7 +13,7 @@ interface ToolCardProps {
   isPersonal?: boolean;
 }
 
-export function ToolCard({ tool, isPersonal }: ToolCardProps) {
+export function ToolCard({ tool, isPersonal = false }: ToolCardProps) {
   const Icon = getIcon(tool.iconName);
   
   // Special case for the Company Intelligence tool

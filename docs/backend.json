@@ -76,6 +76,10 @@
         "creator": {
           "type": "string",
           "description": "The creator of the AI tool."
+        },
+        "ownerId": {
+            "type": "string",
+            "description": "The UID of the user who owns this personal tool."
         }
       },
       "required": [
@@ -414,18 +418,14 @@
         }
       },
       {
-        "path": "/users/{userId}/personal_tools/{toolId}",
+        "path": "/personal-tools/{toolId}",
         "definition": {
           "entityName": "AiTool",
           "schema": {
             "$ref": "#/backend/entities/AiTool"
           },
-          "description": "Stores personal, user-created AI automations. Path-based ownership ensures users can only access their own tools.",
+          "description": "Stores personal, user-created AI automations. The 'ownerId' field within the document must be checked in security rules.",
           "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user."
-            },
             {
               "name": "toolId",
               "description": "The unique identifier of the personal tool."
@@ -546,8 +546,6 @@
           }
       }
     ],
-    "reasoning": "The Firestore structure is designed to ensure authorization independence, clarity, and scalability. User data and associated entities (Subscriptions, Transactions, UsageLogs, ChatGPTUsageLogs, PersonalTools) are stored under the `/users/{userId}` path to establish clear ownership. AI Tools, Company Intelligence stores, and reusable Metadata Schemas are in separate root collections. This design avoids hierarchical `get()` calls in security rules, enabling atomic operations. Authorization is based on `request.auth.uid` and explicit role/ownership checks."
+    "reasoning": "The Firestore structure is designed to ensure authorization independence, clarity, and scalability. User data and associated entities (Subscriptions, Transactions, UsageLogs, ChatGPTUsageLogs) are stored under the `/users/{userId}` path to establish clear ownership. AI Tools, Company Intelligence stores, reusable Metadata Schemas, and Personal Tools are in separate root collections. This design avoids hierarchical `get()` calls in security rules, enabling atomic operations. Authorization is based on `request.auth.uid` and explicit role/ownership checks."
   }
 }
-
-    

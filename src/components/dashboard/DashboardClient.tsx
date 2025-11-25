@@ -4,7 +4,7 @@
 import { useState, useMemo } from 'react';
 import { Input } from '@/components/ui/input';
 import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
-import { collection } from 'firebase/firestore';
+import { collection, query, where } from 'firebase/firestore';
 import type { Tool, ToolCategory } from '@/lib/types';
 import { ToolCard } from './ToolCard';
 import { Search, X, Star } from 'lucide-react';
@@ -32,12 +32,12 @@ export default function DashboardClient() {
   }, [firestore]);
   const { data: marketplaceTools, isLoading: isLoadingMarketplace } = useCollection<Tool>(toolsCollectionRef);
 
-  // Fetch personal tools
-  const personalToolsCollectionRef = useMemoFirebase(() => {
+  // Fetch personal tools for the current user
+  const personalToolsQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
-    return collection(firestore, `users/${user.uid}/personal_tools`);
+    return query(collection(firestore, 'personal-tools'), where('ownerId', '==', user.uid));
   }, [firestore, user]);
-  const { data: personalTools, isLoading: isLoadingPersonal } = useCollection<Tool>(personalToolsCollectionRef);
+  const { data: personalTools, isLoading: isLoadingPersonal } = useCollection<Tool>(personalToolsQuery);
 
   const isLoading = isUserLoading || isLoadingMarketplace || isLoadingPersonal;
 
@@ -46,11 +46,12 @@ export default function DashboardClient() {
     const uniqueMarketplaceCategories = new Set(marketplaceTools?.map(tool => tool.category) || []);
     const sortedMarketplaceCategories = Array.from(uniqueMarketplaceCategories).sort() as ToolCategory[];
     
+    const cats: ('all' | ToolCategory | 'Personal')[] = ['all'];
     if (hasPersonalTools) {
-        return ['all', 'Personal', ...sortedMarketplaceCategories];
+      cats.push('Personal');
     }
     
-    return ['all', ...sortedMarketplaceCategories];
+    return [...cats, ...sortedMarketplaceCategories];
   }, [marketplaceTools, personalTools]);
 
 
