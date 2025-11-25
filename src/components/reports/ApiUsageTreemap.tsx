@@ -7,7 +7,7 @@ import { collection, collectionGroup, query } from 'firebase/firestore';
 import type { Transaction, Tool } from '@/lib/types';
 import type { TimeRange } from '@/app/reports/page';
 
-import { Treemap, ResponsiveContainer, Tooltip } from 'recharts';
+import { Treemap, ResponsiveContainer, Tooltip, Cell } from 'recharts';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -118,6 +118,9 @@ export default function ApiUsageTreemap({ timeRange }: ApiUsageTreemapProps) {
                 isAnimationActive={true}
             >
                 <Tooltip content={<CustomTooltip />} />
+                {chartData.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={entry.fill} />
+                ))}
             </Treemap>
         </ResponsiveContainer>
       </CardContent>
