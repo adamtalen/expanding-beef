@@ -41,25 +41,11 @@ export default function DashboardClient() {
 
   const isLoading = isLoadingMarketplace || isLoadingPersonal;
 
-  const allTools = useMemo(() => {
-    const combinedTools: Tool[] = [];
-    if (marketplaceTools) {
-      combinedTools.push(...marketplaceTools);
-    }
-    if (personalTools) {
-        // Add a 'category' to personal tools for filtering purposes
-        const categorizedPersonalTools = personalTools.map(tool => ({ ...tool, category: 'Personal' as const }));
-        combinedTools.push(...categorizedPersonalTools);
-    }
-    return combinedTools;
-  }, [marketplaceTools, personalTools]);
-
-
   const categories = useMemo((): ('all' | ToolCategory | 'Personal')[] => {
     const uniqueMarketplaceCategories = new Set(marketplaceTools?.map(tool => tool.category) || []);
     const sortedMarketplaceCategories = Array.from(uniqueMarketplaceCategories).sort() as ToolCategory[];
     
-    // Correctly check if personalTools exist and have items.
+    // Prepend 'Personal' category if personal tools exist
     if (personalTools && personalTools.length > 0) {
         return ['all', 'Personal', ...sortedMarketplaceCategories];
     }
@@ -78,17 +64,24 @@ export default function DashboardClient() {
         return 0;
       });
   }, [marketplaceTools]);
-
+  
   const filteredTools = useMemo(() => {
-    if (!allTools) return [];
-    
-    return allTools.filter((tool) => {
+    const source = selectedCategory === 'Personal' ? personalTools : marketplaceTools;
+    if (!source) return [];
+
+    return source.filter((tool) => {
       const matchesSearch = tool.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
                             tool.description.toLowerCase().includes(searchTerm.toLowerCase());
       const matchesCategory = selectedCategory === 'all' || tool.category === selectedCategory;
+      
+      // If the selected category is 'Personal', we only need to check the search term.
+      if (selectedCategory === 'Personal') {
+          return matchesSearch;
+      }
+
       return matchesSearch && matchesCategory;
     });
-  }, [searchTerm, selectedCategory, allTools]);
+  }, [searchTerm, selectedCategory, marketplaceTools, personalTools]);
   
   const handleClearFilters = () => {
     setSearchTerm('');
