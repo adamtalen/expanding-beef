@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { useToast } from '@/hooks/use-toast';
 import type { Tool, UserProfile, Transaction, CompanyIntelligenceStore, OperationsArea } from '@/lib/types';
 import { ALL_OPERATIONS_AREAS } from '@/lib/types';
-import { Loader2, Database, Check, AlertTriangle, Users, Receipt, Server, MessageSquare, Lightbulb } from 'lucide-react';
+import { Loader2, Database, Check, AlertTriangle, Users, Receipt, Server, MessageSquare, Lightbulb, UserCog } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import { errorEmitter } from '@/firebase/error-emitter';
@@ -175,7 +175,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
     {
         name: 'General Request: AI Automation',
         description: 'Can we build it? If you have a process ripe for automation, ask us if it\'s possible!',
-        longDescription: 'Use this form to submit a general request for a new AI-powered automation. If you have a process or workflow that is manual, repetitive, or could benefit from AI, let our team know. We will evaluate the feasibility and potential impact.',
+        longDescription: 'Use this form to submit a general request for a new AI-powered automation. If you have a process or workflow that is manual, repetitive, or could benefit from AI, let our team know. We will evaluate the feasibility and a potential impact.',
         category: 'CustomRequest',
         operations_area: [...ALL_OPERATIONS_AREAS],
         coin_cost: 0,
@@ -198,6 +198,22 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         placeholder: 'Fill out the workflow details.',
         creator: 'Community',
     }
+];
+
+const personalToolsToSeed: (Omit<Tool, 'id' | 'is_featured' | 'category'> & { userId: string })[] = [
+    {
+        userId: 'user-audrey-hepburn',
+        name: 'Audrey\'s Personal Code Refactor',
+        description: 'A personalized code refactoring tool for my projects.',
+        longDescription: 'This is a custom version of the Code Assistant, fine-tuned with my personal coding style and preferences. It helps refactor Python scripts for clarity and performance.',
+        operations_area: ['engineering'],
+        coin_cost: 1,
+        rating: 5.0,
+        iconName: 'Code',
+        apiDetails: 'API requires a code snippet (string). It automatically applies my preferred refactoring rules.',
+        placeholder: 'Paste your Python script here for refactoring...',
+        creator: 'Audrey Hepburn',
+    },
 ];
 
 // Function to add 'is_featured' to a random subset of tools
@@ -285,7 +301,7 @@ const transactionsToSeed: (Omit<Transaction, 'tool_run_id' | 'created_at' | 'upd
   { user_id: 'user-kurt-cobain', tool_name: 'Vision API', input_data: 'image_url_of_guitar.jpg', output_data: '{ "labels": ["guitar", "music"] }', coins_earned: 5 },
   { user_id: 'user-audrey-hepburn', tool_name: 'Code Assistant', input_data: 'print("hello world")', output_data: 'print("Hello, World!")', coins_earned: 4 },
   { user_id: 'user-audrey-hepburn', tool_name: 'AI Content Generator', input_data: 'A script for a classic film', output_data: 'Mock script output.', coins_earned: 3 },
-  { user_id: 'A8MS9C31wPV7ZONh7ilqdvCL5cb2', tool_name: 'Company Intelligence', input_data: '{ "prompt": "What were the sales in Q4?", "datastore": "all" }', output_data: '{ "response": "Sales in Q4 were $1.2M." }', coins_earned: 0 },
+  { user_id: 'A8MS9C31wPV7ZONh7ilqdvCL5cb2', tool_name: 'Company Intelligence', input_data: '{ "prompt": "What were the sales in Q4?", "datastore": "all" }', output_data: '{ "response": "Sales in Q4 were $1.2M." }', coins_earned: 1 },
 ];
 
 const filestoreToSeed: Omit<CompanyIntelligenceStore, 'id' | 'created_at' | 'updated_at'> = {
@@ -309,6 +325,8 @@ export default function SeedDatabasePage() {
     const [isTransactionSuccess, setIsTransactionSuccess] = useState(false);
     const [isFilestoreLoading, setIsFilestoreLoading] = useState(false);
     const [isFilestoreSuccess, setIsFilestoreSuccess] = useState(false);
+    const [isPersonalToolLoading, setIsPersonalToolLoading] = useState(false);
+    const [isPersonalToolSuccess, setIsPersonalToolSuccess] = useState(false);
 
     const [toolsToSeedWithFeatures, setToolsToSeedWithFeatures] = useState<(Omit<Tool, 'id'> & { id: string })[]>([]);
 
@@ -499,12 +517,58 @@ export default function SeedDatabasePage() {
         }
     };
 
+    const handleSeedPersonalTools = async () => {
+        setIsPersonalToolLoading(true);
+        setIsPersonalToolSuccess(false);
+        if (!firestore) {
+            toast({ variant: 'destructive', title: 'Error', description: "Firestore is not initialized." });
+            setIsPersonalToolLoading(false);
+            return;
+        }
+
+        const promises = personalToolsToSeed.map((toolData) => {
+            const toolId = toolData.name.toLowerCase().replace(/\s+/g, '-');
+            const docRef = doc(firestore, `users/${toolData.userId}/personal_tools`, toolId);
+            
+            // eslint-disable-next-line @typescript-eslint/no-unused-vars
+            const { userId, ...restOfToolData } = toolData;
+            
+            const newTool: Omit<Tool, 'id' | 'is_featured'> & {id: string, is_featured: boolean} = {
+                ...restOfToolData,
+                id: toolId,
+                is_featured: false, // Personal tools are not featured
+            };
+
+            return setDoc(docRef, newTool, { merge: true }).catch(serverError => {
+                 const permissionError = new FirestorePermissionError({
+                    path: docRef.path,
+                    operation: 'create',
+                    requestResourceData: newTool,
+                });
+                errorEmitter.emit('permission-error', permissionError);
+                throw permissionError;
+            });
+        });
+
+        try {
+            await Promise.all(promises);
+            toast({ title: 'Personal Tools Seeded!', description: `${personalToolsToSeed.length} personal tool(s) have been added.` });
+            setIsPersonalToolSuccess(true);
+        } catch (error: any) {
+            if (error.name !== 'FirebaseError') {
+                 toast({ variant: 'destructive', title: 'Error Seeding Personal Tools', description: error.message });
+            }
+        } finally {
+            setIsPersonalToolLoading(false);
+        }
+    };
+
     return (
         <div className="flex flex-col min-h-screen">
             <Header />
             <main className="flex-grow container mx-auto px-4 py-8 md:py-12 flex flex-col items-center justify-start">
                 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 w-full max-w-7xl">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-8 w-full">
                     {/* Seed Tools */}
                     <Card>
                         <CardHeader>
@@ -533,6 +597,22 @@ export default function SeedDatabasePage() {
                         <CardFooter>
                              <Button onClick={handleSeedUsers} disabled={isUserLoading || isUserSuccess} size="lg" className="w-full">
                                 {isUserLoading ? <LoadingSpinner text="Seeding..." /> : isUserSuccess ? <SuccessButtonContent text="Users Seeded" /> : 'Seed Users'}
+                            </Button>
+                        </CardFooter>
+                    </Card>
+                    
+                    {/* Seed Personal Tools */}
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2 font-headline"><UserCog className="h-6 w-6" />Seed Personal Tools</CardTitle>
+                            <CardDescription>Populate 'personal_tools'.</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            {isPersonalToolSuccess ? <SeedingSuccessMessage /> : <SeedingWarningMessage message="Adds a custom tool for a specific user." />}
+                        </CardContent>
+                        <CardFooter>
+                             <Button onClick={handleSeedPersonalTools} disabled={isPersonalToolLoading || isPersonalToolSuccess} size="lg" className="w-full">
+                                {isPersonalToolLoading ? <LoadingSpinner text="Seeding..." /> : isPersonalToolSuccess ? <SuccessButtonContent text="Tools Seeded" /> : 'Seed Personal Tools'}
                             </Button>
                         </CardFooter>
                     </Card>
@@ -603,3 +683,5 @@ const SuccessButtonContent = ({ text }: { text: string }) => (
         {text}
     </>
 );
+
+    
