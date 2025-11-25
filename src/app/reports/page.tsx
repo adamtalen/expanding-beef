@@ -13,6 +13,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { ShieldAlert, LineChart } from 'lucide-react';
 import UsageByAreaChart from '@/components/reports/UsageByAreaChart';
 import UsageByCategoryChart from '@/components/reports/UsageByCategoryChart';
+import UsageOverTimeChart from '@/components/reports/UsageOverTimeChart';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 export type TimeRange = 'day' | 'week' | 'month' | 'year' | 'all';
@@ -26,8 +27,11 @@ function ReportsPageSkeleton() {
                     <Skeleton className="h-10 w-1/3" />
                     <Skeleton className="h-6 w-1/2" />
                 </div>
-                <div className="grid md:grid-cols-2 gap-8">
-                    <Skeleton className="h-96 w-full" />
+                <div className="space-y-8">
+                    <div className="grid md:grid-cols-2 gap-8">
+                        <Skeleton className="h-96 w-full" />
+                        <Skeleton className="h-96 w-full" />
+                    </div>
                     <Skeleton className="h-96 w-full" />
                 </div>
             </main>
@@ -105,9 +109,14 @@ export default function ReportsPage() {
                     </div>
                 </div>
                 
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                    <UsageByAreaChart timeRange={timeRange} />
-                    <UsageByCategoryChart timeRange={timeRange} />
+                <div className="space-y-8">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                        <UsageByAreaChart timeRange={timeRange} />
+                        <UsageByCategoryChart timeRange={timeRange} />
+                    </div>
+                    <div>
+                        <UsageOverTimeChart />
+                    </div>
                 </div>
             </main>
             <Footer />
