@@ -45,7 +45,7 @@ export default function DashboardClient() {
     const uniqueMarketplaceCategories = new Set(marketplaceTools?.map(tool => tool.category) || []);
     const sortedMarketplaceCategories = Array.from(uniqueMarketplaceCategories).sort() as ToolCategory[];
     
-    // Prepend 'Personal' category if personal tools exist
+    // Prepend 'Personal' category if personal tools exist and are not empty
     if (personalTools && personalTools.length > 0) {
         return ['all', 'Personal', ...sortedMarketplaceCategories];
     }
@@ -66,21 +66,22 @@ export default function DashboardClient() {
   }, [marketplaceTools]);
   
   const filteredTools = useMemo(() => {
-    const source = selectedCategory === 'Personal' ? personalTools : marketplaceTools;
-    if (!source) return [];
-
-    return source.filter((tool) => {
+    // If Personal is selected, only show personal tools matching search term
+    if (selectedCategory === 'Personal') {
+        return personalTools?.filter(tool => 
+            tool.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
+            tool.description.toLowerCase().includes(searchTerm.toLowerCase())
+        ) || [];
+    }
+    
+    // Otherwise, filter marketplace tools
+    return marketplaceTools?.filter((tool) => {
       const matchesSearch = tool.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
                             tool.description.toLowerCase().includes(searchTerm.toLowerCase());
       const matchesCategory = selectedCategory === 'all' || tool.category === selectedCategory;
       
-      // If the selected category is 'Personal', we only need to check the search term.
-      if (selectedCategory === 'Personal') {
-          return matchesSearch;
-      }
-
       return matchesSearch && matchesCategory;
-    });
+    }) || [];
   }, [searchTerm, selectedCategory, marketplaceTools, personalTools]);
   
   const handleClearFilters = () => {
@@ -199,3 +200,5 @@ export default function DashboardClient() {
     </>
   );
 }
+
+    

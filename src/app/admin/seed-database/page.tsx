@@ -39,7 +39,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
         rating: 4.9,
         iconName: 'MessageSquare',
         apiDetails: 'Requires a user prompt. Model selection is optional. Returns a chat response.',
-        placeholder: 'Ask ChatGPT a question...',
+        placeholder: 'ask a question, optionally, include a file/image in your query',
         creator: 'CompanyAI',
     },
     {
@@ -214,6 +214,19 @@ const personalToolsToSeed: (Omit<Tool, 'id' | 'is_featured' | 'category'> & { us
         placeholder: 'Paste your Python script here for refactoring...',
         creator: 'Audrey Hepburn',
     },
+    {
+        userId: 'demo-user-talent-assoc',
+        name: 'Weekly Project Update',
+        description: 'Generates a weekly project status update from raw notes.',
+        longDescription: 'This tool takes bullet points, meeting notes, and task updates, and formats them into a standardized weekly project update email to be sent to stakeholders.',
+        operations_area: ['delivery'],
+        coin_cost: 2,
+        rating: 5.0,
+        iconName: 'FileText',
+        apiDetails: 'API requires bullet points or raw text notes.',
+        placeholder: 'Paste your weekly notes here to generate a formatted update...',
+        creator: 'Company Demo User',
+    }
 ];
 
 // Function to add 'is_featured' to a random subset of tools
@@ -533,10 +546,11 @@ export default function SeedDatabasePage() {
             // eslint-disable-next-line @typescript-eslint/no-unused-vars
             const { userId, ...restOfToolData } = toolData;
             
-            const newTool: Omit<Tool, 'id' | 'is_featured'> & {id: string, is_featured: boolean} = {
+            const newTool: Omit<Tool, 'id' | 'is_featured'> & {id: string, is_featured: boolean, category: string} = {
                 ...restOfToolData,
                 id: toolId,
                 is_featured: false, // Personal tools are not featured
+                category: 'Personal'
             };
 
             return setDoc(docRef, newTool, { merge: true }).catch(serverError => {
@@ -683,7 +697,5 @@ const SuccessButtonContent = ({ text }: { text: string }) => (
         {text}
     </>
 );
-
-    
 
     
