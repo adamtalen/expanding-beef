@@ -2,7 +2,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { Treemap, ResponsiveContainer, Tooltip, Cell } from 'recharts';
+import { Treemap, ResponsiveContainer, Tooltip, Cell, Rectangle } from 'recharts';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 // Custom Tooltip for Treemap
@@ -30,12 +30,12 @@ const MOCK_API_USAGE_DATA = [
   { name: 'Apify', executions: 70 },
   { name: 'SalesForce', executions: 55 },
   { name: 'Google Studio', executions: 40 },
-  { name: 'MS Teams', executions: 30 },
+  { name: 'MS Teams', executions: 35 },
   { name: 'Slack', executions: 25 },
   { name: 'Airtable', executions: 20 },
   { name: 'ElevenLabs', executions: 15 },
   { name: 'Tavily', executions: 12 },
-  { name: 'Meta (Instagram)', executions: 9 },
+  { name: 'Meta', executions: 9 },
 ];
 
 const COLORS = [
@@ -44,39 +44,59 @@ const COLORS = [
   '#f4a261', '#e76f51', '#2a9d8f', '#264653', '#e9c46a'
 ];
 
+// Custom content renderer for the treemap cells
+const CustomizedContent = (props: any) => {
+    const { depth, x, y, width, height, index, name, executions } = props;
+    
+    // Only render label if the box is large enough
+    const isLargeEnough = width > 50 && height > 25;
+
+    return (
+        <g>
+            <Rectangle
+                {...props}
+                fill={COLORS[index % COLORS.length]}
+                stroke="#fff"
+            />
+            {isLargeEnough && (
+                 <text
+                    x={x + width / 2}
+                    y={y + height / 2}
+                    textAnchor="middle"
+                    dominantBaseline="middle"
+                    fill="#fff"
+                    className="text-xs font-medium"
+                >
+                    {name}
+                </text>
+            )}
+        </g>
+    );
+};
+
+
 export default function ApiUsageTreemap() {
-
-  const chartData = useMemo(() => {
-    return MOCK_API_USAGE_DATA.map((item, index) => ({
-        ...item,
-        fill: COLORS[index % COLORS.length],
-    }));
-  }, []);
-
 
   return (
     <Card>
       <CardHeader>
         <CardTitle>API Usage Overview</CardTitle>
-        <CardDescription>A snapshot of recent executions by underlying API provider.</CardDescription>
+        <CardDescription>A snapshot of executions by underlying API provider.</CardDescription>
       </CardHeader>
       <CardContent>
         <ResponsiveContainer width="100%" height={350}>
             <Treemap
-                data={chartData}
+                data={MOCK_API_USAGE_DATA}
                 dataKey="executions"
                 ratio={4 / 3}
                 stroke="#fff"
-                fill="#8884d8"
-                isAnimationActive={true}
+                content={<CustomizedContent />}
             >
                 <Tooltip content={<CustomTooltip />} />
-                {chartData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.fill} />
-                ))}
             </Treemap>
         </ResponsiveContainer>
       </CardContent>
     </Card>
   );
 }
+
