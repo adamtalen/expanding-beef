@@ -311,41 +311,70 @@ const usersToSeed: Omit<UserProfile, 'created_at' | 'updated_at'>[] = [
 
 const generateTransactions = (tools: (Omit<Tool, 'id'> & { id: string })[]): (Omit<Transaction, 'tool_run_id' | 'created_at' | 'updated_at' | 'tool_id'> & { tool_name: string, date: Date })[] => {
     const transactions: (Omit<Transaction, 'tool_run_id' | 'created_at' | 'updated_at' | 'tool_id'> & { tool_name: string, date: Date })[] = [];
-    const startDate = new Date('2025-05-01T00:00:00Z');
-    const now = new Date(); // Use current date for dynamic calculation
     const userIds = usersToSeed.map(u => u.uid);
+    const now = new Date();
 
-    const monthlyGrowth = [
-        0.1, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5 // Approx 16 months
-    ];
+    const generateDate = (daysAgo: number, spread: number = 0) => {
+        const date = new Date();
+        date.setDate(date.getDate() - daysAgo);
+        const randomHour = Math.floor(Math.random() * 24);
+        const randomMinute = Math.floor(Math.random() * 60);
+        date.setHours(randomHour, randomMinute, 0, 0);
 
-    let monthIndex = 0;
-    for (let d = new Date(startDate); d <= now; d.setMonth(d.getMonth() + 1)) {
-        const growthFactor = monthlyGrowth[monthIndex] || 1.5;
-        const numTransactions = Math.floor((Math.random() * 5 + 5) * growthFactor); // Base 5-10 transactions, scaled by growth
-
-        for (let i = 0; i < numTransactions; i++) {
-            const randomTool = tools[Math.floor(Math.random() * tools.length)];
-            const randomUser = userIds[Math.floor(Math.random() * userIds.length)];
-
-            const dayInMonth = Math.floor(Math.random() * 28) + 1;
-            const transactionDate = new Date(d.getFullYear(), d.getMonth(), dayInMonth);
-
-            if (transactionDate > now) continue;
-
-            transactions.push({
-                user_id: randomUser,
-                tool_name: randomTool.name,
-                input_data: `Mock input for ${randomTool.name}`,
-                output_data: `Mock output for ${randomTool.name}`,
-                coins_earned: randomTool.coin_cost,
-                date: transactionDate,
-            });
+        if (spread > 0) {
+            const spreadDays = Math.floor(Math.random() * spread);
+            date.setDate(date.getDate() - spreadDays);
         }
-        monthIndex++;
+        return date;
+    };
+
+    // Helper to create a single transaction
+    const createTransaction = (date: Date) => {
+        const randomTool = tools[Math.floor(Math.random() * tools.length)];
+        const randomUser = userIds[Math.floor(Math.random() * userIds.length)];
+        return {
+            user_id: randomUser,
+            tool_name: randomTool.name,
+            input_data: `Mock input for ${randomTool.name}`,
+            output_data: `Mock output for ${randomTool.name}`,
+            coins_earned: randomTool.coin_cost,
+            date: date,
+        };
+    };
+    
+    // --- Generate Transactions based on user's logic ---
+
+    // **Last 24 hours:** Simulate high usage for today
+    for (let i = 0; i < 25; i++) {
+        transactions.push(createTransaction(generateDate(0)));
+    }
+    
+    // **Last 7 days:** Simulate consistent daily usage
+    for (let day = 1; day < 7; day++) {
+        for (let i = 0; i < 20; i++) { // ~20 transactions per day
+            transactions.push(createTransaction(generateDate(day)));
+        }
     }
 
-    return transactions;
+    // **Last 30 days:** Simulate slightly lower usage for the preceding weeks
+    for (let day = 7; day < 30; day++) {
+        for (let i = 0; i < 10; i++) { // ~10 transactions per day
+            transactions.push(createTransaction(generateDate(day)));
+        }
+    }
+
+    // **Last Year:** Fill in the rest of the year with sparse, growing data
+    // Approx 7 months ago was start date
+    const startMonth = 7;
+    for (let month = 1; month < startMonth; month++) {
+        const transactionsPerMonth = 15 + month * 5; // Start with ~15, grow to ~45
+        for (let i = 0; i < transactionsPerMonth; i++) {
+            const daysInThatMonth = 30 * month;
+            transactions.push(createTransaction(generateDate(daysInThatMonth, 28))); // Spread transactions over the month
+        }
+    }
+    
+    return transactions.filter(t => t.date <= now);
 };
 
 
@@ -728,3 +757,5 @@ const SuccessButtonContent = ({ text }: { text: string }) => (
         {text}
     </>
 );
+
+    
