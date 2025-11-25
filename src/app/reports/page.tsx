@@ -115,10 +115,9 @@ export default function ReportsPage() {
                         <UsageByAreaChart timeRange={timeRange} />
                         <UsageByCategoryChart timeRange={timeRange} />
                     </div>
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                         <UsageOverTimeChart />
-                         <ApiUsageTreemap timeRange={timeRange} />
-                    </div>
+                    
+                    <UsageOverTimeChart />
+                    <ApiUsageTreemap timeRange={timeRange} />
                 </div>
             </main>
             <Footer />

@@ -18,6 +18,7 @@ interface ApiUsageTreemapProps {
 const COLORS = [
   '#8884d8', '#82ca9d', '#ffc658', '#ff8042', '#0088fe', '#00c49f',
   '#ffbb28', '#ff82a9', '#d0ed57', '#a4de6c', '#8dd1e1', '#83a6ed',
+  '#f4a261', '#e76f51', '#2a9d8f', '#264653', '#e9c46a'
 ];
 
 // Custom Tooltip for Treemap
