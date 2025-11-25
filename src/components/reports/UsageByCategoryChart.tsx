@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useMemo } from 'react';
@@ -5,7 +6,7 @@ import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection, collectionGroup, query } from 'firebase/firestore';
 import type { Transaction, Tool, ToolCategory } from '@/lib/types';
 
-import { Pie, PieChart, ResponsiveContainer } from 'recharts';
+import { Pie, PieChart, ResponsiveContainer, Cell } from 'recharts';
 import {
   ChartContainer,
   ChartTooltip,
@@ -64,7 +65,6 @@ export default function UsageByCategoryChart() {
         .map(([category, count]) => ({
             name: formatCategoryName(category),
             executions: count,
-            fill: `var(--color-${category})`,
         }))
         .sort((a, b) => b.executions - a.executions);
 
@@ -77,10 +77,9 @@ export default function UsageByCategoryChart() {
         return acc;
     }, {} as any);
     
-    // Remap fill colors based on generated config
     const finalChartData = data.map(item => ({
         ...item,
-        fill: `var(--color-${item.name.replace(/\s+/g, '')})`
+        fill: config[item.name.replace(/\s+/g, '')]?.color || 'hsl(var(--chart-1))'
     }));
 
     return { chartData: finalChartData, chartConfig: config };
@@ -101,16 +100,14 @@ export default function UsageByCategoryChart() {
         <ChartContainer config={chartConfig} className="h-80 w-full">
             <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
-                    <ChartTooltip content={<ChartTooltipContent hideLabel />} />
-                    <Pie
-                        data={chartData}
-                        dataKey="executions"
-                        nameKey="name"
-                        innerRadius={60}
-                        strokeWidth={5}
-                    />
+                    <ChartTooltip content={<ChartTooltipContent hideLabel nameKey="name" />} />
+                    <Pie data={chartData} dataKey="executions" nameKey="name" innerRadius={60} strokeWidth={5}>
+                      {chartData.map((entry) => (
+                        <Cell key={`cell-${entry.name}`} fill={entry.fill} />
+                      ))}
+                    </Pie>
                     <ChartLegend
-                        content={<ChartLegendContent nameKey="name" />}
+                        content={<ChartLegendContent />}
                         className="-translate-y-2 flex-wrap gap-2 [&>*]:basis-1/4 [&>*]:justify-center"
                     />
                 </PieChart>
