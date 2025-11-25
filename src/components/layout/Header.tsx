@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { LogOut, PanelLeft, User, Database, LayoutDashboard, Coins, BrainCircuit } from 'lucide-react';
+import { LogOut, PanelLeft, User, Database, LayoutDashboard, Coins, BrainCircuit, LineChart } from 'lucide-react';
 import { signOut } from 'firebase/auth';
 import { doc } from 'firebase/firestore';
 
@@ -59,6 +59,7 @@ export default function Header() {
   };
 
   const isLoading = isUserLoading || isProfileLoading;
+  const canAccessReporting = userProfile && ['data-manager', 'data-admin', 'super-admin'].includes(userProfile.access_level);
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -90,6 +91,15 @@ export default function Header() {
                   {link.label}
                 </Link>
               ))}
+               {canAccessReporting && (
+                 <Link
+                    href="/reports"
+                    className="text-lg font-medium text-foreground hover:text-primary"
+                    onClick={() => setOpen(false)}
+                    >
+                    Reporting
+                 </Link>
+               )}
                <Link
                   href="/admin/seed-database"
                   className="text-lg font-medium text-foreground hover:text-primary"
@@ -113,6 +123,15 @@ export default function Header() {
               {link.label}
             </Link>
           ))}
+           {canAccessReporting && (
+              <Link
+                href="/reports"
+                className="text-foreground/60 transition-colors hover:text-foreground/80 flex items-center gap-2"
+              >
+                <LineChart className="h-4 w-4" />
+                Reporting
+              </Link>
+           )}
             <Link
               href="/admin/seed-database"
               className="text-foreground/60 transition-colors hover:text-foreground/80 flex items-center gap-1"
@@ -163,6 +182,14 @@ export default function Header() {
                         <span>Dashboard</span>
                     </Link>
                   </DropdownMenuItem>
+                  {canAccessReporting && (
+                    <DropdownMenuItem asChild>
+                        <Link href="/reports">
+                            <LineChart className="mr-2 h-4 w-4" />
+                            <span>Reporting</span>
+                        </Link>
+                    </DropdownMenuItem>
+                  )}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleLogout}>
                     <LogOut className="mr-2 h-4 w-4" />
