@@ -135,5 +135,3 @@ export default function UsageByCategoryChart({ timeRange }: UsageByCategoryChart
     </Card>
   );
 }
-
-    

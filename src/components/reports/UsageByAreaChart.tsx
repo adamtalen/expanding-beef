@@ -135,5 +135,3 @@ export default function UsageByAreaChart({ timeRange }: UsageByAreaChartProps) {
     </Card>
   );
 }
-
-    
