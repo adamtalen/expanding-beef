@@ -2,24 +2,8 @@
 'use client';
 
 import { useMemo } from 'react';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, collectionGroup, query } from 'firebase/firestore';
-import type { Transaction, Tool } from '@/lib/types';
-import type { TimeRange } from '@/app/reports/page';
-
 import { Treemap, ResponsiveContainer, Tooltip, Cell } from 'recharts';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Skeleton } from '@/components/ui/skeleton';
-
-interface ApiUsageTreemapProps {
-    timeRange: TimeRange;
-}
-
-const COLORS = [
-  '#8884d8', '#82ca9d', '#ffc658', '#ff8042', '#0088fe', '#00c49f',
-  '#ffbb28', '#ff82a9', '#d0ed57', '#a4de6c', '#8dd1e1', '#83a6ed',
-  '#f4a261', '#e76f51', '#2a9d8f', '#264653', '#e9c46a'
-];
 
 // Custom Tooltip for Treemap
 const CustomTooltip = ({ active, payload }: any) => {
@@ -35,78 +19,46 @@ const CustomTooltip = ({ active, payload }: any) => {
   return null;
 };
 
+// Hardcoded demo data as requested
+const MOCK_API_USAGE_DATA = [
+  { name: 'OpenAI', executions: 420 },
+  { name: 'Google Gemini', executions: 310 },
+  { name: 'Anthropic - Claude', executions: 180 },
+  { name: 'Google Workplace', executions: 150 },
+  { name: 'LinkedIn', executions: 120 },
+  { name: 'OCR', executions: 95 },
+  { name: 'Apify', executions: 70 },
+  { name: 'SalesForce', executions: 55 },
+  { name: 'Google Studio', executions: 40 },
+  { name: 'Microsoft Teams', executions: 30 },
+  { name: 'Slack', executions: 25 },
+  { name: 'Airtable', executions: 20 },
+  { name: 'ElevenLabs', executions: 15 },
+  { name: 'Tavily', executions: 12 },
+  { name: 'Meta (Instagram)', executions: 9 },
+];
 
-export default function ApiUsageTreemap({ timeRange }: ApiUsageTreemapProps) {
-  const firestore = useFirestore();
+const COLORS = [
+  '#8884d8', '#82ca9d', '#ffc658', '#ff8042', '#0088fe', '#00c49f',
+  '#ffbb28', '#ff82a9', '#d0ed57', '#a4de6c', '#8dd1e1', '#83a6ed',
+  '#f4a261', '#e76f51', '#2a9d8f', '#264653', '#e9c46a'
+];
 
-  const transactionsQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return query(collectionGroup(firestore, 'transactions'));
-  }, [firestore]);
-
-  const toolsQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return query(collection(firestore, 'tools'));
-  }, [firestore]);
-
-  const personalToolsQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return query(collection(firestore, 'personal-tools'));
-  }, [firestore]);
-
-  const { data: transactions, isLoading: isLoadingTransactions } = useCollection<Transaction>(transactionsQuery);
-  const { data: marketplaceTools, isLoading: isLoadingTools } = useCollection<Tool>(toolsQuery);
-  const { data: personalTools, isLoading: isLoadingPersonalTools } = useCollection<Tool>(personalToolsQuery);
-  
-  const isLoading = isLoadingTransactions || isLoadingTools || isLoadingPersonalTools;
+export default function ApiUsageTreemap() {
 
   const chartData = useMemo(() => {
-    if (isLoading || !transactions || !marketplaceTools) return [];
+    return MOCK_API_USAGE_DATA.map((item, index) => ({
+        ...item,
+        fill: COLORS[index % COLORS.length],
+    }));
+  }, []);
 
-    const now = new Date();
-    const getTimeLimit = (range: TimeRange): Date => {
-        const limit = new Date(now);
-        switch (range) {
-            case 'day': limit.setDate(now.getDate() - 1); break;
-            case 'week': limit.setDate(now.getDate() - 7); break;
-            case 'month': limit.setMonth(now.getMonth() - 1); break;
-            case 'year': limit.setFullYear(now.getFullYear() - 1); break;
-            case 'all': return new Date('2025-05-01T00:00:00Z');
-        }
-        return limit;
-    };
-    const timeLimit = getTimeLimit(timeRange);
-
-    const filteredTransactions = transactions.filter(t => new Date(t.created_at) >= timeLimit);
-
-    const allTools = [...(marketplaceTools || []), ...(personalTools || [])];
-    const toolMap = new Map(allTools.map(tool => [tool.id, tool]));
-    const apiCounts: { [key: string]: number } = {};
-
-    filteredTransactions.forEach(transaction => {
-      const tool = toolMap.get(transaction.tool_id);
-      if (tool && tool.apiProvider) {
-        apiCounts[tool.apiProvider] = (apiCounts[tool.apiProvider] || 0) + 1;
-      }
-    });
-
-    return Object.entries(apiCounts).map(([api, count], index) => ({
-      name: api,
-      executions: count,
-      fill: COLORS[index % COLORS.length],
-    })).sort((a, b) => b.executions - a.executions);
-
-  }, [transactions, marketplaceTools, personalTools, timeRange, isLoading]);
-
-  if (isLoading) {
-    return <Skeleton className="h-[450px] w-full" />;
-  }
 
   return (
     <Card>
       <CardHeader>
         <CardTitle>API Usage Overview</CardTitle>
-        <CardDescription>Executions by underlying API provider.</CardDescription>
+        <CardDescription>A snapshot of recent executions by underlying API provider.</CardDescription>
       </CardHeader>
       <CardContent>
         <ResponsiveContainer width="100%" height={350}>
