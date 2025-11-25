@@ -21,8 +21,8 @@ const CustomTooltip = ({ active, payload }: any) => {
 
 // Hardcoded demo data with emphasis on business app integrations
 const MOCK_API_USAGE_DATA = [
-  { name: 'Google Workplace', executions: 450 },
-  { name: 'SalesForce', executions: 420 },
+  { name: 'SalesForce', executions: 450 },
+  { name: 'Google Workplace', executions: 420 },
   { name: 'LinkedIn', executions: 380 },
   { name: 'OpenAI', executions: 280 },
   { name: 'Google Gemini', executions: 250 },
