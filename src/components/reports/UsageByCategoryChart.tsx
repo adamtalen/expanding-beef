@@ -6,13 +6,11 @@ import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection, collectionGroup, query } from 'firebase/firestore';
 import type { Transaction, Tool, ToolCategory } from '@/lib/types';
 
-import { Pie, PieChart, ResponsiveContainer, Cell } from 'recharts';
+import { Pie, PieChart, ResponsiveContainer, Cell, Legend } from 'recharts';
 import {
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
-  ChartLegend,
-  ChartLegendContent,
 } from '@/components/ui/chart';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -100,16 +98,15 @@ export default function UsageByCategoryChart() {
         <ChartContainer config={chartConfig} className="h-80 w-full">
             <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
-                    <ChartTooltip content={<ChartTooltipContent hideLabel nameKey="name" />} />
-                    <Pie data={chartData} dataKey="executions" nameKey="name" innerRadius={60} strokeWidth={5}>
-                      {chartData.map((entry) => (
-                        <Cell key={`cell-${entry.name}`} fill={entry.fill} />
+                    <ChartTooltip 
+                        content={<ChartTooltipContent formatter={(value, name) => `${value}`} />} 
+                    />
+                    <Pie data={chartData} dataKey="executions" nameKey="name" innerRadius={60} strokeWidth={5} label={({ name, executions }) => `${name} ${executions}`}>
+                      {chartData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={entry.fill} />
                       ))}
                     </Pie>
-                    <ChartLegend
-                        content={<ChartLegendContent />}
-                        className="-translate-y-2 flex-wrap gap-2 [&>*]:basis-1/4 [&>*]:justify-center"
-                    />
+                    <Legend />
                 </PieChart>
             </ResponsiveContainer>
         </ChartContainer>
