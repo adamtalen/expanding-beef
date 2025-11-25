@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useRouter } from 'next/navigation';
@@ -10,6 +9,8 @@ import { doc } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { ShieldAlert, LineChart } from 'lucide-react';
+import UsageByAreaChart from '@/components/reports/UsageByAreaChart';
+import UsageByCategoryChart from '@/components/reports/UsageByCategoryChart';
 
 function ReportsPageSkeleton() {
     return (
@@ -20,7 +21,10 @@ function ReportsPageSkeleton() {
                     <Skeleton className="h-10 w-1/3" />
                     <Skeleton className="h-6 w-1/2" />
                 </div>
-                <Skeleton className="h-96 w-full" />
+                <div className="grid md:grid-cols-2 gap-8">
+                    <Skeleton className="h-96 w-full" />
+                    <Skeleton className="h-96 w-full" />
+                </div>
             </main>
             <Footer />
         </div>
@@ -79,16 +83,12 @@ export default function ReportsPage() {
                     </p>
                 </div>
                 
-                <div className="border-2 border-dashed rounded-lg p-16 text-center">
-                    <h2 className="text-xl font-semibold text-foreground">Reporting Dashboard Coming Soon</h2>
-                    <p className="text-muted-foreground mt-2">
-                        This section is under construction. Check back soon for detailed analytics on tool usage, user engagement, and more.
-                    </p>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <UsageByAreaChart />
+                    <UsageByCategoryChart />
                 </div>
-
             </main>
             <Footer />
         </div>
     );
 }
-
