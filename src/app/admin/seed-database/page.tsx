@@ -202,7 +202,7 @@ const toolsToSeed: Omit<Tool, 'id' | 'is_featured'>[] = [
 
 const personalToolsToSeed: (Omit<Tool, 'id' | 'is_featured' | 'category'> & { ownerId: string })[] = [
     {
-        ownerId: 'demo-user-talent-assoc',
+        ownerId: 'M6hND0pMR8OHxYmEAaF7ZSvcKRT2',
         name: 'Weekly Project Report',
         description: "Weekly progress report, pulling in KANBAN from Asana and team members updates. From Project Team Leads, pulls in company emails to clients regarding assigned projects and internal company chats and emails, from team leads and team members and summarizes chronologically to find supporting patterns.",
         longDescription: "Weekly progress report, pulling in KANBAN from Asana and team members updates. From Project Team Leads, pulls in company emails to clients regarding assigned projects and internal company chats and emails, from team leads and team members and summarizes chronologically to find supporting patterns.",
@@ -286,7 +286,7 @@ const usersToSeed: Omit<UserProfile, 'created_at' | 'updated_at'>[] = [
         operations_area: [...ALL_OPERATIONS_AREAS]
     },
     {
-        uid: 'demo-user-talent-assoc',
+        uid: 'M6hND0pMR8OHxYmEAaF7ZSvcKRT2',
         displayName: 'Company Demo User',
         email: 'contact@talent-associates.com',
         photoURL: 'https://picsum.photos/seed/talent/200/200',
@@ -682,3 +682,5 @@ const SuccessButtonContent = ({ text }: { text: string }) => (
         {text}
     </>
 );
+
+    
