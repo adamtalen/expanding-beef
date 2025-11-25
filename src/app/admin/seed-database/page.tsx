@@ -213,6 +213,19 @@ const personalToolsToSeed: (Omit<Tool, 'id' | 'is_featured' | 'category'> & { ow
         apiDetails: 'This tool is a custom automation. The interface provides a dropdown to select a project.',
         placeholder: 'Select a project to generate a report.',
         creator: 'Company Demo User',
+    },
+    {
+        ownerId: 'A8MS9C31wPV7ZONh7ilqdvCL5cb2',
+        name: 'Weekly Project Report',
+        description: "Weekly progress report, pulling in KANBAN from Asana and team members updates. From Project Team Leads, pulls in company emails to clients regarding assigned projects and internal company chats and emails, from team leads and team members and summarizes chronologically to find supporting patterns.",
+        longDescription: "Weekly progress report, pulling in KANBAN from Asana and team members updates. From Project Team Leads, pulls in company emails to clients regarding assigned projects and internal company chats and emails, from team leads and team members and summarizes chronologically to find supporting patterns.",
+        operations_area: ['delivery'],
+        coin_cost: 2,
+        rating: 5.0,
+        iconName: 'FileText',
+        apiDetails: 'This tool is a custom automation. The interface provides a dropdown to select a project.',
+        placeholder: 'Select a project to generate a report.',
+        creator: 'InternalAI User',
     }
 ];
 
@@ -528,7 +541,8 @@ export default function SeedDatabasePage() {
         }
 
         const promises = personalToolsToSeed.map((toolData) => {
-            const toolId = toolData.name.toLowerCase().replace(/\s+/g, '-');
+            // Generate a unique ID for the tool based on its name and owner, to avoid duplicates for the same user
+            const toolId = `${toolData.name.toLowerCase().replace(/\s+/g, '-')}-${toolData.ownerId.slice(0, 5)}`;
             const personalToolRef = doc(firestore, 'personal-tools', toolId);
             
             const newTool: Omit<Tool, 'is_featured' | 'category'> & {id: string, is_featured: boolean, category: string, ownerId: string} = {
