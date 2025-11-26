@@ -1,9 +1,12 @@
+// It is crucial that these variables are prefixed with NEXT_PUBLIC_
+// so that they are exposed to the client-side browser environment.
+// https://nextjs.org/docs/pages/building-your-application/configuring/environment-variables
+
 export const firebaseConfig = {
-  "projectId": "internal-ai-portal-30636-afa0b",
-  "appId": "1:1010733725316:web:9c8b5d05abf2b7989ab4d1",
-  "apiKey": "AIzaSyCjl9BLK55NDTrVIR0osrmYhDg9ca1nngU",
-  "authDomain": "internal-ai-portal-30636-afa0b.firebaseapp.com",
-  "storageBucket": "internal-ai-portal-30636-afa0b.appspot.com",
-  "measurementId": "",
-  "messagingSenderId": "1010733725316"
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
 };
