@@ -69,7 +69,7 @@ export default function LandingPage() {
                 <div className="container mx-auto px-4">
                     <div className="text-center mb-12">
                         <h2 className="text-3xl md:text-4xl font-bold font-headline">Why CompanyAI?</h2>
-                        <p className="text-lg text-muted-foreground mt-2 max-w-3xl mx-auto">A central portal for Automations and AI tools designed to manage, make and use AI and automations and incentivize your talented people for AI success.</p>
+                        <p className="text-lg text-muted-foreground mt-2 max-w-3xl mx-auto">Make, use and manage your AI and automations, and incentivize your talented people for AI success.</p>
                     </div>
                     <div className="grid md:grid-cols-3 gap-8">
                         <div className="text-center p-8 border rounded-lg bg-card">
