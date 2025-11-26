@@ -1,3 +1,4 @@
+
 // It is crucial that these variables are prefixed with NEXT_PUBLIC_
 // so that they are exposed to the client-side browser environment.
 // https://nextjs.org/docs/pages/building-your-application/configuring/environment-variables
