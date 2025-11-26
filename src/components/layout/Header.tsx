@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -30,7 +31,7 @@ const navLinks = [
 ];
 
 export default function Header() {
-  const { user, isLoading: isUserLoading } = useUser();
+  const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
   const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === 'true';
   

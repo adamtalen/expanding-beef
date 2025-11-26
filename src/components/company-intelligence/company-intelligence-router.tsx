@@ -43,7 +43,7 @@ const TABS_CONFIG = [
 
 
 export default function CompanyIntelligenceRouter() {
-  const { user, isLoading: isUserLoading } = useUser();
+  const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
 
   const userDocRef = useMemoFirebase(() => {

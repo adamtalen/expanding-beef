@@ -42,7 +42,7 @@ function ReportsPageSkeleton() {
 }
 
 export default function ReportsPage() {
-    const { user, isLoading: isUserLoading } = useUser();
+    const { user, isUserLoading } = useUser();
     const firestore = useFirestore();
     const router = useRouter();
     const [timeRange, setTimeRange] = useState<TimeRange>('all');

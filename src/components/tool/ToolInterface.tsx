@@ -33,7 +33,7 @@ const hasAccess = (userAreas: string[], toolAreas: string[]): boolean => {
 
 // This component acts as a router for different tool UIs.
 export default function ToolInterface({ tool, isPersonal }: ToolInterfaceProps) {
-  const { user, isLoading: isUserLoading } = useUser();
+  const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
 
   const userDocRef = useMemoFirebase(() => {

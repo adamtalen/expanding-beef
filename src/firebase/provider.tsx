@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { DependencyList, createContext, useContext, ReactNode, useMemo, useState, useEffect } from 'react';
@@ -114,7 +115,7 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
         } else if (isDemoMode) {
             // No real user, but we are in demo mode, so we set our fake user.
             // We cast our UserProfile to User because the app is typed to handle either.
-            setUserAuthState({ user: demoUserProfile as User, isUserLoading: false, userError: null });
+            setUserAuthState({ user: demoUserProfile as unknown as User, isUserLoading: false, userError: null });
         } else {
             // No real user and not in demo mode.
             setUserAuthState({ user: null, isUserLoading: false, userError: null });

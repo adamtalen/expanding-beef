@@ -401,6 +401,7 @@ const filestoreToSeed: Omit<CompanyIntelligenceStore, 'id' | 'created_at' | 'upd
     operations_area: 'sales',
     fileSearchStoreId: "testfilestore-p3a8f8z445rq",
     fileSearchStoreName: "fileSearchStores/testfilestore-p3a8f8z445rq",
+    schemaId: '', // Added missing property
     creator_uid: "A8MS9C31wPV7ZONh7ilqdvCL5cb2" // Super Admin user
 };
 

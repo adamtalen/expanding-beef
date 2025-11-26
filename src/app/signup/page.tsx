@@ -1,9 +1,11 @@
+
 import Link from 'next/link';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { SignupForm } from '@/components/auth/SignupForm';
 import { Logo } from '@/components/Logo';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Info } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 export default function SignupPage() {
   const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === 'true';

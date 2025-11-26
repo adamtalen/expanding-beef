@@ -11,7 +11,7 @@ import type { UserProfile } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 
 export default function CompanyIntelligencePage() {
-  const { user, isLoading: isUserLoading } = useUser();
+  const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
 
   const userDocRef = useMemoFirebase(() => {

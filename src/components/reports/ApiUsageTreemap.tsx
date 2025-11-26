@@ -2,7 +2,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { Treemap, ResponsiveContainer, Tooltip, Cell, Rectangle } from 'recharts';
+import { Treemap, ResponsiveContainer, Tooltip } from 'recharts';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 // Custom Tooltip for Treemap
@@ -53,10 +53,16 @@ const CustomizedContent = (props: any) => {
 
     return (
         <g>
-            <Rectangle
-                {...props}
-                fill={COLORS[index % COLORS.length]}
-                stroke="#fff"
+            <rect
+                x={x}
+                y={y}
+                width={width}
+                height={height}
+                style={{
+                    fill: COLORS[index % COLORS.length],
+                    stroke: '#fff',
+                    strokeWidth: 2,
+                }}
             />
             {isLargeEnough && (
                  <text
@@ -88,7 +94,7 @@ export default function ApiUsageTreemap({ timeRange }: { timeRange: string }) {
             <Treemap
                 data={MOCK_API_USAGE_DATA}
                 dataKey="executions"
-                ratio={4 / 3}
+                aspectRatio={4 / 3}
                 stroke="#fff"
                 content={<CustomizedContent />}
             >

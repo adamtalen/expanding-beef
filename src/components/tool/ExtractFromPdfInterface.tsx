@@ -41,7 +41,7 @@ export function ExtractFromPdfInterface({ tool, userProfile }: ToolInterfaceProp
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [fileName, setFileName] = useState('');
   const [isDragging, setIsDragging] = useState(false);
-  const [notificationEmail, setNotificationEmail] = useState('');
+  const [notificationEmail, setNotificationEmail] = useState<string | null>(null);
   const [selectedAction, setSelectedAction] = useState<ActionType>('extract');
   const { toast } = useToast();
   const Icon = getIcon(tool.iconName);
@@ -130,7 +130,7 @@ export function ExtractFromPdfInterface({ tool, userProfile }: ToolInterfaceProp
     let runId;
     try {
       const pdfDataUri = await fileToDataUri(selectedFile);
-      const emailToSend = notificationEmail || user?.email;
+      const emailToSend = notificationEmail || user?.email || undefined;
       const timestamp = new Date().toISOString();
 
       const inputs = {
@@ -293,7 +293,7 @@ export function ExtractFromPdfInterface({ tool, userProfile }: ToolInterfaceProp
                             id="notification-email"
                             type="email"
                             placeholder="Defaults to your account email"
-                            value={notificationEmail}
+                            value={notificationEmail || ''}
                             onChange={(e) => setNotificationEmail(e.target.value)}
                             className="pl-10"
                             disabled={isDemoMode}

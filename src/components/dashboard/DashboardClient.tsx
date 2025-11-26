@@ -23,7 +23,7 @@ export default function DashboardClient() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<ToolCategory | 'all' | 'Personal'>('all');
   const firestore = useFirestore();
-  const { user, isLoading: isUserLoading } = useUser();
+  const { user, isUserLoading } = useUser();
 
   // Fetch marketplace tools
   const toolsCollectionRef = useMemoFirebase(() => {

@@ -16,7 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { doc, updateDoc, collection, query, where } from 'firebase/firestore';
-import { updateProfile } from 'firebase/auth';
+import { updateProfile, User } from 'firebase/auth';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Loader2, Coins, Upload, Link as LinkIcon, Briefcase, UserCheck, ShieldQuestion, ChevronsUpDown, Check, LineChart, ChevronRight, UserCog } from 'lucide-react';
 import { errorEmitter } from '@/firebase/error-emitter';
@@ -32,7 +32,7 @@ import { Textarea } from '@/components/ui/textarea';
 
 
 export default function ProfilePage() {
-  const { user, isLoading: isUserLoading } = useUser();
+  const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
   const storage = useStorage();
   const router = useRouter();
@@ -92,8 +92,8 @@ export default function ProfilePage() {
     
     setIsSaving(true);
     try {
-        if(user.displayName !== displayName) {
-            await updateProfile(user, { displayName });
+        if((user as User).displayName !== displayName) {
+            await updateProfile((user as User), { displayName });
         }
 
         const userRef = doc(firestore, 'users', user.uid);
@@ -141,7 +141,7 @@ export default function ProfilePage() {
 
         if (photoURL) {
             // Update Firebase Auth profile
-            await updateProfile(user, { photoURL });
+            await updateProfile(user as User, { photoURL });
             // Update Firestore document
             const userRef = doc(firestore, 'users', user.uid);
             await updateDoc(userRef, { photoURL, updated_at: new Date().toISOString() });
