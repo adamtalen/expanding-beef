@@ -88,58 +88,60 @@ function CreateNewSchema({ userProfile, onSchemaCreated }: { userProfile: UserPr
                 <CardTitle>Configure New Schema</CardTitle>
                 <CardDescription>Define the details for your new schema.</CardDescription>
             </CardHeader>
-            <CardContent as="fieldset" disabled={isSaving} className="disabled:opacity-50 space-y-6">
-                <div className="space-y-2">
-                   <Label htmlFor="schema-name">Schema Name</Label>
-                   <Input id="schema-name" placeholder="e.g., CRM Data, Support Tickets" value={schemaName} onChange={e => setSchemaName(e.target.value)} />
-                </div>
-                <div className="space-y-2">
-                   <Label htmlFor="schema-desc">Description</Label>
-                   <Textarea id="schema-desc" placeholder="A brief description of this schema..." value={schemaDescription} onChange={e => setSchemaDescription(e.target.value)} />
-                </div>
-                 <div className="space-y-2">
-                    <Label>Operational Area</Label>
-                    <Select onValueChange={(value: OperationsArea) => setSchemaArea(value)} value={schemaArea}>
-                        <SelectTrigger><SelectValue placeholder="Select an area..." /></SelectTrigger>
-                        <SelectContent>{ALL_OPERATIONS_AREAS.map(area => (<SelectItem key={area} value={area} className="capitalize">{area}</SelectItem>))}</SelectContent>
-                    </Select>
-                </div>
-                <Separator />
-                <div>
-                    <Label className="text-lg font-semibold">Metadata Fields</Label>
-                    <div className="flex items-center gap-2 mt-2">
-                    <Input placeholder="e.g., client_id" value={newFieldName} onChange={e => setNewFieldName(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleAddField()} />
-                    <Button onClick={handleAddField} type="button"><PlusCircle className="mr-2 h-4 w-4" /> Add Field</Button>
+            <CardContent>
+                <fieldset disabled={isSaving} className="disabled:opacity-50 space-y-6">
+                    <div className="space-y-2">
+                    <Label htmlFor="schema-name">Schema Name</Label>
+                    <Input id="schema-name" placeholder="e.g., CRM Data, Support Tickets" value={schemaName} onChange={e => setSchemaName(e.target.value)} />
                     </div>
-                    <div className="mt-4 space-y-2">
-                        {metadataFields.length === 0 ? (<p className="text-sm text-muted-foreground text-center py-4 border-dashed border-2 rounded-lg">No metadata fields defined.</p>) : (
-                            metadataFields.map(field => (
-                                <div key={field} className="flex items-center justify-between bg-secondary p-2 rounded-md">
-                                    <span className="font-mono text-sm">{field}</span>
-                                    <Button variant="ghost" size="icon" type="button" onClick={() => handleRemoveField(field)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
-                                </div>)))}
+                    <div className="space-y-2">
+                    <Label htmlFor="schema-desc">Description</Label>
+                    <Textarea id="schema-desc" placeholder="A brief description of this schema..." value={schemaDescription} onChange={e => setSchemaDescription(e.target.value)} />
                     </div>
-                </div>
-                <Separator />
-                <div>
-                    <Label className="text-lg font-semibold">Default Guardrails</Label>
-                     <p className="text-sm text-muted-foreground mb-2">Set default safety rules.</p>
-                    <div className="space-y-4 mt-2">
-                        <div className="flex items-center justify-between p-3 border rounded-md"><Label htmlFor="topical-alignment-switch" className="cursor-pointer">Topical Alignment (within Operational Area scope)</Label><Switch id="topical-alignment-switch" checked={guardrails.topicalAlignment} onCheckedChange={(val) => handleGuardrailChange('topicalAlignment', val)} /></div>
-                        <div className="flex items-center justify-between p-3 border rounded-md"><Label htmlFor="jailbreak-switch" className="cursor-pointer">Jailbreak/Prompt Injection Guard</Label><Switch id="jailbreak-switch" checked={guardrails.jailbreak} onCheckedChange={(val) => handleGuardrailChange('jailbreak', val)} /></div>
-                        <div className="flex items-center justify-between p-3 border rounded-md"><Label htmlFor="pii-switch" className="cursor-pointer">Sanitize PII</Label><Switch id="pii-switch" checked={guardrails.sanitizePII} onCheckedChange={(val) => handleGuardrailChange('sanitizePII', val)} /></div>
-                        <div className="flex items-center justify-between p-3 border rounded-md"><Label htmlFor="nsfw-switch" className="cursor-pointer">Block NSFW Content</Label><Switch id="nsfw-switch" checked={guardrails.nsfw} onCheckedChange={(val) => handleGuardrailChange('nsfw', val)} /></div>
-                        <div className="flex items-center justify-between p-3 border rounded-md"><Label htmlFor="keys-switch" className="cursor-pointer">Block Secret Keys / Credentials</Label><Switch id="keys-switch" checked={guardrails.secretKeys} onCheckedChange={(val) => handleGuardrailChange('secretKeys', val)} /></div>
-                        <div className="p-3 border rounded-md space-y-2"><div className="flex items-center justify-between"><Label htmlFor="keywords-switch" className="cursor-pointer">Block Specific Keywords</Label><Switch id="keywords-switch" checked={guardrails.keywords} onCheckedChange={(val) => handleGuardrailChange('keywords', val)} /></div>{guardrails.keywords && (<Textarea placeholder="Enter comma-separated keywords..." value={guardrails.keywordList} onChange={(e) => handleGuardrailChange('keywordList', e.target.value)} className="mt-2 bg-background"/>)}</div>
-                        <div className="p-3 border rounded-md space-y-2"><div className="flex items-center justify-between"><Label htmlFor="custom-switch" className="cursor-pointer">Enable Custom Guardrails</Label><Switch id="custom-switch" checked={guardrails.custom} onCheckedChange={(val) => handleGuardrailChange('custom', val)} /></div>{guardrails.custom && (<Textarea placeholder="Define custom rules or instructions..." value={guardrails.customRule} onChange={(e) => handleGuardrailChange('customRule', e.target.value)} className="mt-2 bg-background"/>)}</div>
+                    <div className="space-y-2">
+                        <Label>Operational Area</Label>
+                        <Select onValueChange={(value: OperationsArea) => setSchemaArea(value)} value={schemaArea}>
+                            <SelectTrigger><SelectValue placeholder="Select an area..." /></SelectTrigger>
+                            <SelectContent>{ALL_OPERATIONS_AREAS.map(area => (<SelectItem key={area} value={area} className="capitalize">{area}</SelectItem>))}</SelectContent>
+                        </Select>
                     </div>
-                </div>
-                 <div className="flex justify-end">
-                    <Button size="lg" onClick={handleSaveSchema}>
-                        {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                        Create Schema
-                    </Button>
-                </div>
+                    <Separator />
+                    <div>
+                        <Label className="text-lg font-semibold">Metadata Fields</Label>
+                        <div className="flex items-center gap-2 mt-2">
+                        <Input placeholder="e.g., client_id" value={newFieldName} onChange={e => setNewFieldName(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleAddField()} />
+                        <Button onClick={handleAddField} type="button"><PlusCircle className="mr-2 h-4 w-4" /> Add Field</Button>
+                        </div>
+                        <div className="mt-4 space-y-2">
+                            {metadataFields.length === 0 ? (<p className="text-sm text-muted-foreground text-center py-4 border-dashed border-2 rounded-lg">No metadata fields defined.</p>) : (
+                                metadataFields.map(field => (
+                                    <div key={field} className="flex items-center justify-between bg-secondary p-2 rounded-md">
+                                        <span className="font-mono text-sm">{field}</span>
+                                        <Button variant="ghost" size="icon" type="button" onClick={() => handleRemoveField(field)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                                    </div>)))}
+                        </div>
+                    </div>
+                    <Separator />
+                    <div>
+                        <Label className="text-lg font-semibold">Default Guardrails</Label>
+                        <p className="text-sm text-muted-foreground mb-2">Set default safety rules.</p>
+                        <div className="space-y-4 mt-2">
+                            <div className="flex items-center justify-between p-3 border rounded-md"><Label htmlFor="topical-alignment-switch" className="cursor-pointer">Topical Alignment (within Operational Area scope)</Label><Switch id="topical-alignment-switch" checked={guardrails.topicalAlignment} onCheckedChange={(val) => handleGuardrailChange('topicalAlignment', val)} /></div>
+                            <div className="flex items-center justify-between p-3 border rounded-md"><Label htmlFor="jailbreak-switch" className="cursor-pointer">Jailbreak/Prompt Injection Guard</Label><Switch id="jailbreak-switch" checked={guardrails.jailbreak} onCheckedChange={(val) => handleGuardrailChange('jailbreak', val)} /></div>
+                            <div className="flex items-center justify-between p-3 border rounded-md"><Label htmlFor="pii-switch" className="cursor-pointer">Sanitize PII</Label><Switch id="pii-switch" checked={guardrails.sanitizePII} onCheckedChange={(val) => handleGuardrailChange('sanitizePII', val)} /></div>
+                            <div className="flex items-center justify-between p-3 border rounded-md"><Label htmlFor="nsfw-switch" className="cursor-pointer">Block NSFW Content</Label><Switch id="nsfw-switch" checked={guardrails.nsfw} onCheckedChange={(val) => handleGuardrailChange('nsfw', val)} /></div>
+                            <div className="flex items-center justify-between p-3 border rounded-md"><Label htmlFor="keys-switch" className="cursor-pointer">Block Secret Keys / Credentials</Label><Switch id="keys-switch" checked={guardrails.secretKeys} onCheckedChange={(val) => handleGuardrailChange('secretKeys', val)} /></div>
+                            <div className="p-3 border rounded-md space-y-2"><div className="flex items-center justify-between"><Label htmlFor="keywords-switch" className="cursor-pointer">Block Specific Keywords</Label><Switch id="keywords-switch" checked={guardrails.keywords} onCheckedChange={(val) => handleGuardrailChange('keywords', val)} /></div>{guardrails.keywords && (<Textarea placeholder="Enter comma-separated keywords..." value={guardrails.keywordList} onChange={(e) => handleGuardrailChange('keywordList', e.target.value)} className="mt-2 bg-background"/>)}</div>
+                            <div className="p-3 border rounded-md space-y-2"><div className="flex items-center justify-between"><Label htmlFor="custom-switch" className="cursor-pointer">Enable Custom Guardrails</Label><Switch id="custom-switch" checked={guardrails.custom} onCheckedChange={(val) => handleGuardrailChange('custom', val)} /></div>{guardrails.custom && (<Textarea placeholder="Define custom rules or instructions..." value={guardrails.customRule} onChange={(e) => handleGuardrailChange('customRule', e.target.value)} className="mt-2 bg-background"/>)}</div>
+                        </div>
+                    </div>
+                    <div className="flex justify-end">
+                        <Button size="lg" onClick={handleSaveSchema}>
+                            {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                            Create Schema
+                        </Button>
+                    </div>
+                </fieldset>
             </CardContent>
         </Card>
     )
@@ -490,3 +492,5 @@ export default function ManageSchemasTab({ userProfile }: TabProps) {
     </div>
   );
 }
+
+    
