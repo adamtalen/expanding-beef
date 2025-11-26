@@ -107,16 +107,18 @@ export function SalesLeadQualifierInterface({ tool, userProfile }: ToolInterface
         reader.onload = (event) => {
             const text = event.target?.result as string;
             const rows = text.split(/\r?\n/);
-            const header = rows[0].split(',').map(h => h.trim());
+            // Handle potential BOM at the start of the file
+            const headerLine = rows[0].startsWith('\uFEFF') ? rows[0].substring(1) : rows[0];
+            const header = headerLine.split(',').map(h => h.trim());
             const profileIndex = header.indexOf('LinkinProfile');
 
             if (profileIndex === -1) {
-                return reject(new Error('CSV must have a column named "LinkinProfile".'));
+                return reject(new Error('CSV must have a column with the exact header name "LinkinProfile".'));
             }
 
             const urls = rows.slice(1)
                 .map(row => row.split(',')[profileIndex]?.trim())
-                .filter(url => url); // Filter out empty or undefined URLs
+                .filter(url => url && url.startsWith('http')); // Filter out empty/undefined and invalid URLs
             resolve(urls);
         };
         reader.onerror = () => {
@@ -147,7 +149,7 @@ export function SalesLeadQualifierInterface({ tool, userProfile }: ToolInterface
     }
     
     if (urls.length === 0) {
-      toast({ variant: 'destructive', title: 'No URLs Found', description: 'Your CSV file does not contain any LinkedIn URLs under the "LinkinProfile" column.' });
+      toast({ variant: 'destructive', title: 'No Valid URLs Found', description: 'Your CSV file does not contain any valid LinkedIn URLs under the "LinkinProfile" column.' });
       return;
     }
 
