@@ -8,8 +8,6 @@ import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { useUser } from '@/firebase';
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
 
 const features = [
   {
@@ -39,26 +37,10 @@ const features = [
 ];
 
 export default function LandingPage() {
-    const { user, isLoading } = useUser();
-    const router = useRouter();
-
-    useEffect(() => {
-        if (!isLoading && user) {
-            router.push('/dashboard');
-        }
-    }, [user, isLoading, router]);
-
+  const { user, isLoading } = useUser();
   const heroImage = PlaceHolderImages.find(img => img.id === 'hero-background');
 
   if (isLoading) {
-    return (
-        <div className="flex h-screen items-center justify-center">
-            <Sparkles className="h-16 w-16 animate-spin text-primary" />
-        </div>
-    );
-  }
-  
-  if(user) {
     return (
         <div className="flex h-screen items-center justify-center">
             <Sparkles className="h-16 w-16 animate-spin text-primary" />
