@@ -92,11 +92,11 @@ export default function LandingPage() {
                         </div>
                         <div className="text-center p-8 border rounded-lg bg-card">
                             <div className="flex justify-center items-center h-16 w-16 rounded-full bg-primary/10 mx-auto mb-4">
-                                <ShieldCheck className="h-8 w-8 text-primary" />
+                                <Zap className="h-8 w-8 text-primary" />
                             </div>
-                            <h3 className="text-xl font-headline mb-2">Centralized Intelligence</h3>
+                            <h3 className="text-xl font-headline mb-2">Built for Rapid Change</h3>
                             <p className="text-muted-foreground">
-                                Connect to your company's knowledge bases. Our Company Intelligence Hub allows you to query your internal data securely to get actionable insights.
+                                A centralized front end to custom AI tools allows you rapidly deploy new AI technologies from one location to maintain your competitive advantage- connect the back-end, configure and go.
                             </p>
                         </div>
                     </div>
@@ -115,9 +115,9 @@ export default function LandingPage() {
                     <div className="grid md:grid-cols-3 gap-8">
                         <div className="flex flex-col text-center p-8 border rounded-lg bg-card">
                             <div className="flex justify-center items-center h-16 w-16 rounded-full bg-primary/10 mx-auto mb-4">
-                                <BarChart className="h-8 w-8 text-primary" />
+                                <ShieldCheck className="h-8 w-8 text-primary" />
                             </div>
-                            <h3 className="text-xl font-headline mb-2">Centralize & Govern Your AI</h3>
+                            <h3 className="text-xl font-headline mb-2">Secure & Governed</h3>
                             <p className="text-muted-foreground">
                                 Create a single source of truth. Eliminate shadow AI by providing a secure, curated marketplace of company-approved tools and controlling data access.
                             </p>
