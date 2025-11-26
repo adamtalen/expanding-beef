@@ -19,13 +19,9 @@ export default function LandingPage() {
   const { user, isLoading } = useUser();
   const router = useRouter();
 
-  useEffect(() => {
-    if (!isLoading && user) {
-      router.push('/dashboard');
-    }
-  }, [user, isLoading, router]);
+  // The redirect logic that was here has been removed.
 
-  if (isLoading || user) {
+  if (isLoading) {
     return (
       <div className="flex h-screen items-center justify-center bg-background">
         <Loader2 className="h-16 w-16 animate-spin text-primary" />
