@@ -8,7 +8,7 @@ import Image from 'next/image';
 import { useUser } from '@/firebase';
 import { Logo } from '@/components/Logo';
 import { Button } from '@/components/ui/button';
-import { Loader2, Zap, BrainCircuit, ShieldCheck } from 'lucide-react';
+import { Loader2, Zap, BrainCircuit, ShieldCheck, LineChart, BarChart } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
@@ -51,7 +51,7 @@ export default function LandingPage() {
                         Unlock Your Team's Potential with AI
                     </h1>
                     <p className="text-lg md:text-xl text-muted-foreground max-w-3xl mx-auto mb-8 animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
-                        CompanyAI is the central marketplace for discovering, building, and deploying powerful AI tools and automations that supercharge your workflow.
+                        CompanyAI is a central marketplace for discovering, building, and deploying powerful AI tools and automations that supercharge your teams workflow and productivity.
                     </p>
                     <div className="flex justify-center gap-4 animate-fade-in-up" style={{ animationDelay: '0.4s' }}>
                         <Button asChild size="lg">
@@ -69,7 +69,7 @@ export default function LandingPage() {
                 <div className="container mx-auto px-4">
                     <div className="text-center mb-12">
                         <h2 className="text-3xl md:text-4xl font-bold font-headline">Why CompanyAI?</h2>
-                        <p className="text-lg text-muted-foreground mt-2">A unified platform for enterprise-grade AI solutions.</p>
+                        <p className="text-lg text-muted-foreground mt-2 max-w-3xl mx-auto">A central portal for Automations and AI tools with incentives to use and make automations sets your talented people up for success</p>
                     </div>
                     <div className="grid md:grid-cols-3 gap-8">
                         <div className="text-center p-8 border rounded-lg bg-card">
@@ -78,7 +78,7 @@ export default function LandingPage() {
                             </div>
                             <h3 className="text-xl font-headline mb-2">Automate Workflows</h3>
                             <p className="text-muted-foreground">
-                                Build and deploy custom AI automations to handle repetitive tasks, from lead qualification to content generation, freeing up your team for high-impact work.
+                                Deploy custom AI automations to handle repetitive tasks across all operational areas of your business, freeing up your team for high-impact work.
                             </p>
                         </div>
                         <div className="text-center p-8 border rounded-lg bg-card">
@@ -97,6 +97,47 @@ export default function LandingPage() {
                             <h3 className="text-xl font-headline mb-2">Secure & Governed</h3>
                             <p className="text-muted-foreground">
                                 Maintain control with role-based access, observability, and robust guardrails. Ensure all AI usage aligns with company policy and security standards.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+             {/* Strategic Asset Section */}
+            <section className="py-16 md:py-24 bg-secondary/30">
+                <div className="container mx-auto px-4">
+                    <div className="text-center mb-12">
+                        <h2 className="text-3xl md:text-4xl font-bold font-headline">A Strategic Asset For Your Business</h2>
+                        <p className="text-lg text-muted-foreground mt-2 max-w-4xl mx-auto">
+                            The Company AI Portal is more than a collection of AI and automation tools to power your workflows—it's a secure, observable, and intelligent platform designed to transform how your organization leverages artificial intelligence.
+                        </p>
+                    </div>
+                    <div className="grid md:grid-cols-3 gap-8">
+                        <div className="flex flex-col text-center p-8 border rounded-lg bg-card">
+                            <div className="flex justify-center items-center h-16 w-16 rounded-full bg-primary/10 mx-auto mb-4">
+                                <BarChart className="h-8 w-8 text-primary" />
+                            </div>
+                            <h3 className="text-xl font-headline mb-2">Centralize & Govern Your AI</h3>
+                            <p className="text-muted-foreground">
+                                Create a single source of truth. Eliminate shadow AI by providing a secure, curated marketplace of company-approved tools and controlling data access.
+                            </p>
+                        </div>
+                        <div className="flex flex-col text-center p-8 border rounded-lg bg-card">
+                             <div className="flex justify-center items-center h-16 w-16 rounded-full bg-primary/10 mx-auto mb-4">
+                                <BrainCircuit className="h-8 w-8 text-primary" />
+                            </div>
+                            <h3 className="text-xl font-headline mb-2">Unlock Company Intelligence</h3>
+                            <p className="text-muted-foreground">
+                                Enable your team to query internal knowledge bases securely. Get instant, context-aware answers from your own proprietary data, without public exposure.
+                            </p>
+                        </div>
+                        <div className="flex flex-col text-center p-8 border rounded-lg bg-card">
+                             <div className="flex justify-center items-center h-16 w-16 rounded-full bg-primary/10 mx-auto mb-4">
+                                <LineChart className="h-8 w-8 text-primary" />
+                            </div>
+                            <h3 className="text-xl font-headline mb-2">Drive Innovation & ROI</h3>
+                            <p className="text-muted-foreground">
+                                Rapidly deploy new AI automations, integrating the APIs from the tools your teams already use, saving hundreds of man-hours. Then, observe AI usage, manage costs, identify high-value use cases, and measure the impact on productivity and performance.
                             </p>
                         </div>
                     </div>
