@@ -31,16 +31,6 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  async rewrites() {
-    return {
-      beforeFiles: [
-        {
-          source: '/api/flows/:path*',
-          destination: 'http://127.0.0.1:3400/api/flows/:path*',
-        },
-      ],
-    };
-  },
 };
 
 export default nextConfig;

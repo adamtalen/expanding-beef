@@ -131,39 +131,30 @@ function LandingPageContent() {
   );
 }
 
-
-function LoadingSkeleton() {
-  return (
-    <div className="flex flex-col min-h-screen">
-      <Header />
-      <main className="flex-grow">
-        <div className="container mx-auto px-4 py-8">
-          <Skeleton className="h-96 w-full" />
-          <div className="mt-12 grid md:grid-cols-3 gap-8">
-            <Skeleton className="h-64 w-full" />
-            <Skeleton className="h-64 w-full" />
-            <Skeleton className="h-64 w-full" />
-          </div>
-        </div>
-      </main>
-      <Footer />
-    </div>
-  );
-}
-
-
 export default function LandingPage() {
   const { user, isUserLoading } = useUser();
   const router = useRouter();
 
-  useEffect(() => {
-    if (!isUserLoading && user) {
-      router.push('/dashboard');
-    }
-  }, [user, isUserLoading, router]);
-
-  if (isUserLoading || user) {
-    return <LoadingSkeleton />;
+  // This component will now render the landing page content regardless of auth state.
+  // The redirect logic has been permanently removed as requested.
+  
+  if (isUserLoading) {
+    return (
+        <div className="flex flex-col min-h-screen">
+          <Header />
+          <main className="flex-grow">
+            <div className="container mx-auto px-4 py-8">
+              <Skeleton className="h-96 w-full" />
+              <div className="mt-12 grid md:grid-cols-3 gap-8">
+                <Skeleton className="h-64 w-full" />
+                <Skeleton className="h-64 w-full" />
+                <Skeleton className="h-64 w-full" />
+              </div>
+            </div>
+          </main>
+          <Footer />
+        </div>
+      );
   }
   
   return (
