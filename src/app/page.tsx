@@ -1,4 +1,3 @@
-
 'use client';
 
 import Link from 'next/link';
@@ -19,7 +18,11 @@ export default function LandingPage() {
   const { user, isLoading } = useUser();
   const router = useRouter();
 
-  // The redirect logic that was here has been removed.
+  useEffect(() => {
+    if (!isLoading && user) {
+      router.push('/dashboard');
+    }
+  }, [user, isLoading, router]);
 
   if (isLoading) {
     return (
@@ -27,6 +30,16 @@ export default function LandingPage() {
         <Loader2 className="h-16 w-16 animate-spin text-primary" />
         <p className="ml-4 text-muted-foreground">Loading application...</p>
       </div>
+    );
+  }
+  
+  if (user) {
+    // This state is temporary while the redirect is in progress.
+    return (
+        <div className="flex h-screen items-center justify-center bg-background">
+            <Loader2 className="h-16 w-16 animate-spin text-primary" />
+            <p className="ml-4 text-muted-foreground">Redirecting to dashboard...</p>
+        </div>
     );
   }
   
