@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { useUser } from '@/firebase';
+import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
 import { Loader2, Zap, BrainCircuit, ShieldCheck, LineChart } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
@@ -12,9 +14,18 @@ import { Button } from '@/components/ui/button';
 const heroImage = PlaceHolderImages.find(p => p.id === 'hero-background');
 
 export default function LandingPage() {
-  const { isLoading } = useUser();
+  const { user, isLoading } = useUser();
+  const router = useRouter();
 
-  if (isLoading) {
+  useEffect(() => {
+    // If the user is loaded and exists, redirect to the dashboard.
+    if (!isLoading && user) {
+      router.push('/dashboard');
+    }
+  }, [user, isLoading, router]);
+
+  // Show a loading screen while checking for user or if user exists (before redirect happens)
+  if (isLoading || user) {
     return (
       <div className="flex h-screen items-center justify-center bg-background">
         <Loader2 className="h-16 w-16 animate-spin text-primary" />
@@ -23,6 +34,7 @@ export default function LandingPage() {
     );
   }
   
+  // If no user and not loading, show the landing page.
   return (
     <div className="flex flex-col min-h-screen bg-background">
         <Header />
