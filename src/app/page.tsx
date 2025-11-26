@@ -85,18 +85,18 @@ export default function LandingPage() {
                             <div className="flex justify-center items-center h-16 w-16 rounded-full bg-primary/10 mx-auto mb-4">
                                 <BrainCircuit className="h-8 w-8 text-primary" />
                             </div>
-                            <h3 className="text-xl font-headline mb-2">Centralized Intelligence</h3>
+                            <h3 className="text-xl font-headline mb-2">Share your Automation Success</h3>
                             <p className="text-muted-foreground">
-                                Connect to your company's knowledge bases. Our Company Intelligence Hub allows you to query your internal data securely to get actionable insights.
+                                A central platform allows a high performing AI workflow from one area of your business be discovered by another, compounding productivity gains across the organization.
                             </p>
                         </div>
                         <div className="text-center p-8 border rounded-lg bg-card">
                             <div className="flex justify-center items-center h-16 w-16 rounded-full bg-primary/10 mx-auto mb-4">
                                 <ShieldCheck className="h-8 w-8 text-primary" />
                             </div>
-                            <h3 className="text-xl font-headline mb-2">Secure & Governed</h3>
+                            <h3 className="text-xl font-headline mb-2">Centralized Intelligence</h3>
                             <p className="text-muted-foreground">
-                                Maintain control with role-based access, observability, and robust guardrails. Ensure all AI usage aligns with company policy and security standards.
+                                Connect to your company's knowledge bases. Our Company Intelligence Hub allows you to query your internal data securely to get actionable insights.
                             </p>
                         </div>
                     </div>
