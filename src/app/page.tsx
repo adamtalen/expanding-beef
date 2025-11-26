@@ -41,6 +41,7 @@ export default function LandingPage() {
   const { user, isLoading } = useUser();
   const heroImage = PlaceHolderImages.find(img => img.id === 'hero-background');
 
+  // isLoading is handled to prevent flash of content, but no redirect occurs.
   if (isLoading) {
     return (
         <div className="flex h-screen items-center justify-center">
@@ -77,7 +78,7 @@ export default function LandingPage() {
             </p>
             <div className="flex justify-center gap-4 animate-fade-in-up" style={{ animationDelay: '0.4s' }}>
               <Button asChild size="lg">
-                <Link href="/login">
+                <Link href={user ? "/dashboard" : "/login"}>
                   Get Started <ArrowRight className="ml-2" />
                 </Link>
               </Button>
@@ -114,12 +115,12 @@ export default function LandingPage() {
         {/* CTA Section */}
         <section className="py-20">
           <div className="container mx-auto px-4 text-center">
-            <h2 className="text-3xl md:text-4xl font-bold font-headline">Ready to Get Started?</h2>
+            <h2 className="text-3xl md:text-4xl font-bold font-headline">A Strategic Asset for your Business</h2>
             <p className="text-muted-foreground mt-2 mb-6 max-w-2xl mx-auto">
               Log in to access the full marketplace, or explore our interactive demo to see what's possible.
             </p>
             <Button asChild size="lg">
-              <Link href="/login">Access the Marketplace</Link>
+              <Link href={user ? "/dashboard" : "/login"}>Access the Marketplace</Link>
             </Button>
           </div>
         </section>
