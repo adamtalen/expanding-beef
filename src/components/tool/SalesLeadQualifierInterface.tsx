@@ -33,7 +33,6 @@ interface ToolInterfaceProps {
 }
 
 const formSchema = z.object({
-  linkedinUrls: z.array(z.object({ value: z.string().optional() })).optional(),
   criteria: z.string().min(10, {
     message: 'Qualification criteria must be at least 10 characters.',
   }),
@@ -58,14 +57,8 @@ export function SalesLeadQualifierInterface({ tool, userProfile }: ToolInterface
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      linkedinUrls: [{ value: '' }],
       criteria: '',
     },
-  });
-
-  const { fields, append, remove } = useFieldArray({
-    control: form.control,
-    name: "linkedinUrls",
   });
   
   useEffect(() => {
@@ -139,23 +132,22 @@ export function SalesLeadQualifierInterface({ tool, userProfile }: ToolInterface
       return;
     }
 
-    let urls: string[] = values.linkedinUrls?.map(item => item.value).filter((value): value is string => !!value) || [];
-
-    if (selectedFile) {
-        try {
-            const csvUrls = await parseCsv(selectedFile);
-            urls = [...urls, ...csvUrls];
-        } catch (error: any) {
-            toast({ variant: 'destructive', title: 'CSV Error', description: error.message });
-            return;
-        }
+    if (!selectedFile) {
+        toast({ variant: 'destructive', title: 'No CSV File Provided', description: 'Please upload a CSV file with LinkedIn URLs.' });
+        return;
     }
     
-    // Remove duplicates
-    urls = [...new Set(urls)];
+    let urls: string[] = [];
 
+    try {
+        urls = await parseCsv(selectedFile);
+    } catch (error: any) {
+        toast({ variant: 'destructive', title: 'CSV Error', description: error.message });
+        return;
+    }
+    
     if (urls.length === 0) {
-      toast({ variant: 'destructive', title: 'No Input Provided', description: 'Please provide at least one LinkedIn URL or upload a CSV file.' });
+      toast({ variant: 'destructive', title: 'No URLs Found', description: 'Your CSV file does not contain any LinkedIn URLs under the "LinkinProfile" column.' });
       return;
     }
 
@@ -248,43 +240,17 @@ export function SalesLeadQualifierInterface({ tool, userProfile }: ToolInterface
         <Card>
           <CardHeader>
             <CardTitle className="font-headline">Tool Interface</CardTitle>
-            <CardDescription>Provide lead details manually or via CSV to run the qualification.</CardDescription>
+            <CardDescription>
+                This is a bulk LinkedIn Lead Qualifier. Upload a CSV file of LinkedIn person profiles and the Qualification Criteria and it will run the qualification.
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
                 
-                {/* Multiple URL Inputs */}
-                <div className="space-y-4">
-                  <FormLabel>LinkedIn Profile URLs</FormLabel>
-                  {fields.map((field, index) => (
-                    <FormField
-                      key={field.id}
-                      control={form.control}
-                      name={`linkedinUrls.${index}.value`}
-                      render={({ field }) => (
-                        <FormItem>
-                          <div className="flex items-center gap-2">
-                            <FormControl>
-                              <Input placeholder="https://www.linkedin.com/in/username" {...field} />
-                            </FormControl>
-                            <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} disabled={fields.length <= 1}>
-                              <Trash2 className="h-4 w-4 text-destructive" />
-                            </Button>
-                          </div>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  ))}
-                  <Button type="button" variant="outline" size="sm" onClick={() => append({ value: "" })}>
-                    <PlusCircle className="mr-2 h-4 w-4" /> Add URL
-                  </Button>
-                </div>
-                
                 {/* CSV Upload */}
                 <div className="space-y-2">
-                    <Label htmlFor="csv-upload" className="font-medium">Or Upload CSV</Label>
+                    <Label htmlFor="csv-upload" className="font-medium">Upload CSV</Label>
                      <div
                         onDragEnter={handleDragEnter} onDragLeave={handleDragLeave}
                         onDragOver={handleDragOver} onDrop={handleDrop}
@@ -388,5 +354,3 @@ export function SalesLeadQualifierInterface({ tool, userProfile }: ToolInterface
     </div>
   );
 }
-
-    
