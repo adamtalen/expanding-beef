@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { Coins, Sparkles, Loader2, PlusCircle, Trash2, FileUp, Upload, Mail } from 'lucide-react';
+import { Coins, Sparkles, Loader2, PlusCircle, Trash2, FileUp, Upload, Mail, Info } from 'lucide-react';
 import type { Tool, UserProfile } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -43,6 +43,7 @@ type LoadingState = 'idle' | 'executing';
 export function SalesLeadQualifierInterface({ tool, userProfile }: ToolInterfaceProps) {
   const { user } = useUser();
   const firestore = useFirestore();
+  const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === 'true';
 
   const [loadingState, setLoadingState] = useState<LoadingState>('idle');
   const [output, setOutput] = useState<string>('');
@@ -266,7 +267,7 @@ export function SalesLeadQualifierInterface({ tool, userProfile }: ToolInterface
                                 <FileUp className="mr-2 h-4 w-4" />Choose File
                             </label>
                         </Button>
-                        <Input id="csv-upload" type="file" className="hidden" accept=".csv" onChange={handleFileChange} />
+                        <Input id="csv-upload" type="file" className="hidden" accept=".csv" onChange={handleFileChange} disabled={isDemoMode} />
                          {fileName && <p className="text-sm text-muted-foreground mt-3 truncate">Selected: {fileName}</p>}
                     </div>
                      <Alert variant="default" className="mt-2 text-sm">
@@ -283,7 +284,7 @@ export function SalesLeadQualifierInterface({ tool, userProfile }: ToolInterface
                     <FormItem>
                       <FormLabel>Qualification Criteria</FormLabel>
                       <FormControl>
-                        <Textarea placeholder={tool.placeholder} className="min-h-[100px]" {...field} />
+                        <Textarea placeholder={tool.placeholder} className="min-h-[100px]" {...field} disabled={isDemoMode} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -296,6 +297,7 @@ export function SalesLeadQualifierInterface({ tool, userProfile }: ToolInterface
                         id="email-results-toggle"
                         checked={emailResults}
                         onCheckedChange={setEmailResults}
+                        disabled={isDemoMode}
                     />
                     <Label htmlFor="email-results-toggle" className="cursor-pointer">
                         Email results in CSV file
@@ -317,18 +319,27 @@ export function SalesLeadQualifierInterface({ tool, userProfile }: ToolInterface
                                 value={notificationEmail}
                                 onChange={(e) => setNotificationEmail(e.target.value)}
                                 className="pl-10"
+                                disabled={isDemoMode}
                             />
                         </div>
                     </div>
                 )}
                 
-                <Button type="submit" size="lg" disabled={loadingState !== 'idle'}>
-                  {loadingState === 'executing' ? (
-                    <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Qualifying...</>
-                  ) : (
-                    <><Sparkles className="mr-2 h-4 w-4" /> Run Qualifier</>
-                  )}
-                </Button>
+                {isDemoMode ? (
+                    <Alert>
+                        <Info className="h-4 w-4" />
+                        <AlertTitle>Demo Mode</AlertTitle>
+                        <AlertDescription>Tool execution is disabled in demo mode.</AlertDescription>
+                    </Alert>
+                ) : (
+                    <Button type="submit" size="lg" disabled={loadingState !== 'idle'}>
+                    {loadingState === 'executing' ? (
+                        <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Qualifying...</>
+                    ) : (
+                        <><Sparkles className="mr-2 h-4 w-4" /> Run Qualifier</>
+                    )}
+                    </Button>
+                )}
               </form>
             </Form>
           </CardContent>

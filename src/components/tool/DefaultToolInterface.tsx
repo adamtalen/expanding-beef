@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
-import { Sparkles, Loader2, Coins, ShieldAlert } from 'lucide-react';
+import { Sparkles, Loader2, Coins, ShieldAlert, Info } from 'lucide-react';
 import { validateToolInputs } from '@/ai/flows/validate-tool-inputs';
 import type { Tool, UserProfile } from '@/lib/types';
 import { Button } from '@/components/ui/button';
@@ -35,6 +35,7 @@ type LoadingState = 'idle' | 'validating' | 'executing';
 export function DefaultToolInterface({ tool, userProfile }: { tool: Tool, userProfile: UserProfile }) {
   const firestore = useFirestore();
   const Icon = getIcon(tool.iconName);
+  const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === 'true';
 
   const [loadingState, setLoadingState] = useState<LoadingState>('idle');
   const [output, setOutput] = useState<string>('');
@@ -106,7 +107,7 @@ export function DefaultToolInterface({ tool, userProfile }: { tool: Tool, userPr
   }
 
   // Determine if this specific tool should show the project dropdown
-  const isWeeklyReportTool = tool.id === 'weekly-project-report';
+  const isWeeklyReportTool = tool.id.includes('weekly-project-report');
 
   return (
     <div className="grid gap-8 md:grid-cols-3">
@@ -207,17 +208,25 @@ export function DefaultToolInterface({ tool, userProfile }: { tool: Tool, userPr
                     </FormItem>
                   )}
                 />
-                <Button type="submit" size="lg" disabled={loadingState !== 'idle'}>
-                  {loadingState === 'validating' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  {loadingState === 'validating' && 'Validating Input...'}
-                  {loadingState === 'executing' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  {loadingState === 'executing' && 'Running Tool...'}
-                  {loadingState === 'idle' && (
-                    <>
-                      <Sparkles className="mr-2 h-4 w-4" /> Run Tool
-                    </>
-                  )}
-                </Button>
+                 {isDemoMode ? (
+                    <Alert>
+                        <Info className="h-4 w-4" />
+                        <AlertTitle>Demo Mode</AlertTitle>
+                        <AlertDescription>Tool execution is disabled in demo mode.</AlertDescription>
+                    </Alert>
+                ) : (
+                    <Button type="submit" size="lg" disabled={loadingState !== 'idle'}>
+                        {loadingState === 'validating' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        {loadingState === 'validating' && 'Validating Input...'}
+                        {loadingState === 'executing' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        {loadingState === 'executing' && 'Running Tool...'}
+                        {loadingState === 'idle' && (
+                            <>
+                            <Sparkles className="mr-2 h-4 w-4" /> Run Tool
+                            </>
+                        )}
+                    </Button>
+                )}
               </form>
             </Form>
           </CardContent>

@@ -17,9 +17,10 @@ import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Sparkles, Bot, Send, Loader2, Coins, Image as ImageIcon, X, Plus, PanelLeft } from 'lucide-react';
+import { Sparkles, Bot, Send, Loader2, Coins, Image as ImageIcon, X, Plus, PanelLeft, Info } from 'lucide-react';
 import { getIcon } from '@/lib/get-icon';
 import Image from 'next/image';
+import { Alert, AlertTitle, AlertDescription } from '../ui/alert';
 
 interface ToolInterfaceProps {
   tool: Tool;
@@ -47,6 +48,7 @@ export function ChatWithGptInterface({ tool, userProfile }: ToolInterfaceProps) 
     const { toast } = useToast();
     const Icon = getIcon(tool.iconName);
     const scrollAreaRef = useRef<HTMLDivElement>(null);
+    const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === 'true';
 
     const [selectedArea, setSelectedArea] = useState<OperationsArea>(userProfile.operations_area[0] || '');
     const [selectedModel, setSelectedModel] = useState<string>(models[0].id);
@@ -61,12 +63,12 @@ export function ChatWithGptInterface({ tool, userProfile }: ToolInterfaceProps) 
     const [isSidebarOpen, setIsSidebarOpen] = useState(true);
 
     const conversationsQuery = useMemoFirebase(() => {
-        if (!firestore || !userProfile.uid) return null;
+        if (!firestore || !userProfile.uid || isDemoMode) return null; // Don't fetch in demo mode
         return query(
             collection(firestore, `users/${userProfile.uid}/chatgpt_logs`),
             orderBy('timestamp', 'desc')
         );
-    }, [firestore, userProfile.uid]);
+    }, [firestore, userProfile.uid, isDemoMode]);
     const { data: rawLogs, isLoading: isLoadingLogs } = useCollection<ChatGPTUsageLog>(conversationsQuery);
     
     const conversations = useMemo(() => {
@@ -209,43 +211,45 @@ export function ChatWithGptInterface({ tool, userProfile }: ToolInterfaceProps) 
 
     return (
         <div className="flex gap-4 h-[calc(100vh-10rem)]">
-            <div className={cn("bg-background border-r transition-all duration-300 ease-in-out", isSidebarOpen ? "w-64" : "w-0 overflow-hidden")}>
-                <div className="flex flex-col h-full">
-                    <div className="p-4 flex justify-between items-center border-b">
-                        <h2 className="text-lg font-semibold">History</h2>
-                        <Button variant="ghost" size="icon" onClick={() => setIsSidebarOpen(false)}>
-                            <PanelLeft className="h-5 w-5"/>
-                        </Button>
-                    </div>
-                     <div className="p-2">
-                        <Button variant="outline" className="w-full" onClick={handleNewChat}>
-                            <Plus className="mr-2 h-4 w-4"/>
-                            New Chat
-                        </Button>
-                    </div>
-                    <ScrollArea className="flex-1">
-                        <div className="p-2 space-y-1">
-                            {isLoadingLogs ? (
-                                <p className="text-sm text-muted-foreground p-2">Loading history...</p>
-                            ) : (
-                                conversations.map(convo => (
-                                    <Button
-                                        key={convo.id}
-                                        variant={convo.id === conversationId ? "secondary" : "ghost"}
-                                        className="w-full justify-start h-auto py-2 px-3 text-left"
-                                        onClick={() => loadConversation(convo.id)}
-                                    >
-                                        <p className="text-sm truncate">{convo.prompt || "Chat"}</p>
-                                    </Button>
-                                ))
-                            )}
-                        </div>
-                    </ScrollArea>
-                </div>
-            </div>
+            {!isDemoMode && (
+              <div className={cn("bg-background border-r transition-all duration-300 ease-in-out", isSidebarOpen ? "w-64" : "w-0 overflow-hidden")}>
+                  <div className="flex flex-col h-full">
+                      <div className="p-4 flex justify-between items-center border-b">
+                          <h2 className="text-lg font-semibold">History</h2>
+                          <Button variant="ghost" size="icon" onClick={() => setIsSidebarOpen(false)}>
+                              <PanelLeft className="h-5 w-5"/>
+                          </Button>
+                      </div>
+                      <div className="p-2">
+                          <Button variant="outline" className="w-full" onClick={handleNewChat}>
+                              <Plus className="mr-2 h-4 w-4"/>
+                              New Chat
+                          </Button>
+                      </div>
+                      <ScrollArea className="flex-1">
+                          <div className="p-2 space-y-1">
+                              {isLoadingLogs ? (
+                                  <p className="text-sm text-muted-foreground p-2">Loading history...</p>
+                              ) : (
+                                  conversations.map(convo => (
+                                      <Button
+                                          key={convo.id}
+                                          variant={convo.id === conversationId ? "secondary" : "ghost"}
+                                          className="w-full justify-start h-auto py-2 px-3 text-left"
+                                          onClick={() => loadConversation(convo.id)}
+                                      >
+                                          <p className="text-sm truncate">{convo.prompt || "Chat"}</p>
+                                      </Button>
+                                  ))
+                              )}
+                          </div>
+                      </ScrollArea>
+                  </div>
+              </div>
+            )}
 
             <div className="flex-1 flex flex-col">
-                {!isSidebarOpen && (
+                {!isSidebarOpen && !isDemoMode && (
                     <Button variant="ghost" size="icon" onClick={() => setIsSidebarOpen(true)} className="absolute top-20 left-4 z-10">
                         <PanelLeft className="h-5 w-5"/>
                     </Button>
@@ -344,12 +348,19 @@ export function ChatWithGptInterface({ tool, userProfile }: ToolInterfaceProps) 
                                             </label>
                                         </Button>
                                         <Input id="image-upload" type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
-                                        <Input placeholder="Ask a question, optionally, include a file/image in your query" value={currentMessage} onChange={(e) => setCurrentMessage(e.target.value)} disabled={isLoading} />
-                                        <Button type="submit" disabled={isLoading || (!currentMessage.trim() && !imageFile)}>
+                                        <Input placeholder="Ask a question, optionally, include a file/image in your query" value={currentMessage} onChange={(e) => setCurrentMessage(e.target.value)} disabled={isLoading || isDemoMode} />
+                                        <Button type="submit" disabled={isLoading || isDemoMode || (!currentMessage.trim() && !imageFile)}>
                                             {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                                             <span className="sr-only">Send</span>
                                         </Button>
                                     </div>
+                                     {isDemoMode && (
+                                        <Alert className="mt-2">
+                                            <Info className="h-4 w-4" />
+                                            <AlertTitle>Demo Mode</AlertTitle>
+                                            <AlertDescription>Tool execution is disabled.</AlertDescription>
+                                        </Alert>
+                                    )}
                                 </form>
                             </div>
                         </div>

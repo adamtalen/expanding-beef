@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
-import { Coins, Sparkles, Loader2, ShieldAlert } from 'lucide-react';
+import { Coins, Sparkles, Loader2, ShieldAlert, Info } from 'lucide-react';
 import type { Tool, UserProfile } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -19,6 +19,8 @@ import { useUser, useFirestore } from '@/firebase';
 import { logTransaction } from '@/services/transactions';
 import { getOperationIcon } from '@/lib/get-operation-icon';
 import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from '../ui/tooltip';
+import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
+
 
 interface ToolInterfaceProps {
   tool: Tool;
@@ -36,6 +38,7 @@ type LoadingState = 'idle' | 'executing';
 export function GenericWebhookInterface({ tool, userProfile }: ToolInterfaceProps) {
   const { user } = useUser();
   const firestore = useFirestore();
+  const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === 'true';
 
   const [loadingState, setLoadingState] = useState<LoadingState>('idle');
   const [output, setOutput] = useState<string>('');
@@ -169,18 +172,26 @@ export function GenericWebhookInterface({ tool, userProfile }: ToolInterfaceProp
                     </FormItem>
                   )}
                 />
-                <Button type="submit" size="lg" disabled={loadingState !== 'idle'}>
-                  {loadingState === 'executing' ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Calling Webhook...
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles className="mr-2 h-4 w-4" /> Run Webhook
-                    </>
-                  )}
-                </Button>
+                {isDemoMode ? (
+                     <Alert>
+                        <Info className="h-4 w-4" />
+                        <AlertTitle>Demo Mode</AlertTitle>
+                        <AlertDescription>Tool execution is disabled in demo mode.</AlertDescription>
+                    </Alert>
+                ) : (
+                    <Button type="submit" size="lg" disabled={loadingState !== 'idle'}>
+                    {loadingState === 'executing' ? (
+                        <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Calling Webhook...
+                        </>
+                    ) : (
+                        <>
+                        <Sparkles className="mr-2 h-4 w-4" /> Run Webhook
+                        </>
+                    )}
+                    </Button>
+                )}
               </form>
             </Form>
           </CardContent>

@@ -5,7 +5,24 @@ import { FirebaseApp } from 'firebase/app';
 import { Firestore } from 'firebase/firestore';
 import { Auth, User, onAuthStateChanged } from 'firebase/auth';
 import { FirebaseStorage } from 'firebase/storage';
-import { FirebaseErrorListener } from '@/components/FirebaseErrorListener'
+import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
+import type { UserProfile } from '@/lib/types';
+import { ALL_OPERATIONS_AREAS } from '@/lib/types';
+
+
+// This is the hardcoded "anonymous" user for demo mode.
+const demoUserProfile: UserProfile = {
+  uid: 'demo-user',
+  displayName: 'Demo User (Data Manager)',
+  email: 'demo@example.com',
+  photoURL: 'https://picsum.photos/seed/demouser/200/200',
+  coins: 1337,
+  access_level: 'data-manager',
+  operations_area: [...ALL_OPERATIONS_AREAS],
+  created_at: new Date().toISOString(),
+  updated_at: new Date().toISOString(),
+};
+
 
 interface FirebaseProviderProps {
   children: ReactNode;
@@ -30,7 +47,7 @@ export interface FirebaseContextState {
   auth: Auth | null; // The Auth service instance
   storage: FirebaseStorage | null;
   // User authentication state
-  user: User | null;
+  user: User | UserProfile | null;
   isUserLoading: boolean; // True during initial auth check
   userError: Error | null; // Error from auth listener
 }
@@ -41,14 +58,14 @@ export interface FirebaseServicesAndUser {
   firestore: Firestore;
   auth: Auth;
   storage: FirebaseStorage;
-  user: User | null;
+  user: User | UserProfile | null;
   isUserLoading: boolean;
   userError: Error | null;
 }
 
 // Return type for useUser() - specific to user auth state
-export interface UserHookResult { // Renamed from UserAuthHookResult for consistency if desired, or keep as UserAuthHookResult
-  user: User | null;
+export interface UserHookResult {
+  user: User | UserProfile | null;
   isUserLoading: boolean;
   userError: Error | null;
 }
@@ -71,9 +88,17 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
     isUserLoading: true, // Start loading until first auth event
     userError: null,
   });
+  
+  const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === 'true';
 
   // Effect to subscribe to Firebase auth state changes
   useEffect(() => {
+    // In demo mode, we don't need a real Firebase user.
+    // We will simulate one after checking for a real one.
+    if (isDemoMode) {
+      setUserAuthState({ user: null, isUserLoading: true, userError: null });
+    }
+    
     if (!auth) { // If no Auth service instance, cannot determine user state
       setUserAuthState({ user: null, isUserLoading: false, userError: new Error("Auth service not provided.") });
       return;
@@ -84,7 +109,16 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
     const unsubscribe = onAuthStateChanged(
       auth,
       (firebaseUser) => { // Auth state determined
-        setUserAuthState({ user: firebaseUser, isUserLoading: false, userError: null });
+        if (firebaseUser) {
+            setUserAuthState({ user: firebaseUser, isUserLoading: false, userError: null });
+        } else if (isDemoMode) {
+            // No real user, but we are in demo mode, so we set our fake user.
+            // We cast our UserProfile to User because the app is typed to handle either.
+            setUserAuthState({ user: demoUserProfile as User, isUserLoading: false, userError: null });
+        } else {
+            // No real user and not in demo mode.
+            setUserAuthState({ user: null, isUserLoading: false, userError: null });
+        }
       },
       (error) => { // Auth listener error
         console.error("FirebaseProvider: onAuthStateChanged error:", error);
@@ -92,11 +126,12 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
       }
     );
     return () => unsubscribe(); // Cleanup
-  }, [auth]); // Depends on the auth instance
+  }, [auth, isDemoMode]); // Depends on the auth instance and demo mode status
 
   // Memoize the context value
   const contextValue = useMemo((): FirebaseContextState => {
     const servicesAvailable = !!(firebaseApp && firestore && auth && storage);
+    
     return {
       areServicesAvailable: servicesAvailable,
       firebaseApp: servicesAvailable ? firebaseApp : null,
@@ -127,19 +162,21 @@ export const useFirebase = (): FirebaseServicesAndUser => {
   if (context === undefined) {
     throw new Error('useFirebase must be used within a FirebaseProvider.');
   }
+  
+  const { areServicesAvailable, ...rest } = context;
 
-  if (!context.areServicesAvailable || !context.firebaseApp || !context.firestore || !context.auth || !context.storage) {
+  if (!areServicesAvailable || !rest.firebaseApp || !rest.firestore || !rest.auth || !rest.storage) {
     throw new Error('Firebase core services not available. Check FirebaseProvider props.');
   }
 
   return {
-    firebaseApp: context.firebaseApp,
-    firestore: context.firestore,
-    auth: context.auth,
-    storage: context.storage,
-    user: context.user,
-    isUserLoading: context.isUserLoading,
-    userError: context.userError,
+    firebaseApp: rest.firebaseApp,
+    firestore: rest.firestore,
+    auth: rest.auth,
+    storage: rest.storage,
+    user: rest.user,
+    isUserLoading: rest.isUserLoading,
+    userError: rest.userError,
   };
 };
 
@@ -186,7 +223,7 @@ export function useMemoFirebase<T>(factory: () => T, deps: DependencyList): T {
  * This provides the User object, loading status, and any auth errors.
  * @returns {UserHookResult} Object with user, isUserLoading, userError.
  */
-export const useUser = (): UserHookResult => { // Renamed from useAuthUser
-  const { user, isUserLoading, userError } = useFirebase(); // Leverages the main hook
+export const useUser = (): UserHookResult => {
+  const { user, isUserLoading, userError } = useFirebase();
   return { user, isUserLoading, userError };
 };

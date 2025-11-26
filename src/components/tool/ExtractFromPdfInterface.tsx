@@ -3,7 +3,7 @@
 
 import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
-import { Sparkles, Loader2, FileUp, Upload, Mail, Coins, ShieldAlert } from 'lucide-react';
+import { Sparkles, Loader2, FileUp, Upload, Mail, Coins, ShieldAlert, Info } from 'lucide-react';
 import type { Tool, UserProfile } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -34,6 +34,8 @@ type ActionType = 'extract' | 'summarize' | 'both';
 export function ExtractFromPdfInterface({ tool, userProfile }: ToolInterfaceProps) {
   const { user } = useUser();
   const firestore = useFirestore();
+  const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === 'true';
+
   const [loadingState, setLoadingState] = useState<LoadingState>('idle');
   const [output, setOutput] = useState<string>('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -258,6 +260,7 @@ export function ExtractFromPdfInterface({ tool, userProfile }: ToolInterfaceProp
                             className="hidden"
                             accept="application/pdf"
                             onChange={handleFileChange}
+                            disabled={isDemoMode}
                         />
                          {fileName && <p className="text-sm text-muted-foreground mt-4 truncate">Selected: {fileName}</p>}
                          <p className="text-xs text-muted-foreground mt-2">Maximum 12Mb PDF file size</p>
@@ -267,7 +270,7 @@ export function ExtractFromPdfInterface({ tool, userProfile }: ToolInterfaceProp
                 
                 <div className="space-y-2">
                     <Label htmlFor="action-select">Action</Label>
-                    <Select onValueChange={(value: ActionType) => setSelectedAction(value)} value={selectedAction}>
+                    <Select onValueChange={(value: ActionType) => setSelectedAction(value)} value={selectedAction} disabled={isDemoMode}>
                         <SelectTrigger id="action-select">
                             <SelectValue placeholder="Select an action..." />
                         </SelectTrigger>
@@ -293,23 +296,31 @@ export function ExtractFromPdfInterface({ tool, userProfile }: ToolInterfaceProp
                             value={notificationEmail}
                             onChange={(e) => setNotificationEmail(e.target.value)}
                             className="pl-10"
+                            disabled={isDemoMode}
                         />
                     </div>
                 </div>
 
-
-                <Button type="submit" size="lg" disabled={loadingState !== 'idle' || !selectedFile}>
-                    {loadingState === 'executing' ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Extracting Text...
-                      </>
-                    ) : (
-                      <>
-                        <Sparkles className="mr-2 h-4 w-4" /> Run Extractor
-                      </>
-                    )}
-                  </Button>
+                {isDemoMode ? (
+                    <Alert>
+                        <Info className="h-4 w-4" />
+                        <AlertTitle>Demo Mode</AlertTitle>
+                        <AlertDescription>Tool execution is disabled in demo mode.</AlertDescription>
+                    </Alert>
+                ) : (
+                    <Button type="submit" size="lg" disabled={loadingState !== 'idle' || !selectedFile}>
+                        {loadingState === 'executing' ? (
+                        <>
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            Extracting Text...
+                        </>
+                        ) : (
+                        <>
+                            <Sparkles className="mr-2 h-4 w-4" /> Run Extractor
+                        </>
+                        )}
+                    </Button>
+                )}
               </form>
             </CardContent>
           </Card>
@@ -342,5 +353,3 @@ export function ExtractFromPdfInterface({ tool, userProfile }: ToolInterfaceProp
     </div>
   );
 }
-
-    

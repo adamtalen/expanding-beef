@@ -5,6 +5,8 @@ import { LoginForm } from '@/components/auth/LoginForm';
 import { Logo } from '@/components/Logo';
 
 export default function LoginPage() {
+  const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === 'true';
+
   return (
     <div className="flex min-h-screen w-full items-center justify-center bg-background p-4">
       <div className="w-full max-w-md">
@@ -15,17 +17,26 @@ export default function LoginPage() {
         </div>
         <Card>
           <CardHeader className="text-center">
-            <CardTitle className="text-2xl font-headline">Welcome Back</CardTitle>
-            <CardDescription>Enter your credentials to access your account</CardDescription>
+            <CardTitle className="text-2xl font-headline">
+              {isDemoMode ? 'Demo Access' : 'Welcome Back'}
+            </CardTitle>
+            <CardDescription>
+              {isDemoMode 
+                ? 'Use one of the provided demo accounts to sign in.' 
+                : 'Enter your credentials to access your account.'
+              }
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <LoginForm />
-            <div className="mt-4 text-center text-sm">
-              Don&apos;t have an account?{' '}
-              <Link href="/signup" className="underline hover:text-primary">
-                Sign up
-              </Link>
-            </div>
+            {!isDemoMode && (
+              <div className="mt-4 text-center text-sm">
+                Don&apos;t have an account?{' '}
+                <Link href="/signup" className="underline hover:text-primary">
+                  Sign up
+                </Link>
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>

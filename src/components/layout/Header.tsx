@@ -32,6 +32,7 @@ const navLinks = [
 export default function Header() {
   const { user, isLoading: isUserLoading } = useUser();
   const firestore = useFirestore();
+  const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === 'true';
   
   const userDocRef = useMemoFirebase(() => {
     if (!firestore || !user) return null;
@@ -60,6 +61,10 @@ export default function Header() {
 
   const isLoading = isUserLoading || isProfileLoading;
   const canAccessReporting = userProfile && ['data-manager', 'data-admin', 'super-admin'].includes(userProfile.access_level);
+  
+  // In demo mode, don't show the seed DB link
+  const finalNavLinks = isDemoMode && !user ? navLinks.filter(link => link.href !== '/admin/seed-database') : navLinks;
+
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -81,7 +86,7 @@ export default function Header() {
               <Logo />
             </Link>
             <nav className="mt-8 flex flex-col gap-4">
-              {navLinks.map((link) => (
+              {finalNavLinks.map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}
@@ -100,20 +105,22 @@ export default function Header() {
                     Reporting
                  </Link>
                )}
-               <Link
-                  href="/admin/seed-database"
-                  className="text-lg font-medium text-foreground hover:text-primary"
-                  onClick={() => setOpen(false)}
-                >
-                  Seed Database
-                </Link>
+               {user && !isDemoMode && (
+                 <Link
+                    href="/admin/seed-database"
+                    className="text-lg font-medium text-foreground hover:text-primary"
+                    onClick={() => setOpen(false)}
+                  >
+                    Seed Database
+                  </Link>
+               )}
             </nav>
           </SheetContent>
         </Sheet>
         
         {/* Desktop Menu */}
         <nav className="hidden md:flex items-center gap-6 text-sm ml-6">
-          {navLinks.map((link) => (
+          {finalNavLinks.map((link) => (
             <Link
               key={link.href}
               href={link.href}
@@ -132,12 +139,14 @@ export default function Header() {
                 Reporting
               </Link>
            )}
+           {user && !isDemoMode && (
             <Link
               href="/admin/seed-database"
               className="text-foreground/60 transition-colors hover:text-foreground/80 flex items-center gap-1"
             >
               <Database className="h-4 w-4" /> Seed DB
             </Link>
+           )}
         </nav>
         
         <div className="flex flex-1 items-center justify-end gap-4">
@@ -203,9 +212,11 @@ export default function Header() {
               <Button variant="ghost" asChild>
                 <Link href="/login">Log In</Link>
               </Button>
-              <Button asChild>
-                <Link href="/signup">Sign Up</Link>
-              </Button>
+               {!isDemoMode && (
+                  <Button asChild>
+                    <Link href="/signup">Sign Up</Link>
+                  </Button>
+               )}
             </div>
           )}
         </div>
