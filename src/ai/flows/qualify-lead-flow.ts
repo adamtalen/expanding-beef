@@ -40,10 +40,6 @@ const qualifyLeadFlow = ai.defineFlow(
         userId: input.userId,
         notificationEmail: input.notificationEmail
     };
-    
-    console.log('--- Sending to Sales Lead Qualifier Webhook ---');
-    console.log(JSON.stringify(webhookBody, null, 2));
-
 
     const response = await fetch(webhookUrl, {
       method: 'POST',
