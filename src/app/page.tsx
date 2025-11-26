@@ -33,6 +33,8 @@ export default function LandingPage() {
   const { user, isLoading } = useUser();
   const heroImage = PlaceHolderImages.find(img => img.id === 'hero-background');
 
+  // NOTE: The redirect logic has been removed as requested.
+
   if (isLoading) {
     return (
         <div className="flex h-screen items-center justify-center">
