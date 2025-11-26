@@ -1,28 +1,18 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { useUser } from '@/firebase';
-import { Logo } from '@/components/Logo';
-import { Button } from '@/components/ui/button';
-import { Loader2, Zap, BrainCircuit, ShieldCheck, LineChart, BarChart } from 'lucide-react';
+import { Loader2, Zap, BrainCircuit, ShieldCheck, LineChart } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
+import { Button } from '@/components/ui/button';
 
 const heroImage = PlaceHolderImages.find(p => p.id === 'hero-background');
 
 export default function LandingPage() {
-  const { user, isLoading } = useUser();
-  const router = useRouter();
-
-  useEffect(() => {
-    if (!isLoading && user) {
-      router.push('/dashboard');
-    }
-  }, [user, isLoading, router]);
+  const { isLoading } = useUser();
 
   if (isLoading) {
     return (
@@ -30,16 +20,6 @@ export default function LandingPage() {
         <Loader2 className="h-16 w-16 animate-spin text-primary" />
         <p className="ml-4 text-muted-foreground">Loading application...</p>
       </div>
-    );
-  }
-  
-  if (user) {
-    // This state is temporary while the redirect is in progress.
-    return (
-        <div className="flex h-screen items-center justify-center bg-background">
-            <Loader2 className="h-16 w-16 animate-spin text-primary" />
-            <p className="ml-4 text-muted-foreground">Redirecting to dashboard...</p>
-        </div>
     );
   }
   
