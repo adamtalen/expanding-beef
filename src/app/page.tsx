@@ -3,37 +3,29 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowRight, Bot, Code, ScanEye, Sparkles, FileText, BrainCircuit } from 'lucide-react';
+import { ArrowRight, BrainCircuit, LineChart, BarChartHorizontalBig, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { useUser } from '@/firebase';
+import { Card, CardContent } from '@/components/ui/card';
 
-const features = [
+const strategicFeatures = [
+  {
+    icon: BarChartHorizontalBig,
+    name: 'Centralize & Govern Your AI',
+    description: 'Create a single source of truth. Eliminate shadow AI by providing a secure, curated marketplace of company-approved tools and controlling data access.',
+  },
   {
     icon: BrainCircuit,
-    name: 'Company Intelligence',
-    description: 'Get answers from an AI agent that understands your business and your data.',
-    image: PlaceHolderImages.find(img => img.id === 'feature-1'),
+    name: 'Unlock Company Intelligence',
+    description: 'Enable your team to query internal knowledge bases securely. Get instant, context-aware answers from your own proprietary data, without public exposure.',
   },
   {
-    icon: FileText,
-    name: 'Content Generation',
-    description: 'Create high-quality articles, marketing copy, and more in seconds.',
-    image: PlaceHolderImages.find(img => img.id === 'tool-text-generation'),
-  },
-  {
-    icon: ScanEye,
-    name: 'Image Analysis',
-    description: 'Unlock powerful insights from images with object, face, and text detection.',
-    image: PlaceHolderImages.find(img => img.id === 'tool-image-analysis'),
-  },
-  {
-    icon: Code,
-    name: 'Code Assistant',
-    description: 'Supercharge your development workflow with AI-powered code suggestions.',
-    image: PlaceHolderImages.find(img => img.id === 'tool-code-helper'),
+    icon: LineChart,
+    name: 'Drive Innovation & ROI',
+    description: 'Rapidly deploy new AI automations, integrating the APIs from the tools your teams already use, saving hundreds of man-hours. Then, observe AI usage, manage costs, identify high-value use cases, and measure the impact on productivity and performance.',
   },
 ];
 
@@ -41,7 +33,6 @@ export default function LandingPage() {
   const { user, isLoading } = useUser();
   const heroImage = PlaceHolderImages.find(img => img.id === 'hero-background');
 
-  // isLoading is handled to prevent flash of content, but no redirect occurs.
   if (isLoading) {
     return (
         <div className="flex h-screen items-center justify-center">
@@ -82,48 +73,37 @@ export default function LandingPage() {
                   Get Started <ArrowRight className="ml-2" />
                 </Link>
               </Button>
-              <Button asChild size="lg" variant="outline" className="bg-transparent text-white border-white hover:bg-white hover:text-black">
-                <Link href="/dashboard">View Demo</Link>
-              </Button>
             </div>
           </div>
         </section>
 
-        {/* Features Section */}
-        <section className="py-20 bg-secondary/30">
+        {/* Strategic Asset Section */}
+        <section className="py-20 bg-background">
           <div className="container mx-auto px-4">
-            <div className="text-center mb-12">
-              <h2 className="text-3xl md:text-4xl font-bold font-headline">A Universe of AI at Your Fingertips</h2>
-              <p className="text-muted-foreground mt-2 max-w-2xl mx-auto">
-                From generating content to analyzing complex data, find the perfect tool to streamline your work and drive innovation.
+            <div className="text-center mb-12 max-w-4xl mx-auto">
+              <h2 className="text-3xl md:text-4xl font-bold font-headline">A Strategic Asset For Your Business</h2>
+              <p className="text-muted-foreground mt-4 text-lg">
+                The Company AI Portal is more than a collection of AI and automation tools to power your
+                workflows—it's a secure, observable, and intelligent platform designed to transform how
+                your organization leverages artificial intelligence.
               </p>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-              {features.map((feature, index) => (
-                <div key={index} className="bg-card p-6 rounded-lg shadow-sm text-center transform transition-transform duration-300 hover:-translate-y-2">
-                    <div className="inline-block p-4 bg-primary/10 rounded-full mb-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              {strategicFeatures.map((feature) => (
+                <Card key={feature.name} className="bg-card text-center p-6 shadow-lg border-transparent hover:border-primary/30 hover:shadow-xl transition-all duration-300">
+                  <CardContent className="flex flex-col items-center gap-4 pt-6">
+                    <div className="bg-primary/10 p-4 rounded-lg inline-block">
                         <feature.icon className="h-8 w-8 text-primary" />
                     </div>
-                    <h3 className="text-xl font-semibold font-headline mb-2">{feature.name}</h3>
+                    <h3 className="text-xl font-semibold font-headline">{feature.name}</h3>
                     <p className="text-muted-foreground">{feature.description}</p>
-                </div>
+                  </CardContent>
+                </Card>
               ))}
             </div>
           </div>
         </section>
 
-        {/* CTA Section */}
-        <section className="py-20">
-          <div className="container mx-auto px-4 text-center">
-            <h2 className="text-3xl md:text-4xl font-bold font-headline">A Strategic Asset for your Business</h2>
-            <p className="text-muted-foreground mt-2 mb-6 max-w-2xl mx-auto">
-              Log in to access the full marketplace, or explore our interactive demo to see what's possible.
-            </p>
-            <Button asChild size="lg">
-              <Link href={user ? "/dashboard" : "/login"}>Access the Marketplace</Link>
-            </Button>
-          </div>
-        </section>
       </main>
 
       <Footer />
