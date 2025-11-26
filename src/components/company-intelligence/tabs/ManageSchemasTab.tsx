@@ -28,6 +28,13 @@ interface TabProps {
   userProfile: UserProfile;
 }
 
+const defaultGuardrails: GuardrailSettings = {
+    topicalAlignment: true, jailbreak: false, sanitizePII: true,
+    keywords: false, keywordList: '', nsfw: false,
+    secretKeys: true, custom: false, customRule: '',
+};
+
+
 function CreateNewSchema({ userProfile, onSchemaCreated }: { userProfile: UserProfile, onSchemaCreated: (newSchemaId: string) => void }) {
     const firestore = useFirestore();
     const { toast } = useToast();
@@ -39,11 +46,7 @@ function CreateNewSchema({ userProfile, onSchemaCreated }: { userProfile: UserPr
     const [schemaArea, setSchemaArea] = useState<OperationsArea | ''>('');
     const [metadataFields, setMetadataFields] = useState<string[]>([]);
     const [newFieldName, setNewFieldName] = useState('');
-    const [guardrails, setGuardrails] = useState<GuardrailSettings>({
-        topicalAlignment: true, jailbreak: false, sanitizePII: true,
-        keywords: false, keywordList: '', nsfw: false,
-        secretKeys: true, custom: false, customRule: '',
-    });
+    const [guardrails, setGuardrails] = useState<GuardrailSettings>(defaultGuardrails);
 
     const handleAddField = () => {
         if (newFieldName && !metadataFields.includes(newFieldName)) {
@@ -165,11 +168,7 @@ export default function ManageSchemasTab({ userProfile }: TabProps) {
   const [newFieldName, setNewFieldName] = useState('');
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [editingValue, setEditingValue] = useState('');
-  const [guardrails, setGuardrails] = useState<GuardrailSettings>({
-    topicalAlignment: true, jailbreak: false, sanitizePII: true,
-    keywords: false, keywordList: '', nsfw: false,
-    secretKeys: true, custom: false, customRule: '',
-  });
+  const [guardrails, setGuardrails] = useState<GuardrailSettings>(defaultGuardrails);
 
   // --- Data Fetching ---
   const filestoresQuery = useMemoFirebase(() => {
@@ -195,18 +194,12 @@ export default function ManageSchemasTab({ userProfile }: TabProps) {
     if (schema) {
       setMetadataFields(schema.metadataFields || []);
       setGuardrails({
-          topicalAlignment: true, jailbreak: false, sanitizePII: true,
-          keywords: false, keywordList: '', nsfw: false,
-          secretKeys: true, custom: false, customRule: '',
+          ...defaultGuardrails,
           ...schema.guardrails
       });
     } else {
       setMetadataFields([]);
-      setGuardrails({
-          topicalAlignment: true, jailbreak: false, sanitizePII: true,
-          keywords: false, keywordList: '', nsfw: false,
-          secretKeys: true, custom: false, customRule: '',
-      });
+      setGuardrails(defaultGuardrails);
     }
   }, [schema]);
   
@@ -492,5 +485,3 @@ export default function ManageSchemasTab({ userProfile }: TabProps) {
     </div>
   );
 }
-
-    
