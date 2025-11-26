@@ -30,8 +30,6 @@ const qualifyLeadFlow = ai.defineFlow(
         throw new Error('TOOL_SALES_LEAD_QUALIFIER_WEBHOOK environment variable is not set.');
     }
     
-    console.log(`Sending data to webhook for runId: ${input.runId}`);
-
     // Construct the webhook body with the expected properties.
     const webhookBody = {
         linkedinUrls: input.linkedinUrls,
@@ -42,6 +40,10 @@ const qualifyLeadFlow = ai.defineFlow(
         userId: input.userId,
         notificationEmail: input.notificationEmail
     };
+    
+    console.log('--- Sending to Sales Lead Qualifier Webhook ---');
+    console.log(JSON.stringify(webhookBody, null, 2));
+
 
     const response = await fetch(webhookUrl, {
       method: 'POST',
