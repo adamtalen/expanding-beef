@@ -48,10 +48,10 @@ export default function LandingPage() {
                 )}
                 <div className="container mx-auto px-4 relative z-10 text-center">
                     <h1 className="text-4xl md:text-6xl font-bold font-headline mb-4 animate-fade-in-up">
-                        Unlock Your Team's Potential with AI
+                        Unlock Your Team's Potential with CompanyAI
                     </h1>
                     <p className="text-lg md:text-xl text-muted-foreground max-w-3xl mx-auto mb-8 animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
-                        CompanyAI is a central marketplace for discovering, building, and deploying powerful AI tools and automations that supercharge your teams workflow and productivity.
+                        CompanyAI by Talent Associates is your in-house central marketplace and portal for discovering, building, and deploying powerful AI tools and automations that supercharge your teams workflow and productivity.
                     </p>
                     <div className="flex justify-center gap-4 animate-fade-in-up" style={{ animationDelay: '0.4s' }}>
                         <Button asChild size="lg">
@@ -69,7 +69,7 @@ export default function LandingPage() {
                 <div className="container mx-auto px-4">
                     <div className="text-center mb-12">
                         <h2 className="text-3xl md:text-4xl font-bold font-headline">Why CompanyAI?</h2>
-                        <p className="text-lg text-muted-foreground mt-2 max-w-3xl mx-auto">A central portal for Automations and AI tools with incentives to use and make automations sets your talented people up for success</p>
+                        <p className="text-lg text-muted-foreground mt-2 max-w-3xl mx-auto">A central portal for Automations and AI tools designed to manage, make and use AI and automations and incentivize your talented people for AI success.</p>
                     </div>
                     <div className="grid md:grid-cols-3 gap-8">
                         <div className="text-center p-8 border rounded-lg bg-card">
