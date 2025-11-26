@@ -8,7 +8,7 @@
     "genkit:dev": "genkit start --tsx src/ai/dev.ts",
     "genkit:watch": "genkit start --tsx --watch src/ai/dev.ts",
     "dev:all": "npm run genkit:dev & npm run dev",
-    "build": "NODE_ENV=production next build",
+    "build": "npm run typecheck && NODE_ENV=production NODE_OPTIONS='--max-old-space-size=4096' next build",
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit"
